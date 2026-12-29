@@ -1,0 +1,413 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using TaleWorlds.Core;
+using TaleWorlds.InputSystem;
+using TaleWorlds.Library;
+using TaleWorlds.Localization;
+using TaleWorlds.MountAndBlade;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Settlements;
+
+[assembly: AssemblyTitle("YiGuMuster")]
+[assembly: AssemblyVersion("2.4.1.0")]
+
+namespace YiGuMuster
+{
+    public sealed class SubModule : MBSubModuleBase
+    {
+        private MusterBehavior current;
+        private const string PatchId="yigu.muster.ledger";
+        private HarmonyLib.Harmony hooks;
+        protected override void OnGameStart(Game game, IGameStarter starter)
+        {
+            base.OnGameStart(game,starter);
+            var campaign=starter as CampaignGameStarter;
+            if(campaign==null || !(game.GameType is Campaign)) return;
+            current=new MusterBehavior();
+            campaign.AddBehavior(current);
+            try
+            {
+                if(hooks!=null) return;
+                hooks=new HarmonyLib.Harmony(PatchId);
+                current.PostsReady=TransferHooks.Install(hooks);
+                current.AutoReady=CombatHooks.Install(hooks);
+                RecruitCart.Install(hooks);
+            }
+            catch(Exception e) { Debug.Print("[YiGuMuster] Initialization: "+e); }
+        }
+        public override void OnMissionBehaviorInitialize(Mission mission)
+        {
+            base.OnMissionBehaviorInitialize(mission);
+            if(current==null) return;
+            try { CombatHooks.Attach(mission); }
+            catch(Exception e) { Debug.Print("[YiGuMuster] Mission: "+e); }
+            try { RollCall.Attach(mission,current); }
+            catch(Exception e) { Debug.Print("[YiGuMuster] Labels: "+e); }
+        }
+        public override void OnGameEnd(Game game)
+        {
+            if(current!=null) current.Close();
+            current=null;
+            if(hooks!=null)
+            {
+                try { hooks.UnpatchAll(PatchId); hooks=null; }
+                catch(Exception e) { Debug.Print("[YiGuMuster] Unpatch: "+e); }
+            }
+            base.OnGameEnd(game);
+        }
+        protected override void OnApplicationTick(float dt)
+        {
+            if(current!=null) current.Frame(dt);
+        }
+    }
+
+    public sealed partial class MusterBehavior : CampaignBehaviorBase
+    {
+        private Book book=new Book(Guid.NewGuid().GetHashCode());
+        private Roll roll=new Roll();
+        private readonly Dictionary<string,UnitKind> units=new Dictionary<string,UnitKind>();
+        private readonly Dictionary<string,string[]> pools=new Dictionary<string,string[]>();
+        private bool live, failed, warned, welcome;
+        internal bool PostsReady, AutoReady;
+        private volatile bool dirty=true;
+        private TroopRoster previous;
+        private int version=-1;
+        private float delay;
+        private MapEvent currentBattle;
+        private BattleLedger ledger;
+        private Transfer pendingTransfer;
+        internal static MusterBehavior Live { get; private set; }
+        private string[] preserved=new string[0];
+        private Menu menu;
+        private RosterWindow window;
+        internal static int Today { get { return (int)CampaignTime.Now.ToDays; } }
+        internal static string Date { get { return CampaignTime.Now.ToString(); } }
+
+        public override void RegisterEvents()
+        {
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this,Start);
+            CampaignEvents.OnPartySizeChangedEvent.AddNonSerializedListener(this,Marked);
+            CampaignEvents.OnTroopRecruitedEvent.AddNonSerializedListener(this,Recruited);
+            CampaignEvents.OnMainPartyPrisonerRecruitedEvent.AddNonSerializedListener(this,Captives);
+            CampaignEvents.OnUnitRecruitedEvent.AddNonSerializedListener(this,UnitRecruited);
+            CampaignEvents.PlayerUpgradedTroopsEvent.AddNonSerializedListener(this,Promoted);
+            CampaignEvents.OnTroopsDesertedEvent.AddNonSerializedListener(this,Deserted);
+            CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this,BattleOver);
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this,BattleOver);
+            CampaignEvents.OnBeforeSaveEvent.AddNonSerializedListener(this,BeforeSave);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,CheckPosts);
+            RegisterCareers();
+            RegisterBattles();
+        }
+        internal static void Message(string text, Color color)
+        {
+            InformationManager.DisplayMessage(new InformationMessage("【士兵名册】"+text,color));
+        }
+        private void Warn(Exception e)
+        {
+            if(warned) return;
+            warned=true;
+            Debug.Print("[YiGuMuster] "+e);
+            Message("名册出现异常，记录可能不全。"+e.GetType().Name,Colors.Yellow);
+        }
+        private void Start(CampaignGameStarter starter)
+        {
+            live=true;
+            if(failed) return;
+            Live=this;
+            InformationManager.DisplayMessageInternal-=NoteArrivals;
+            InformationManager.DisplayMessageInternal+=NoteArrivals;
+            StartCareers();
+            ResumeBattles();
+            try { ParadeDialog.Register(starter); }
+            catch(Exception e) { Debug.Print("[YiGuMuster] Parade conversation: "+e); }
+            try
+            {
+                if(MobileParty.MainParty!=null && MobileParty.MainParty.MapEvent==null) Capture(true);
+            }
+            catch(Exception e) { Warn(e); }
+        }
+        internal void Close()
+        {
+            InformationManager.DisplayMessageInternal-=NoteArrivals;
+            if(window!=null){window.Dispose();window=null;}
+            live=false;
+            if(ReferenceEquals(Live,this)) Live=null;
+            ledger=null; currentBattle=null;  pendingTransfer=null;
+            if(menu!=null) menu.Close();
+        }
+        internal static bool Regular(CharacterObject t)
+        {
+            return t!=null && !t.IsHero && !String.IsNullOrEmpty(t.StringId);
+        }
+        private static string[] Pool(IEnumerable<TextObject> table)
+        {
+            var names=new List<string>();
+            if(table!=null)
+                foreach(var x in table)
+                {
+                    if(x==null) continue;
+                    string s=x.ToString().Trim();
+                    if(s.Length>=1 && s.Length<=3 && s.All(ch=>ch>=0x3400 && ch<=0x9fff)) names.Add(s);
+                }
+            return names.ToArray();
+        }
+        internal UnitKind Kind(CharacterObject troop)
+        {
+            string key=troop.StringId;
+            UnitKind k;
+            var culture=troop.Culture;
+            string region=culture==null?"":culture.StringId??"";
+            if(units.TryGetValue(key,out k))
+            {
+                if(key.StartsWith("tk_",StringComparison.Ordinal)) k.Label=troop.Name.ToString();
+                return k;
+            }
+            string[] family=null,given=null;
+            if(culture!=null)
+            {
+                string gender=region+(troop.IsFemale?"/F":"/M");
+                if(!pools.TryGetValue(region,out family)) pools[region]=family=Pool(culture.ClanNameList);
+                if(!pools.TryGetValue(gender,out given))
+                    pools[gender]=given=Pool(troop.IsFemale?culture.FemaleNameList:culture.MaleNameList);
+            }
+            k=new UnitKind { Id=key, Label=troop.Name==null?key:troop.Name.ToString(), Culture=region,
+                Female=troop.IsFemale, Tier=troop.Tier, Ranged=troop.IsRanged, Mounted=troop.IsMounted,
+                Surnames=family, Given=given };
+            units.Add(key,k);
+            return k;
+        }
+        private void Marked(PartyBase party)
+        {
+            // This event can fire during an unfinished split or an upgrade. No
+            // access to roster contents until the transaction has been committed.
+            if(live && party==PartyBase.MainParty) dirty=true;
+        }
+        private void UnitRecruited(CharacterObject troop,int count)
+        {
+            // RecruitmentVM raises this once per hire. Prisoners also raise it,
+            // so Group.Hired merges overlapping notifications for each stack.
+            if(!live || failed || !Regular(troop) || count<=0) return;
+            try
+            {
+                var where=Settlement.CurrentSettlement;
+                string contact=count==1 ? RecruitCart.Take(troop) : "";
+                string place=Intake.Recruit(where,contact,troop);
+                Group g=roll.Get(Kind(troop));
+                if(!String.IsNullOrEmpty(contact))g.NamedHires.Add(place);
+                for(int i=0;i<count;i++) g.UnitSignals.Add(place);
+                dirty=true;
+            }
+            catch(Exception e) { Warn(e); }
+        }
+        private void Recruited(Hero who,Settlement where,Hero source,CharacterObject troop,int count)
+        {
+            if(!live || failed || who!=Hero.MainHero || !Regular(troop) || count<=0) return;
+            try
+            {
+                Group g=roll.Get(Kind(troop));
+                string place=Intake.Recruit(where,source==null ? "" : Intake.Text(source.Name),troop);
+                for(int i=0;i<count;i++) g.Arrivals.Add(place);
+                dirty=true;
+            }
+            catch(Exception e) { Warn(e); }
+        }
+        private void Captives(FlattenedTroopRoster hired)
+        {
+            if(!live || failed || hired==null) return;
+            try
+            {
+                string source=Intake.At("俘虏收编",Intake.Location());
+                foreach(var x in hired) if(Regular(x.Troop))
+                {
+                    var g=roll.Get(Kind(x.Troop));
+                    g.Captives++;
+                    g.CaptiveSources.Add(source);
+                }
+                dirty=true;
+            }
+            catch(Exception e) { Warn(e); }
+        }
+        private void Promoted(CharacterObject from,CharacterObject to,int n)
+        {
+            if(!live || failed || !Regular(from) || !Regular(to) || n<=0) return;
+            try { roll.Change(Kind(from),Kind(to),n); dirty=true; }
+            catch(Exception e) { Warn(e); }
+        }
+        private void Losses(TroopRoster roster,string location,bool killed)
+        {
+            if(roster==null) return;
+            for(int i=0;i<roster.Count;i++)
+            {
+                var t=roster.GetCharacterAtIndex(i);
+                if(!Regular(t)) continue;
+                var g=roll.Get(Kind(t));
+                if(killed) { g.Deaths+=roster.GetElementNumber(i); g.PlaceOfLoss=location; }
+                else g.Desertions+=roster.GetElementNumber(i);
+            }
+            dirty=true;
+        }
+        private void Deserted(MobileParty party,TroopRoster losses)
+        {
+            if(!live || failed || party!=MobileParty.MainParty) return;
+            try { Losses(losses,"",false); }
+            catch(Exception e) { Warn(e); }
+        }
+        private void Capture(bool force)
+        {
+            MobileParty p=MobileParty.MainParty;
+            if(p==null || failed) return;
+            var roster=p.MemberRoster;
+            if(roster==null || (!force && !dirty && roster==previous && version==roster.VersionNo)) return;
+            if(currentBattle!=null && p.MapEvent==null)Settle(currentBattle,false);
+            dirty=false;
+            foreach(var group in roll.Groups.Values) { group.Count=0; group.Wounded=0; }
+            for(int i=0;i<roster.Count;i++)
+            {
+                CharacterObject unit=roster.GetCharacterAtIndex(i);
+                if(!Regular(unit) || roster.GetElementNumber(i)<=0) continue;
+                Group g=roll.Get(Kind(unit));
+                g.Count+=roster.GetElementNumber(i);
+                g.Wounded+=roster.GetElementWoundedNumber(i);
+            }
+            roll.Day=Today;
+            roll.Date=Date;
+            book.Reconcile(roll,pendingTransfer);
+            pendingTransfer=null;
+            roll=new Roll();
+            previous=roster;
+            version=roster.VersionNo;
+        }
+        private void BeforeSave()
+        {
+            if(!live || failed) return;
+            try
+            {
+                if(MobileParty.MainParty!=null && MobileParty.MainParty.MapEvent==null)
+                { Capture(true); CheckPosts(); RefreshCareers(); }
+            }
+            catch(Exception e) { Warn(e); }
+        }
+        public override void SyncData(IDataStore data)
+        {
+            const string prefix="yg_muster_1_";
+            if(data.IsLoading)
+            {
+                int count=0;
+                if(!data.SyncData(prefix+"count",ref count) || count==0) return;
+                if(count<0 || count>65536) { failed=true; return; }
+                preserved=new string[count];
+                for(int i=0;i<count;i++)
+                {
+                    data.SyncData(prefix+i,ref preserved[i]);
+                    if(preserved[i]==null) preserved[i]="";
+                }
+                try { book=Storage.Unpack(preserved); }
+                catch(Exception e) { failed=true; Debug.Print("[YiGuMuster] Load: "+e); }
+                return;
+            }
+            if(data.IsSaving)
+            {
+                BeforeSave();
+                if(!failed)
+                {
+                    try { preserved=Storage.Pack(book); }
+                    catch(Exception e)
+                    {
+                        Debug.Print("[YiGuMuster] Pack: "+e);
+                        Message("本次名册保存失败，只保留上次成功保存的记录。",Colors.Red);
+                    }
+                }
+                var parts=preserved;
+                int count=parts.Length;
+                data.SyncData(prefix+"count",ref count);
+                for(int i=0;i<count;i++) data.SyncData(prefix+i,ref parts[i]);
+            }
+        }
+
+        internal static bool MusterKeyPressed()
+        {
+            // A single press on the campaign map. Never consume combat bindings.
+            bool f8=Input.IsKeyPressed(InputKey.F8);
+            if(!f8 && !Input.IsKeyPressed(InputKey.O))return false;
+            if(Input.IsKeyDown(InputKey.LeftAlt) || Input.IsKeyDown(InputKey.RightAlt))return false;
+            bool shift=Input.IsKeyDown(InputKey.LeftShift)||Input.IsKeyDown(InputKey.RightShift);
+            bool ctrl=Input.IsKeyDown(InputKey.LeftControl)||Input.IsKeyDown(InputKey.RightControl);
+            return f8 ? (!shift || ctrl) : (!ctrl && !shift);
+        }
+
+        internal void Frame(float dt)
+        {
+            if(!live) return;
+            try
+            {
+                bool key=Mission.Current==null && MusterKeyPressed();
+                if(window!=null)
+                {
+                    bool useClassic;
+                    if(!window.Tick(key,out useClassic))
+                    {
+                        Person nominee=window.Nominee;
+                        window.Dispose();window=null;
+                        if(nominee!=null && menu!=null)menu.ConfirmCommission(nominee);
+                        else if(useClassic && menu!=null)menu.Open();
+                    }
+                    return;
+                }
+                delay-=dt;
+                bool next=menu!=null && menu.Pending;
+                if(!key && !next && delay>0f) return;
+                delay=.5f;
+                if(Game.Current==null || Campaign.Current==null || Mission.Current!=null ||
+                   Game.Current.GameStateManager==null || MobileParty.MainParty==null) return;
+                var map=Game.Current.GameStateManager.ActiveState as MapState;
+                if(map==null || map.MapConversationActive || MobileParty.MainParty.MapEvent!=null) return;
+                if(key)
+                {
+                    var focus=TaleWorlds.ScreenSystem.ScreenManager.FocusedLayer;
+                    if(!Object.ReferenceEquals(map.Handler,TaleWorlds.ScreenSystem.ScreenManager.TopScreen) ||
+                       Game.Current.GameStateManager.ActiveStateDisabledByUser ||
+                       (focus!=null && focus.IsFocusedOnInput())) key=false;
+                }
+                if(failed)
+                {
+                    if(key || !welcome) Message("旧名册读取失败，已暂停造册并保留原始数据。",Colors.Red);
+                    welcome=true;
+                    return;
+                }
+                Capture(key);
+                FlushWounds();
+                if(key) {CheckPosts();RefreshCareers();}
+                if(InformationManager.IsAnyInquiryActive()) return;
+                if(!welcome)
+                {
+                    Message("大地图按字母 O 或 F8 查看军中名册。",Colors.Cyan);
+                    if(!PostsReady || !AutoReady)
+                        Message("未接入"+(!PostsReady && !AutoReady?"驻军调动和自动战斗":!PostsReady?"驻军调动":"自动战斗")+
+                            "，相关记录可能不完整。请核对游戏及 Harmony 版本。",Colors.Yellow);
+                    welcome=true;
+                }
+                if(next) menu.Step();
+                else if(key)
+                {
+                    if(menu!=null) menu.Close();
+                    string leader=Hero.MainHero.Name.ToString();
+                    menu=new Menu(book,Today,Date,leader);
+                    if(!Input.IsKeyDown(InputKey.LeftShift)&&!Input.IsKeyDown(InputKey.RightShift))
+                    {
+                        window=RosterWindow.Open(map,book,Today,Date,leader);
+                        if(window==null) Message("大名册未能打开，已切换到简版名册。",Colors.Yellow);
+                    }
+                    if(window==null)menu.Open();
+                }
+            }
+            catch(Exception e) { Warn(e); }
+        }
+    }
+}

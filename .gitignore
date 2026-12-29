@@ -1,0 +1,17 @@
+Modules/*/bin/
+tests/*.exe
+tests/*.exe.config
+tests/*.dll
+*.pdb
+*.zip
+*.user
+*.log
+bin/
+obj/
+.checks/
+check-*/
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+
+namespace YiGuMuster
+{
+    internal static class CombatHooks
+    {
+        private static void Log(Exception error)
+        {
+            Debug.Print("[YiGuMuster] Combat: " + error);
+        }
+
+        internal static bool Opposed(BattleSideEnum a, BattleSideEnum b)
+        {
+            return (a == BattleSideEnum.Attacker && b == BattleSideEnum.Defender)
+                || (a == BattleSideEnum.Defender && b == BattleSideEnum.Attacker);
+        }
+
+        private static HarmonyMethod Hook(string name)
+        {
+            return new HarmonyMethod(typeof(CombatHooks).GetMethod(name,
+                BindingFlags.Static | BindingFlags.NonPublic));
+        }
+
+        internal static bool Install(Harmony h)
+        {
+            try
+            {
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                MethodInfo simulate = typeof(MapEvent).GetMethod("SimulateSingleTroopHit", flags);
+                MethodInfo killed = typeof(MapEventParty).GetMethod("OnTroopKilled", flags);
+                MethodInfo score = typeof(MapEventParty).GetMethod("OnTroopScoreHit", flags);
+                if (simulate == null || killed == null || score == null)
+                    throw new MissingMethodException("Missing campaign simulation callbacks");
+                h.Patch(killed, postfix: Hook("Killed"));
+                h.Patch(score, postfix: Hook("Scored"));
+                h.Patch(simulate, prefix: Hook("Begin"), finalizer: Hook("Finish"));
+                return true;
+            }
+            catch (Exception e) { Log(e); return false; }
+        }
+
+        // A simulated fatal hit may only knock someone unconscious. Match the score
+        // with an enemy death inside this exact hit, even if simulations nest.
+        private struct Strike
+        {
+            internal MapEvent Battle;
+            internal BattleSideEnum Attacker;
+            internal PartyBase Source;
+            internal CharacterObject Dead, Killer;
+        }
+
+        [ThreadStatic] private static Strike current;
+
+        private static void Begin(MapEvent __instance, BattleSideEnum __0, out Strike __state)
+        {
+            __state = current;
+            current = default(Strike);
+            try
+            {
+                if (MusterBehavior.Live == null || Campaign.Current == null ||
+                    __instance.IsFinalized || !MusterBehavior.Live.Simulating(__instance)) return;
+                current.Battle = __instance;
+                current.Attacker = __0;
+            }
+            catch (Exception e) { Log(e); }
+        }
+
+        private static void Killed(MapEventParty __instance, UniqueTroopDescriptor __0)
+        {
+            if (current.Battle == null) return;
+            try
+            {
+                PartyBase enemy = __instance.Party;
+                if (enemy != null && enemy.MapEvent == current.Battle &&
+                    Opposed(current.Attacker, enemy.Side) &&
+                    __instance.GetTroopState(__0) == RosterTroopState.Killed)
+                    current.Dead = __instance.GetTroop(__0);
+            }
+            catch (Exception e) { Log(e); }
+        }
+
+        internal static bool Confirmed(bool simulated,bool finishing,bool friendly,bool sameDeath,bool ourTroop)
+        {
+            return simulated && finishing && !friendly && sameDeath && ourTroop;
+        }
+
+        private static void Scored(MapEventParty __instance, UniqueTroopDescriptor attackerTroopDesc,
+            CharacterObject attackedTroop, bool isFatal, bool isTeamKill, bool isSimulatedHit)
+        {
+            if (current.Battle==null || !isSimulatedHit || isTeamKill) return;
+            try
+            {
+                var owner=MusterBehavior.Live;
+                var party=__instance.Party;
+                if(owner==null || party==null || party.MapEvent!=current.Battle || party.Side!=current.Attacker)return;
+                CharacterObject unit = __instance.GetTroop(attackerTroopDesc);
+                if(attackedTroop!=null && attackedTroop.IsHero)owner.HeroHit(current.Battle,null,attackedTroop,false,true);
+                bool named=owner.Tracked(unit)!=null;
+                if(named)owner.HeroHit(current.Battle,party,unit,false,true);
+                if(Confirmed(isSimulatedHit,isFatal,isTeamKill,current.Dead!=null && attackedTroop==current.Dead,
+                    named || (party==PartyBase.MainParty && MusterBehavior.Regular(unit))))
+                { current.Killer=unit;current.Source=party; }
+            }
+            catch (Exception e) { Log(e); }
+        }
+
+        // A void finalizer leaves the game's own exceptions untouched.
+        private static void Finish(Strike __state, Exception __exception)
+        {
+            Strike hit = current;
+            current = __state;
+            if (__exception != null || hit.Killer == null || hit.Source==null) return;
+            try
+            {
+                MusterBehavior owner = MusterBehavior.Live;
+                if (owner == null || hit.Source.MapEvent!=hit.Battle)return;
+                if(hit.Killer.IsHero)owner.HeroHit(hit.Battle,hit.Source,hit.Killer,true,true);
+                else owner.Tally(hit.Battle, null, hit.Killer);
+            }
+            catch (Exception e) { Log(e); }
+        }
+
+        internal static bool IsRecorded(Mission mission)
+        {
+            return mission!=null && mission.GetMissionBehavior<BattleRecorder>()!=null;
+        }
+        internal static void Attach(Mission mission)
+        {
+            try
+            {
+                MusterBehavior owner = MusterBehavior.Live;
+                if (owner == null || mission == null || Campaign.Current == null ||
+                    GameNetwork.IsMultiplayerOrReplay || mission.GetMissionBehavior<BattleRecorder>() != null) return;
+                MapEvent battle = MapEvent.PlayerMapEvent;
+                if (battle == null || battle.IsFinalized) return;
+                PartyBase main = PartyBase.MainParty;
+                if (main != null && main.MapEvent == battle)
+                {
+                    owner.BeginMission(battle);
+                    mission.AddMissionBehavior(new BattleRecorder(owner, battle, main));
+                }
+            }
+            catch (Exception e) { Log(e); }
+        }
+
+        private sealed class BattleRecorder : MissionLogic
+        {
+            private readonly MusterBehavior owner;
+            private readonly MapEvent battle;
+            private readonly PartyBase main;
+            private readonly Dictionary<Agent, CharacterObject> soldiers = new Dictionary<Agent, CharacterObject>();
+            private readonly HashSet<Agent> removed = new HashSet<Agent>();
+            private bool entered;
+
+            internal BattleRecorder(MusterBehavior owner, MapEvent battle, PartyBase main)
+            {
+                this.owner = owner;
+                this.battle = battle;
+                this.main = main;
+            }
+
+            private bool Current
+            {
+                get { return MusterBehavior.Live == owner && !battle.IsFinalized && main.MapEvent == battle; }
+            }
+
+            public override void OnMissionTick(float dt)
+            {
+                if(!entered && Current && Mission.CombatType==Mission.MissionCombatType.Combat &&
+                    (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
+                {entered=true;owner.Fighting(battle);}
+            }
+            public override void OnAgentBuild(Agent agent, Banner banner)
+            {
+                try
+                {
+                    // Deployment and reinforcements both build agents. The player's team
+                    // may also contain allied parties, so check the actual roster owner.
+                    if (!Current || agent == null || !agent.IsHuman || agent.IsMount ||
+                        agent.Origin == null ||
+                        soldiers.ContainsKey(agent)) return;
+                    CharacterObject troop = agent.Origin.Troop as CharacterObject;
+                    var party=agent.Origin.BattleCombatant as PartyBase;
+                    if(party==null||party.MapEvent!=battle)return;
+                    if(agent.IsHero || (troop!=null&&troop.IsHero))
+                    {
+                        if(troop==null || !troop.IsHero)troop=agent.Character as CharacterObject;
+                        if(owner.Tracked(troop)==null)return;
+                        owner.HeroHit(battle,party,troop,false,false);
+                        soldiers.Add(agent,troop);
+                        return;
+                    }
+                    if (party!=main || !MusterBehavior.Regular(troop)) return;
+                    Person p=owner.Bind(battle, agent, troop);
+                    soldiers.Add(agent, troop);
+                    if(p!=null) RollCall.InBattle(Mission,agent,p);
+                }
+                catch (Exception e) { Log(e); }
+            }
+
+            public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent,
+                AgentState agentState, KillingBlow blow)
+            {
+                try
+                {
+                    bool died = agentState == AgentState.Killed;
+                    if ((!died && agentState != AgentState.Unconscious) || !Current ||
+                        Mission.CombatType != Mission.MissionCombatType.Combat ||
+                        (Mission.Mode != MissionMode.Battle && Mission.Mode != MissionMode.Stealth) ||
+                        affectedAgent == null || !affectedAgent.IsHuman || affectedAgent.IsMount ||
+                        !removed.Add(affectedAgent)) return;
+                    CharacterObject troop;
+                    owner.Fighting(battle);
+                    if (soldiers.TryGetValue(affectedAgent, out troop) && !troop.IsHero)
+                    {
+                        owner.Lost(battle, affectedAgent, troop, died);
+                    }
+                    if (!died || affectorAgent == null || !soldiers.TryGetValue(affectorAgent, out troop) ||
+                        affectedAgent.Origin == null) return;
+                    PartyBase enemy = affectedAgent.Origin.BattleCombatant as PartyBase;
+                    var party=affectorAgent.Origin==null?null:affectorAgent.Origin.BattleCombatant as PartyBase;
+                    if (party==null || enemy == null || enemy.MapEvent != battle || !Opposed(party.Side, enemy.Side)) return;
+                    Team ours = affectorAgent.Team, theirs = affectedAgent.Team;
+                    if (ours == null || theirs == null || !ours.IsEnemyOf(theirs))return;
+                    if(troop.IsHero)owner.HeroHit(battle,party,troop,true,false);
+                    else owner.Tally(battle, affectorAgent, troop);
+                }
+                catch (Exception e) { Log(e); }
+            }
+        }
+    }
+}

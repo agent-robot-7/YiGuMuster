@@ -124,8 +124,9 @@ namespace YiGuMuster
             {
                 MusterBehavior owner = MusterBehavior.Live;
                 if (owner == null || hit.Source.MapEvent!=hit.Battle)return;
-                if(hit.Killer.IsHero)owner.HeroHit(hit.Battle,hit.Source,hit.Killer,true,true);
-                else owner.Tally(hit.Battle, null, hit.Killer);
+                var elite=EliteKill.Identify(hit.Dead);
+                if(hit.Killer.IsHero)owner.HeroHit(hit.Battle,hit.Source,hit.Killer,true,true,elite);
+                else owner.Tally(hit.Battle, null, hit.Killer,elite);
             }
             catch (Exception e) { Log(e); }
         }
@@ -160,6 +161,7 @@ namespace YiGuMuster
             private readonly PartyBase main;
             private readonly Dictionary<Agent, CharacterObject> soldiers = new Dictionary<Agent, CharacterObject>();
             private readonly HashSet<Agent> removed = new HashSet<Agent>();
+            private readonly MusterSquad squad = new MusterSquad();
             private bool entered;
 
             internal BattleRecorder(MusterBehavior owner, MapEvent battle, PartyBase main)
@@ -179,6 +181,15 @@ namespace YiGuMuster
                 if(!entered && Current && Mission.CombatType==Mission.MissionCombatType.Combat &&
                     (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
                 {entered=true;owner.Fighting(battle);}
+                try
+                {
+                    if(MusterSquad.Pressed() && Current) squad.Gather(Mission,main,battle);
+                }
+                catch(Exception e)
+                {
+                    Log(e);
+                    MusterBehavior.Message("自选队集合中止，请核对各队人数。",Colors.Yellow);
+                }
             }
             public override void OnAgentBuild(Agent agent, Banner banner)
             {
@@ -195,6 +206,7 @@ namespace YiGuMuster
                     if(agent.IsHero || (troop!=null&&troop.IsHero))
                     {
                         if(troop==null || !troop.IsHero)troop=agent.Character as CharacterObject;
+                        if(party==main && troop!=null && troop==CharacterObject.PlayerCharacter)owner.AnnalDeployed(battle);
                         if(owner.Tracked(troop)==null)return;
                         owner.HeroHit(battle,party,troop,false,false);
                         soldiers.Add(agent,troop);
@@ -203,7 +215,11 @@ namespace YiGuMuster
                     if (party!=main || !MusterBehavior.Regular(troop)) return;
                     Person p=owner.Bind(battle, agent, troop);
                     soldiers.Add(agent, troop);
-                    if(p!=null) RollCall.InBattle(Mission,agent,p);
+                    if(p!=null)
+                    {
+                        squad.Register(agent,p);
+                        RollCall.InBattle(Mission,agent,p);
+                    }
                 }
                 catch (Exception e) { Log(e); }
             }
@@ -213,6 +229,7 @@ namespace YiGuMuster
             {
                 try
                 {
+                    squad.Forget(affectedAgent);
                     bool died = agentState == AgentState.Killed;
                     if ((!died && agentState != AgentState.Unconscious) || !Current ||
                         Mission.CombatType != Mission.MissionCombatType.Combat ||
@@ -221,9 +238,11 @@ namespace YiGuMuster
                         !removed.Add(affectedAgent)) return;
                     CharacterObject troop;
                     owner.Fighting(battle);
-                    if (soldiers.TryGetValue(affectedAgent, out troop) && !troop.IsHero)
+                    if (soldiers.TryGetValue(affectedAgent, out troop))
                     {
-                        owner.Lost(battle, affectedAgent, troop, died);
+                        string by=died?LastBlow.Read(battle,affectedAgent,affectorAgent):null;
+                        if(!troop.IsHero)owner.Lost(battle, affectedAgent, troop, died,by);
+                        else if(by!=null)owner.HeroBlow(battle,troop,by);
                     }
                     if (!died || affectorAgent == null || !soldiers.TryGetValue(affectorAgent, out troop) ||
                         affectedAgent.Origin == null) return;
@@ -232,10 +251,32 @@ namespace YiGuMuster
                     if (party==null || enemy == null || enemy.MapEvent != battle || !Opposed(party.Side, enemy.Side)) return;
                     Team ours = affectorAgent.Team, theirs = affectedAgent.Team;
                     if (ours == null || theirs == null || !ours.IsEnemyOf(theirs))return;
-                    if(troop.IsHero)owner.HeroHit(battle,party,troop,true,false);
-                    else owner.Tally(battle, affectorAgent, troop);
+                    // Prefer the roster type to a temporary mission character.
+                    // Even if a mod already detached its troop, keep the kill.
+                    EliteKill elite=null;
+                    try
+                    {
+                        if(!affectedAgent.IsHero)
+                            elite=EliteKill.Identify(affectedAgent.Origin.Troop as CharacterObject ??
+                                affectedAgent.Character as CharacterObject);
+                    }
+                    catch(Exception error){Log(error);}
+                    if(troop.IsHero)owner.HeroHit(battle,party,troop,true,false,elite);
+                    else owner.Tally(battle, affectorAgent, troop,elite);
                 }
                 catch (Exception e) { Log(e); }
+            }
+
+            public override void OnAgentDeleted(Agent agent)
+            {
+                squad.Forget(agent);
+                base.OnAgentDeleted(agent);
+            }
+
+            public override void OnClearScene()
+            {
+                squad.Reset();
+                base.OnClearScene();
             }
         }
     }

@@ -14,22 +14,44 @@ namespace YiGuMuster
             public new bool Equals(object a,object b) {return ReferenceEquals(a,b);}
             public int GetHashCode(object a) {return RuntimeHelpers.GetHashCode(a);}
         }
-        private sealed class Scores {internal int Live, Estimated, PriorMissions, Auto;}
+        private sealed class Scores
+        {
+            internal int Live, Estimated, PriorMissions, Auto;
+            internal readonly List<EliteKill> Elites=new List<EliteKill>();
+        }
         private readonly HashSet<Person> present=new HashSet<Person>(), fought=new HashSet<Person>();
         internal bool Contact {get;private set;}
         internal void Accompany(Person p)
         {
             if(!finished && p!=null)present.Add(p);
         }
-        internal void HeroAction(Person p,bool kill,bool simulated)
+        internal void HeroAction(Person p,bool kill,bool simulated,EliteKill victim=null,bool spawned=false)
         {
             if(finished || p==null || p.Exit!=Commission.Granted || p.Career==null)return;
+            // A new appearance or a later simulation proves this hero lived
+            // through an earlier withdrawal, even if it looked fatal then.
+            if(spawned || simulated)slayers.Remove(p);
             present.Add(p);fought.Add(p);
             if(simulated || kill)Contact=true;
             if(!kill)return;
             Scores tally;
             if(!totals.TryGetValue(p,out tally))totals.Add(p,tally=new Scores());
             if(simulated)tally.Auto++;else tally.Live++;
+            if(victim!=null)victim.Count(tally.Elites,false);
+        }
+        internal void HeroLoss(Person p,bool died)
+        {
+            if(finished || p==null || p.Exit!=Commission.Granted || p.Career==null)return;
+            HeroAction(p,false,false);
+            Casualty(p,died);
+        }
+        internal void HeroBlow(Person p,string by)
+        {
+            // The campaign decides whether the companion actually died. The
+            // mission callback is evidence of the attacker only.
+            if(!finished && p!=null && p.Exit==Commission.Granted && p.Career!=null &&
+                fought.Contains(p) && !String.IsNullOrEmpty(by) && !slayers.ContainsKey(p))
+                slayers.Add(p,by);
         }
         private readonly Book book;
         private readonly Random random;
@@ -38,6 +60,7 @@ namespace YiGuMuster
         private readonly HashSet<Person> taken=new HashSet<Person>();
         private readonly Dictionary<Person,Scores> totals=new Dictionary<Person,Scores>();
         private readonly HashSet<Person> dead=new HashSet<Person>(), injured=new HashSet<Person>();
+        private readonly Dictionary<Person,string> slayers=new Dictionary<Person,string>();
         private bool finished;
 
         internal BattleLedger(Book book,int seed)
@@ -60,6 +83,9 @@ namespace YiGuMuster
                     int j=random.Next(i+1);
                     var tmp=pool[j];pool[j]=pool[i];pool[i]=tmp;
                 }
+                // Preserve the random order of unselected soldiers. Within
+                // the selected detachment the service number breaks ties.
+                if(pool.Any(p=>p.Squad))pool=pool.OrderBy(p=>p.Squad?p.No:Int32.MaxValue).ToList();
                 kinds.Add(kind,pool);
             }
             return pool;
@@ -72,6 +98,7 @@ namespace YiGuMuster
             taken.Clear();
             foreach(var score in totals.Values) score.PriorMissions=score.Live;
         }
+        internal bool AlreadyBound(object agent){return agent!=null && binding.ContainsKey(agent);}
         internal Person Bind(object agent,string kind)
         {
             if(finished || agent==null) return null;
@@ -85,15 +112,22 @@ namespace YiGuMuster
             }
             return null;
         }
-        internal void Lost(object agent,string kind,bool died)
+        internal void Lost(object agent,string kind,bool died,string by=null)
         {
+            bool known=AlreadyBound(agent);
             var p=Bind(agent,kind);
             if(p==null) return;
+            if(died && known && !dead.Contains(p) && !String.IsNullOrEmpty(by))
+                slayers[p]=by;
+            Casualty(p,died);
+        }
+        private void Casualty(Person p,bool died)
+        {
             Contact=true;
             if(died) {dead.Add(p);injured.Remove(p);}
             else if(!dead.Contains(p)) injured.Add(p);
         }
-        internal void Tally(object agent,string kind)
+        internal void Tally(object agent,string kind,EliteKill victim=null)
         {
             if(finished) return;
             Person p=Bind(agent,kind);
@@ -117,6 +151,8 @@ namespace YiGuMuster
             Scores tally;
             if(!totals.TryGetValue(p,out tally)) totals.Add(p,tally=new Scores());
             if(estimated) tally.Estimated++; else tally.Live++;
+            // A single draw attributes both the kill and its victim's tier.
+            if(victim!=null)victim.Count(tally.Elites,estimated);
         }
         // Read the same uncommitted tally that will go into the service record.
         // Never draw a new identity, count a simulation or alter totals on HUD ticks.
@@ -125,34 +161,98 @@ namespace YiGuMuster
             Scores score;
             return !finished && p!=null && totals.TryGetValue(p,out score) ? score.Live-score.PriorMissions : 0;
         }
-        internal void Commit(Roll roll,string date,string place,Func<Person,string> specific=null)
+        internal void Commit(Roll roll,string date,string place,Func<Person,string> specific=null,
+            BattleDetails details=null)
         {
             if(finished) return;
             finished=true;
+            bool explicitBattle=details!=null;
+            if(details==null)
+            {
+                details=new BattleDetails();
+                details.Report.Day=roll.Day;
+                details.Report.Own=true;
+            }
+            var report=details.Report;
+            report.Date=date??"";
+            report.Title=place??"";
             var shared=new Dictionary<string,string>(StringComparer.Ordinal);
-            foreach(var p in present)
+            foreach(var p in present.OrderBy(x=>x.No))
             {
                 string where=(specific==null?null:specific(p))??place;
                 if(String.IsNullOrEmpty(where))continue;
+                if(report.Title.Length==0)report.Title=where;
+                var row=new WarRow {No=p.No,Unit=p.Unit??"",Fought=fought.Contains(p),
+                    Dead=dead.Contains(p),Wounded=injured.Contains(p),
+                    Away=details.Away!=null && details.Away(p)};
                 p.Battles++;
                 string text=(fought.Contains(p)?"参战 · ":p.Stationed?"随驻军 · ":"随军 · ")+where;
                 Scores score;
                 if(totals.TryGetValue(p,out score))
                 {
-                    p.Kills+=score.Live+score.Auto; p.EstimatedKills+=score.Estimated;
-                    if(score.Live!=0)text+=" · 实战击杀 "+score.Live;
-                    if(score.Auto!=0){p.Career.Auto+=score.Auto;text+=" · 自动击杀 "+score.Auto;}
-                    if(score.Estimated!=0)text+=" · 估算击杀 "+score.Estimated;
+                    row.Kills=score.Live+score.Auto; row.Estimated=score.Estimated;
+                    if(row.TotalKills>0)text+=" · 击杀 "+row.TotalKills;
+                    if(score.Auto!=0)p.Career.Auto+=score.Auto;
+
+                    if(score.Elites.Count!=0)
+                    {
+                        row.Elites.AddRange(score.Elites);
+                        text+=EliteKill.Summary(row.Elites);
+                    }
+                }
+                if(report.Own)
+                {
+                    details.Losses.Register(p,row,details.KnownDeaths,details.KnownWounds);
+                    if(!row.Dead)dead.Remove(p);
+                    if(!row.Wounded)injured.Remove(p);
+                }
+                bool earns=row.Fought || row.TotalKills>0;
+                string prior=earns?p.Honors:"";
+                foreach(var victim in row.Elites)victim.Accumulate(p.Elites);
+                row.Credit(p,details.Defending!=null && details.Defending(p));
+                if(earns)
+                {
+                    string final=p.Honors;
+                    if(prior!=final)
+                    {
+                        var delimiter=new[]{" · "};
+                        string awarded=String.Join("、",final.Split(delimiter,StringSplitOptions.RemoveEmptyEntries)
+                            .Except(prior.Split(delimiter,StringSplitOptions.RemoveEmptyEntries)));
+                        if(awarded.Length>0)text+=" · 获誉 "+awarded;
+                    }
+                }
+                report.Rows.Add(row);
+                if(!report.Own || !row.Away)
+                {
+                    if(row.Dead && !details.KnownDeaths)report.Dead++;
+                    if(row.Wounded && !details.KnownWounds)report.Wounded++;
                 }
                 string line;
                 if(!shared.TryGetValue(text,out line))shared.Add(text,line=date+" · "+text);
                 p.History.Add(line);
             }
+            if(report.Rows.Count>0 || (explicitBattle && report.Own))
+            {
+                book.Reports.Add(report);
+                if(report.Own)roll.Casualties=details.Losses;
+            }
             Group g;
             foreach(var p in dead)
-                if(roll.Groups.TryGetValue(p.Kind,out g)) g.Fallen.Add(p);
+            {
+                string by;
+                if(p.Active && roll.Groups.TryGetValue(p.Kind,out g))
+                {
+                    g.Fallen.Add(p);
+                    // If the campaign reversed one death in this stack, it
+                    // supplies no evidence as to which apparent victim lived.
+                    if(report.Own && slayers.TryGetValue(p,out by) && !details.Losses.Revised(p.Kind))
+                        details.Losses.Slayers[p]=by;
+                }
+                else if(p.Exit==Commission.Granted && p.Career!=null && slayers.TryGetValue(p,out by))
+                    p.Career.HeroBlow(p,date,report.Day,by);
+            }
             foreach(var p in injured)
-                if(roll.Groups.TryGetValue(p.Kind,out g)) g.Injured.Add(p);
+                if(p.Active && roll.Groups.TryGetValue(p.Kind,out g)) g.Injured.Add(p);
         }
     }
 }

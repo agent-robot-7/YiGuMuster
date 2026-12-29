@@ -35,7 +35,7 @@ namespace YiGuMuster
 
         // Both properties are saved by Bannerlord. A reused StringId alone
         // must not redirect an old soldier's record to another character.
-        private static string Key(Hero hero)
+        internal static string Key(Hero hero)
         {
             if(hero==null || String.IsNullOrWhiteSpace(hero.StringId) || hero.RandomValue<=0)return null;
             return hero.RandomValue.ToString(CultureInfo.InvariantCulture)+"@"+hero.StringId;
@@ -79,7 +79,15 @@ namespace YiGuMuster
             {
                 if(p.Exit!=Commission.Granted)continue;
                 if(!String.IsNullOrEmpty(p.HeroId))Unique(owners,p.HeroId,p);
-                else Unique(old,Commission.Biography(p),p);
+                else
+                {
+                    // Match both original signatures without rewriting them.
+                    // New commissions use ordinary spaces in the hero text.
+                    var bio=Commission.Biography(p);
+                    Unique(old,Commission.LegacyBiography(p),p);
+                    Unique(old,bio,p);
+                    Unique(old,FontText.Visible(bio),p);
+                }
             }
             if(owners.Count==0 && old.Count==0)return;
 
@@ -95,7 +103,9 @@ namespace YiGuMuster
                 // Disabled heroes can be leftovers of a rolled-back attempt.
                 if(old.Count==0 || h.IsDisabled || h.EncyclopediaText==null)continue;
                 string text=h.EncyclopediaText.Value;
-                if(text!=null && old.ContainsKey(text))Unique(matches,text,h);
+                Person legacy;
+                if(text!=null && old.TryGetValue(text,out legacy) && legacy!=null)
+                    Unique(matches,Commission.LegacyBiography(legacy),h);
             }
             foreach(var pair in ids)
             {

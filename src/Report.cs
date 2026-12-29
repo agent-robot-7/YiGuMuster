@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -20,6 +21,20 @@ namespace YiGuMuster
             }
             return result.Append('"').ToString();
         }
+        // Compact rows keep the self-contained report small even across long campaigns.
+        private static void EliteRows(StringBuilder json,List<EliteKill> entries)
+        {
+            json.Append('[');
+            for(int i=0;i<entries.Count;i++)
+            {
+                var kill=entries[i];
+                if(i>0)json.Append(',');
+                json.Append('[').Append(Quote(kill.Id)).Append(',').Append(Quote(kill.Name))
+                    .Append(',').Append(kill.Tier).Append(',').Append(kill.Kills)
+                    .Append(',').Append(kill.Estimated).Append(']');
+            }
+            json.Append(']');
+        }
         internal static string Render(Book book,string name,string date,int day,bool sample)
         {
             string template;
@@ -38,6 +53,18 @@ namespace YiGuMuster
                     .Append(",\"unit\":").Append(Quote(p.Unit)).Append(",\"state\":").Append(Quote(p.State))
                     .Append(",\"companion\":").Append(Quote(p.CompanionStatus)).Append(",\"service\":").Append(Quote(p.Service))
                     .Append(",\"battles\":").Append(p.Battles)
+                    .Append(",\"favorite\":").Append(p.Favorite?"true":"false")
+                    .Append(",\"squad\":").Append(p.Squad?"true":"false")
+                    .Append(",\"founder\":").Append(p.Founder?"true":"false")
+                    .Append(",\"memo\":").Append(Quote(p.Memo))
+                    .Append(",\"honors\":").Append(Quote(p.Honors))
+                    .Append(",\"customTitle\":").Append(Quote(p.CustomTitle))
+                    .Append(",\"joinedDay\":").Append(p.JoinedDay)
+                    .Append(",\"peak\":").Append(p.Peak)
+                    .Append(",\"combat\":").Append(p.CombatCount)
+                    .Append(",\"defenses\":").Append(p.Defenses)
+                    .Append(",\"wounds\":").Append(p.Wounds)
+                    .Append(",\"streak\":").Append(p.Streak)
                     .Append(",\"before\":").Append(p.Career==null?0:p.Career.Before)
                     .Append(",\"auto\":").Append(p.Career==null?0:p.Career.Auto)
                     .Append(",\"stationed\":").Append(p.Stationed?"true":"false").Append(",\"wounded\":").Append(p.Wounded?"true":"false")
@@ -46,11 +73,48 @@ namespace YiGuMuster
                     .Append(",\"totalKills\":").Append((long)p.Kills+p.EstimatedKills)
                     .Append(",\"days\":").Append(p.Days(day)).Append(",\"source\":").Append(Quote(p.Source))
                     .Append(",\"start\":").Append(Quote(p.Initial)).Append(",\"joined\":").Append(Quote(p.Joined))
-                    .Append(",\"history\":[");
+                    .Append(",\"elites\":");
+                EliteRows(json,p.Elites);
+                json.Append(",\"history\":[");
                 for(int i=0;i<p.History.Count;i++)
                 {
                     if(i!=0) json.Append(',');
-                    json.Append(Quote(p.History[i]));
+                    json.Append(Quote(KillText.Clean(p.History[i])));
+                }
+                json.Append("]}");
+            }
+            json.Append("],\"reports\":[");
+            first=true;
+            foreach(var battle in book.Reports)
+            {
+                if(!first) json.Append(',');
+                first=false;
+                json.Append("{\"date\":").Append(Quote(battle.Date))
+                    .Append(",\"title\":").Append(Quote(battle.Title))
+                    .Append(",\"day\":").Append(battle.Day)
+                    .Append(",\"year\":").Append(battle.Year)
+                    .Append(",\"own\":").Append(battle.Own?"true":"false")
+                    .Append(",\"dead\":").Append(battle.Dead)
+                    .Append(",\"wounded\":").Append(battle.Wounded)
+                    .Append(",\"eliteKnown\":").Append(battle.EliteKnown?"true":"false")
+                    .Append(",\"rows\":[");
+                // Thousands of soldiers can appear in a campaign. Use compact
+                // tuples and one status bit field rather than repeated keys.
+                bool next=false;
+                foreach(var row in battle.Rows)
+                {
+                    if(next)json.Append(',');
+                    next=true;
+                    int flags=(row.Fought?1:0)|(row.Dead?2:0)|(row.Wounded?4:0)|(row.First?8:0)|
+                        (row.Recommended?16:0)|(row.Inferred?32:0)|(row.Away?64:0);
+                    json.Append('[').Append(row.No).Append(',').Append(Quote(row.Unit)).Append(',')
+                        .Append(row.Kills).Append(',').Append(row.Estimated).Append(',').Append(flags);
+                    if(row.Elites.Count>0)
+                    {
+                        json.Append(',');
+                        EliteRows(json,row.Elites);
+                    }
+                    json.Append(']');
                 }
                 json.Append("]}");
             }

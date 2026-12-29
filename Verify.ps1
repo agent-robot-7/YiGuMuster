@@ -58,4 +58,12 @@ foreach ($t in $mod.GetTypes()) {
 Write-Output ("PASS: {0} {1} ({2} compiled methods), {3}" -f $info.Name, $info.Version, $prepared, $file)
 
 if ('YiGuMuster.Report.html' -notin $mod.GetManifestResourceNames()) { throw 'Missing HTML' }
+$template=Join-Path $PSScriptRoot 'ui\Report.html'
+if(Test-Path -LiteralPath $template){
+    $embedded=$mod.GetManifestResourceStream('YiGuMuster.Report.html')
+    try{
+        if((Get-FileHash -InputStream $embedded).Hash -ne (Get-FileHash -LiteralPath $template).Hash){throw 'Outdated embedded report template'}
+    }finally{$embedded.Dispose()}
+    Write-Output 'PASS embedded report template identical to ui/Report.html'
+}
 & "$PSScriptRoot\VerifyGui.ps1" -Game $Game -Module $Module -Assembly $mod

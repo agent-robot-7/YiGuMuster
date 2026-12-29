@@ -14,10 +14,10 @@ namespace YiGuMuster
         internal static string Summary(Person p,int day)
         {
             if(p==null) return Missing;
-            return "军籍 "+p.Number+"　"+p.Name+"　"+p.Unit+
-                "\n籍贯 "+p.Origin+"（虚构）　已登记 "+p.Days(day)+" 天"+
+            return "军籍 "+p.Number+"  "+p.Name+"  "+p.Unit+
+                "\n籍贯 "+p.Origin+"  已登记 "+p.Days(day)+" 天"+
                 "\n入伍来源  "+(String.IsNullOrWhiteSpace(p.Source)?"未记录":p.Source)+
-                "\n实战击杀 "+p.Kills+"　估算击杀 "+p.EstimatedKills;
+                "\n累计击杀 "+p.TotalKills+"  高阶斩杀 "+p.EliteTotal;
         }
         internal static int PageCount(Person p)
         {
@@ -29,11 +29,11 @@ namespace YiGuMuster
             int count=PageCount(p);
             if(count==0) return p.Name+" 的军籍中尚无履历。";
             page=Math.Max(0,Math.Min(count-1,page));
-            var text=new StringBuilder(p.Name+" · 行伍履历　"+(page+1)+"/"+count);
+            var text=new StringBuilder(p.Name+" · 行伍履历  "+(page+1)+"/"+count);
             int newest=p.History.Count-1-page*PageSize;
             for(int i=newest;i>=0 && i>newest-PageSize;i--)
-                text.Append('\n').Append(p.History[i]);
-            return text.ToString();
+                text.Append('\n').Append(KillText.Clean(p.History[i]));
+            return FontText.Visible(text.ToString());
         }
         private static Person Current()
         {
@@ -48,7 +48,7 @@ namespace YiGuMuster
         }
         private static string Plain(string value)
         {
-            return (value??"").Replace('{','｛').Replace('}','｝').Replace('<','＜').Replace('>','＞');
+            return FontText.Visible(value).Replace('{','｛').Replace('}','｝').Replace('<','＜').Replace('>','＞');
         }
         private static bool CanOpen()
         {

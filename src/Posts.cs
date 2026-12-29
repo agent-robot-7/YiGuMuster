@@ -29,12 +29,13 @@ namespace YiGuMuster
         }
         private static void Unpost(Person p)
         {
+            p.ClearOrder();
             p.Post=""; p.PostName=""; p.PostOwner="";
         }
         private static void EndPosting(Person p,Roll now,string reason)
         {
             p.Note(now.Date,"离队 · "+p.PostName+" · "+reason);
-            p.Exit="离队"; p.LeftDay=now.Day; p.Wounded=false;
+            p.Exit="离队"; p.LeftDay=now.Day; p.Wounded=false;p.Squad=false;
             Unpost(p);
         }
 
@@ -113,8 +114,10 @@ namespace YiGuMuster
         {
             if(n==0) return;
             var list=At(t.Id);
+            // Priority affects only which existing identities fill the slots
+            // confirmed by the native transfer, never their number or status.
             var selected=list.Where(p=>p.Kind==g.Kind.Id && p.Wounded==wounded)
-                .OrderBy(p=>p.No).Take(n).ToList();
+                .OrderBy(p=>p.Ordered?p.DueHour:long.MaxValue).ThenBy(p=>p.No).Take(n).ToList();
             var taken=new HashSet<Person>(selected);
             list.RemoveAll(taken.Contains);
             if(list.Count==0) Posts.Remove(t.Id);

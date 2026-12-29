@@ -109,13 +109,11 @@ internal static partial class Scenarios
         vm.SearchText=selected.Number;
         vm.ExecuteCommission();vm.ExecuteCommission();
         Check(vm.Nominee==selected&&modalCount==1&&stack.At(0),"specific selection, no mutation before confirmation");
-        menu=new Menu(book,42,"今日","陈昭");
-        menu.Open();Choose("册封为同伴");
-        Check(list.InquiryElements.Count==2,"classic only lists healthy soldiers");
-        Choose(selected.Number);
+        var prompt=new CommissionPrompt();
+        prompt.Show(book,selected);
         Check(item.TitleText.Contains(selected.Name)&&item.Text.Contains(selected.Number)&&
             item.Text.Contains(selected.Unit),"inquiry states selected person and cost");
-        item.NegativeAction();Check(!menu.Pending && selected.Active && stack.At(0),"cancel does not deduct");
+        item.NegativeAction();Check(!prompt.Pending && selected.Active && stack.At(0),"cancel does not deduct");
 
         foreach(string failure in new[]{"prepare","join","incomplete","cleanup"})
         {

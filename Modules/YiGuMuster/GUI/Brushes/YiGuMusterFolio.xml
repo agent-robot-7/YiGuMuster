@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Brushes>
+  <Brush Name="YGM28.Night">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#FBDA9000" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#FBDA9000" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#EBC28024" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#ECC78A40" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#0E171737" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#EBC28024" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Slate">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#6FA79535" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#6FA79535" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#81B8A859" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#86BFAB70" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#0C191BA5" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#81B8A859" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Day">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#712C1000" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#712C1000" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#885A251C" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#885A2539" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#98744D13" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#885A251C" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Tan">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#9367341B" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#9367341B" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#93673433" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#93673454" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#98744D13" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#93673433" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Edict">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#90372300" />
+      <BrushLayer Name="Bristle" Sprite="ygm28_edict" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#90372300" />
+        <BrushLayer Name="Bristle" ColorFactor="1" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#AB452F00" />
+        <BrushLayer Name="Bristle" ColorFactor="1.3" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#78291600" />
+        <BrushLayer Name="Bristle" ColorFactor="0.77" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#735A4200" />
+        <BrushLayer Name="Bristle" ColorFactor="0.52" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#AB452F00" />
+        <BrushLayer Name="Bristle" ColorFactor="1.16" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Jade">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#204F4900" />
+      <BrushLayer Name="Bristle" Sprite="ygm28_action" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#204F4900" />
+        <BrushLayer Name="Bristle" ColorFactor="1" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#2F6A5A00" />
+        <BrushLayer Name="Bristle" ColorFactor="1.3" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#183A3500" />
+        <BrushLayer Name="Bristle" ColorFactor="0.77" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#56605A00" />
+        <BrushLayer Name="Bristle" ColorFactor="0.52" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#2F6A5A00" />
+        <BrushLayer Name="Bristle" ColorFactor="1.16" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Writing">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#87562218" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#87562218" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#87562223" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#87562228" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#8756220C" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#87562223" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Field">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#0D191AF4" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#0D191AF4" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#17211EEF" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#142523F4" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#15201DF4" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#17211EEF" />
+      </Style>
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Caption" Font="simkai" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontSize="21" FontColor="#FFEED3FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" TextAlphaFactor="1" />
+      <Style Name="Hovered" FontSize="21" FontColor="#FFEED3FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" TextAlphaFactor="1" />
+      <Style Name="Pressed" FontSize="21" FontColor="#FFEED3FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" TextAlphaFactor="1" />
+      <Style Name="Selected" FontSize="21" FontColor="#FFEED3FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" TextAlphaFactor="1" />
+      <Style Name="Disabled" FontSize="21" FontColor="#FFEED3FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" TextAlphaFactor="0.48" />
+    </Styles>
+  </Brush>
+  <Brush Name="YGM28.Pen" Font="simkai" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontSize="22" FontColor="#202E29FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" />
+      <Style Name="Hovered" FontSize="22" FontColor="#202E29FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" />
+      <Style Name="Pressed" FontSize="22" FontColor="#202E29FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" />
+      <Style Name="Selected" FontSize="22" FontColor="#202E29FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" />
+      <Style Name="Disabled" FontSize="22" FontColor="#202E29FF" TextOutlineAmount="0" TextGlowRadius="0" TextBlur="0" />
+    </Styles>
+  </Brush>
+</Brushes>

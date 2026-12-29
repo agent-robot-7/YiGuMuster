@@ -81,13 +81,19 @@ namespace YiGuMuster
         internal static string Biography(Person p)
         {
             return p.Name+"，"+p.Origin+"人，原为"+p.Unit+"。"+p.Bio+
+                "\n军籍 "+p.Number+"　"+p.Joined+"入册。册封前击杀 "+p.BeforeTotal+"。";
+        }
+        // Exact legacy identity fingerprint only. Never displayed in the roster.
+        internal static string LegacyBiography(Person p)
+        {
+            return p.Name+"，"+p.Origin+"人，原为"+p.Unit+"。"+p.Bio+
                 "\n军籍 "+p.Number+"　"+p.Joined+"入册。册封前实战击杀 "+p.Kills+"，估算击杀 "+p.EstimatedKills+"。";
         }
         internal static string ConfirmText(Person p)
         {
-            return "军籍 "+p.Number+"　"+p.Name+"　"+p.Unit+"\n实战击杀 "+p.Kills+"　估算击杀 "+p.EstimatedKills+
+            return FontText.Visible("军籍 "+p.Number+"  "+p.Name+"  "+p.Unit+"\n累计击杀 "+p.TotalKills+"  高阶斩杀 "+p.EliteTotal+
                 "\n主队中该兵种将减少 1 人，"+p.Name+"将以同伴身份入队，继承兵种战斗装备和技能。"+
-                "\n将在「已册封」续记履历。确认后无法降回普通兵，建议先另存一档。";
+                "\n称号、荣誉和战功沿用原军籍，在「已册封」续记。确认后无法降回普通兵，建议先另存一档。");
         }
         private static void Record(Book book,Person p,int day,string date)
         {
@@ -95,8 +101,19 @@ namespace YiGuMuster
             group.Remove(p);
             if(group.Count==0) book.Active.Remove(p.Kind);
             // 2.x already persists the exit reason, date and complete service record.
-            p.Exit=Granted;p.LeftDay=day;
-            p.Note(date,"册封为同伴 · "+p.Unit+" · 军籍 "+p.Number);
+            p.Exit=Granted;p.LeftDay=day;p.Squad=false;
+            NoteCommission(p,date);
+        }
+        internal static void NoteCommission(Person p,string date)
+        {
+            // Freeze the awards as they stood on this day. The current ones
+            // continue to be computed from the same service record.
+            string granted=String.IsNullOrEmpty(p.CustomTitle)?"":" · 赐号 "+p.CustomTitle;
+            string honors=p.Honors;
+            p.Note(date,"册封为同伴 · "+p.Unit+" · 军籍 "+p.Number+granted+
+                " · 册封时荣誉 "+(honors.Length==0?"暂无":honors)+
+                " · 击杀 "+p.TotalKills+
+                " · 高阶斩杀 "+p.EliteTotal);
         }
         internal static string Run(Book book,Person p,string kind,int day,string date,
             SoldierStack stack,ICompanionRecruit recruit,out bool uncertain)

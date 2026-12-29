@@ -14,6 +14,7 @@ foreach ($name in 'Engine.GauntletUI','GauntletUI','GauntletUI.Data','GauntletUI
 $options += "/reference:$bin\System.Numerics.Vectors.dll"
 $options += "/reference:$bin\TaleWorlds.MountAndBlade.ViewModelCollection.dll"
 $options += "/reference:$bin\TaleWorlds.CampaignSystem.ViewModelCollection.dll"
+$options += "/reference:System.Web.Extensions.dll"
 $options += Get-ChildItem -LiteralPath "$PSScriptRoot\tests" -Filter '*.cs' -File | ForEach-Object FullName
 & $compiler @options
 if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }

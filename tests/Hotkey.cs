@@ -44,7 +44,7 @@ internal static partial class Scenarios
                     heldKeys.Clear();heldKeys.Add(shift);
                     Check(!MusterBehavior.MusterKeyPressed(),"shift alone ignored");
                     heldKeys.Add(ctrl);
-                    Check(MusterBehavior.MusterKeyPressed(),"classic menu chord preserved");
+                    Check(!MusterBehavior.MusterKeyPressed(),"ctrl-shift-F8 ignored");
                     heldKeys.Remove(shift);
                     Check(MusterBehavior.MusterKeyPressed(),"old shortcut preserved");
                     heldKeys.Add(alt);

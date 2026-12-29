@@ -118,9 +118,9 @@ namespace YiGuMuster
                     last=p;
                     lastDay=day;
                     lastKills=kills;
-                    name.Text=kills.HasValue?LabelRules.BattleTitle(p,kills.Value):LabelRules.Title(p,detailed);
+                    name.Text=FontText.Visible(kills.HasValue?LabelRules.BattleTitle(p,kills.Value):LabelRules.Title(p,detailed));
                     caption.IsVisible=trim.IsVisible=detailed;
-                    if(detailed) caption.Text=LabelRules.Caption(p,day);
+                    if(detailed) caption.Text=FontText.Visible(LabelRules.Caption(p,day));
                     panel.Color=detailed?new Color(.04f,.15f,.15f,.94f):new Color(.04f,.10f,.105f,.78f);
                 }
                 panel.ScaledSuggestedWidth=b.W;

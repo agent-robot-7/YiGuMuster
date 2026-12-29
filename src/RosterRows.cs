@@ -48,18 +48,28 @@ namespace YiGuMuster
         }
     }
 
-    public sealed class RosterChoiceVM:ViewModel
+    public sealed partial class RosterChoiceVM:ViewModel
     {
         private readonly Action<RosterChoiceVM> select;
         private bool active;
         internal readonly string Key;
         internal readonly Person Person;
+        [DataSourceProperty] public float FatalWidth {get; internal set;}
+        [DataSourceProperty] public float InjuryWidth {get; internal set;}
+        [DataSourceProperty] public bool Pinned {get{return Person!=null && Person.Favorite;}}
+        [DataSourceProperty] public bool SelectedTroop {get{return Person!=null && Person.Squad;}}
         [DataSourceProperty] public string Title {get; private set;}
+        [DataSourceProperty] public string NameLine {get{return Person==null?"":FontText.Visible(Person.Name);}}
+        [DataSourceProperty] public string BannerTitle {get{return Person==null?"":FontText.Visible(Person.DisplayTitle);}}
+        [DataSourceProperty] public string TitleSeal {get{return String.IsNullOrEmpty(BannerTitle)?"":System.Globalization.StringInfo.GetNextTextElement(BannerTitle);}}
+        [DataSourceProperty] public bool HasTitleSeal {get{return TitleSeal.Length>0;}}
+        [DataSourceProperty] public string RankLine {get{return Person==null?"":Person.Number+"  "+Subtitle;}}
         [DataSourceProperty] public string Subtitle {get; private set;}
         [DataSourceProperty] public string Mark {get; private set;}
         [DataSourceProperty] public string PortraitId {get; private set;}
         [DataSourceProperty] public bool HasPortrait {get{return PortraitId.Length!=0;}}
         [DataSourceProperty] public bool HasMark {get{return !HasPortrait;}}
+        internal void PreparePortrait(string id){PortraitId=id??"";}
         [DataSourceProperty] public string Status {get; private set;}
         [DataSourceProperty] public string Count {get; private set;}
         [DataSourceProperty] public bool Active
@@ -70,20 +80,32 @@ namespace YiGuMuster
         internal RosterChoiceVM(string key,string label,bool selected,Action<RosterChoiceVM> action,
             string sub="",string image="",string mark="",string state="",string count="",Person person=null)
         {
-            Key=key;Title=label;active=selected;select=action;Subtitle=sub;PortraitId=image;
-            Mark=mark;Status=state;Count=count;Person=person;
+            Key=key;Title=FontText.Visible(label);active=selected;select=action;Subtitle=FontText.Visible(sub);PortraitId=image;
+            Mark=FontText.Visible(mark);Status=FontText.Visible(state);Count=FontText.Visible(count);Person=person;
         }
-        public void ExecuteChoose() {select(this);}
+        public void ExecuteChoose() {if(select!=null)select(this);}
     }
 
-    public sealed class SoldierCardVM:ViewModel
+    public sealed partial class SoldierCardVM:ViewModel
     {
         private readonly List<string> entries=new List<string>();
         private int page;
-        internal const int Lines=3;
+        internal const int Lines=5;
+        private const int OpenLines=8;
+        private int firstViewed;
+        private bool expanded;
+        private int PageLines {get{return expanded?OpenLines:Lines;}}
+        private int PageStart {get{return page*PageLines;}}
+        [DataSourceProperty] public bool ShowLife {get{return !expanded;}}
+        [DataSourceProperty] public bool MoreHistory {get{return entries.Count>Lines;}}
+        [DataSourceProperty] public string HistorySwitch {get{return expanded?"收起":"展开";}}
+        [DataSourceProperty] public float HistoryListHeight {get{return 60f*PageLines;}}
+        [DataSourceProperty] public float HistoryHeight {get{return HistoryListHeight+48f;}}
+        [DataSourceProperty] public float HistoryTop {get{return 785f-HistoryHeight;}}
         internal readonly Person Person;
         [DataSourceProperty] public string Name {get;private set;}
         [DataSourceProperty] public string Stamp {get;private set;}
+        [DataSourceProperty] public string Badge {get{return Person==null || Person.DisplayTitle.Length==0?"尚无称号":FontText.Visible(Person.DisplayTitle);}}
         [DataSourceProperty] public string PortraitId {get;private set;}
         [DataSourceProperty] public bool HasPortrait {get{return PortraitId.Length!=0;}}
         [DataSourceProperty] public bool HasMark {get{return !HasPortrait;}}
@@ -94,25 +116,25 @@ namespace YiGuMuster
         [DataSourceProperty] public string Joined {get;private set;}
         [DataSourceProperty] public string Days {get;private set;}
         [DataSourceProperty] public string Kills {get;private set;}
-        [DataSourceProperty] public string Estimates {get;private set;}
+        [DataSourceProperty] public string EliteKills {get;private set;}
         [DataSourceProperty] public string Bio {get;private set;}
         [DataSourceProperty] public string Entry1 {get{return Entry(0);}}
         [DataSourceProperty] public string Entry2 {get{return Entry(1);}}
         [DataSourceProperty] public string Entry3 {get{return Entry(2);}}
-        [DataSourceProperty] public bool CanOlder {get{return (page+1)*Lines<entries.Count;}}
+        [DataSourceProperty] public bool CanOlder {get{return PageStart+PageLines<entries.Count;}}
         [DataSourceProperty] public bool CanNewer {get{return page>0;}}
-        [DataSourceProperty] public string HistoryPage {get{return (page+1)+" / "+Math.Max(1,(entries.Count+Lines-1)/Lines);}}
+        [DataSourceProperty] public string HistoryPage {get{return (page+1)+" / "+Math.Max(1,(entries.Count+PageLines-1)/PageLines);}}
         [DataSourceProperty] public string HistoryTitle {get{return Person==null?"行伍履历":"战历 "+Person.Battles+" 场";}}
         private string Entry(int i)
         {
-            int index=page*Lines+i;
-            return index<entries.Count?entries[index]:"";
+            int index=PageStart+i;
+            return index<entries.Count?FontText.Visible(entries[index]):"";
         }
         // Keep the card compact. The original date, source and troop name
         // remain unabridged in the first history entry and the export.
         private static string Fit(string text,int width)
         {
-            text=text.Replace('\n',' ').Replace('\r',' ');
+            text=FontText.Visible(text).Replace('\n',' ').Replace('\r',' ');
             int used=0,cut=0;
             for(int i=0;i<text.Length;i++)
             {
@@ -124,12 +146,14 @@ namespace YiGuMuster
         }
         internal SoldierCardVM(Person p,string portrait,int day)
         {
-            Person=p; PortraitId=portrait;
-            Name=Stamp=Number=Unit=Region=Admission=Joined=Days=Kills=Estimates=Bio="";
+            Person=p; PortraitId=portrait??"";
+            HistoryRows=new MBBindingList<RosterChoiceVM>();
+            PrepareDossier(p);
+            Name=Stamp=Number=Unit=Region=Admission=Joined=Days=Kills=EliteKills=Bio="";
             if(p==null) return;
-            Name=p.Name;Stamp=p.Name.Substring(0,1);
-            Number="军籍 "+p.Number+"     "+RosterVM.StateOf(p);
-            Unit=p.Unit;Region="籍贯  "+p.Origin+"（虚构）";
+            Name=Fit(p.Name,5);Stamp=p.Name.Substring(0,1);
+            Number="军籍 "+p.Number+"     "+FontText.Visible(RosterVM.StateOf(p));
+            Unit=Fit(p.Unit,14);Region="籍贯  "+FontText.Visible(p.Origin);
             Admission=Fit(p.Joined+" 入册 · 初录为"+p.Initial,38);
             bool granted=p.Exit==Commission.Granted;
             Joined=Fit("入伍来源  "+(String.IsNullOrWhiteSpace(p.Source)?"未记录":p.Source),granted?29:56);
@@ -138,22 +162,54 @@ namespace YiGuMuster
                 Unit="原 "+p.Unit;
                 Joined+="\n"+Fit(p.Service,29);
             }
-            Days=p.Days(day).ToString();Kills=p.Kills.ToString();Estimates=p.EstimatedKills.ToString();
-            Bio=p.Bio;
+            Days=p.Days(day).ToString();Kills=p.TotalKills.ToString();EliteKills=p.EliteTotal.ToString();
+            Bio=FontText.Visible(p.Bio);
             for(int i=p.History.Count-1;i>=0;i--)
             {
-                string record=p.History[i].Replace('\n',' ').Replace('\r',' ');
+                string record=KillText.Clean(p.History[i]);
+                if(i==1 && record.StartsWith(p.Joined+" · "+IncidentStory.Marker,StringComparison.Ordinal))
+                {
+                    int tail=record.LastIndexOf("\n\n",StringComparison.Ordinal);
+                    if(tail>=0)record=record.Substring(tail+2);
+                }
+                record=record.Replace('\n',' ').Replace('\r',' ');
+                if(i==0 && record.Length>26 && record.Length<=48)
+                {
+                    int split=record.IndexOf(" · ",StringComparison.Ordinal);
+                    if(split>0 && split<24 && record.Length-split-3<=26)
+                        record=record.Substring(0,split)+"\n"+record.Substring(split+3);
+                }
                 // Each record has room for two lines. Preserve long modded place names.
-                for(int offset=0;offset<record.Length;offset+=44)
-                    entries.Add(record.Substring(offset,Math.Min(44,record.Length-offset)));
+                string eventRoot=record;
+                while(record.Length>50)
+                {
+                    int cut=record.LastIndexOf(" · ",49,StringComparison.Ordinal);
+                    if(cut<23)cut=Char.IsHighSurrogate(record[48])?48:49;
+                    entries.Add(record.Substring(0,cut));historyRoots.Add(eventRoot);
+                    record=record.Substring(cut).TrimStart(' ','·');
+                }
+                if(record.Length>0){entries.Add(record);historyRoots.Add(eventRoot);}
             }
             if(entries.Count==0) entries.Add("尚无履历");
+            FillHistory();
         }
         private void Change(int delta)
         {
             page+=delta;
+            if(delta!=0)firstViewed=PageStart;
+            FillHistory();
             foreach(string name in new[]{"Entry1","Entry2","Entry3","CanOlder","CanNewer","HistoryPage"})
                 OnPropertyChanged(name);
+        }
+        // Keep the same entry in view when toggling, even when there is a partial last page.
+        public void ExecuteToggleHistory()
+        {
+            if(!MoreHistory)return;
+            expanded=!expanded;
+            page=firstViewed/PageLines;
+            foreach(string key in new[]{"ShowLife","HistorySwitch","HistoryListHeight","HistoryHeight","HistoryTop"})
+                OnPropertyChanged(key);
+            Change(0);
         }
         public void ExecuteNewer(){ if(CanNewer) Change(-1); }
         public void ExecuteOlder(){ if(CanOlder) Change(1); }

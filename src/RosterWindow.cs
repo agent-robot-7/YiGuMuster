@@ -18,13 +18,13 @@ namespace YiGuMuster
         private GauntletLayer layer;
         private GauntletMovieIdentifier movie;
         private RosterVM model;
-        private bool paused,closeRequested,classic,disposed;
+        private bool paused,closeRequested,disposed;
         internal Person Nominee {get;private set;}
         private RosterWindow(MapState state)
         {
             map=state;host=ScreenManager.TopScreen;manager=Game.Current.GameStateManager;
         }
-        internal static RosterWindow Open(MapState state,Book book,int day,string date,string name)
+        internal static RosterWindow Open(MapState state,Book book,int day,string date,string name,WarReport dispatch=null)
         {
             var view=new RosterWindow(state);
             try
@@ -33,6 +33,8 @@ namespace YiGuMuster
                    view.manager.ActiveStateDisabledByUser) return null;
                 if(!UIResourceManager.WidgetFactory.IsCustomType(MovieName)) return null;
                 view.model=new RosterVM(book,day,date,name,view.Request,RosterArt.Render);
+                view.model.PlainArt=!FolioArt.Load();
+                if(dispatch!=null)view.model.OpenReport(dispatch);
                 view.layer=new GauntletLayer(MovieName,4450,false){IsFocusLayer=true};
                 var layer=view.layer;
                 layer.Input.RegisterHotKeyCategory(HotKeyManager.GetCategory("GenericPanelGameKeyCategory"));
@@ -53,23 +55,30 @@ namespace YiGuMuster
                 return null;
             }
         }
-        private void Request(bool useClassic)
+        private void Request(bool unused)
         {
-            closeRequested=true;classic=useClassic;
+            closeRequested=true;
         }
-        internal bool Tick(bool toggle,out bool useClassic)
+        internal bool Tick(bool toggle)
         {
-            useClassic=false;
             try
             {
                 if(disposed || Game.Current==null || Game.Current.GameStateManager!=manager ||
                    ScreenManager.TopScreen!=host || manager.ActiveState!=map ||
                    Mission.Current!=null || map.MapConversationActive || !host.HasLayer(layer))return false;
-                if(closeRequested){useClassic=classic;Nominee=model.Nominee;return false;}
+                if(closeRequested){Nominee=model.Nominee;return false;}
                 if(ScreenManager.FocusedLayer!=layer || InformationManager.IsAnyInquiryActive())return true;
                 var input=layer.Input;
-                if(input.IsHotKeyReleased("Exit") || (toggle && !layer.IsFocusedOnInput()))return false;
+                if(input.IsHotKeyReleased("Exit"))return model.DismissDetail();
+                if(toggle && !layer.IsFocusedOnInput())return false;
+                if(model.Editing && !model.ArchiveOpen)return true;
                 float wheel=input.GetDeltaMouseScroll();
+                if(model.GraphOpen)
+                {
+                    if(wheel>0 || input.IsKeyPressed(InputKey.PageUp))model.ExecuteEarlier();
+                    else if(wheel<0 || input.IsKeyPressed(InputKey.PageDown))model.ExecuteLater();
+                    return true;
+                }
                 if(wheel!=0f && movie.Movie!=null && movie.Movie.RootWidget!=null)
                 {
                     var sheet=movie.Movie.RootWidget.FindChild("RosterSheet",true);
@@ -77,8 +86,17 @@ namespace YiGuMuster
                     {
                         var mouse=layer.UIContext.EventManager.MousePosition;
                         var pos=sheet.GlobalPosition;
-                        model.Scroll((mouse.X-pos.X)*1720f/sheet.Size.X,(mouse.Y-pos.Y)*962f/sheet.Size.Y,wheel<0);
+                        model.Scroll((mouse.X-pos.X)*RosterVM.WindowWidth/sheet.Size.X,(mouse.Y-pos.Y)*RosterVM.WindowHeight/sheet.Size.Y,wheel<0);
                     }
+                }
+                if(model.ArchiveOpen)
+                {
+                    if(!layer.IsFocusedOnInput())
+                    {
+                        if(input.IsKeyPressed(InputKey.PageDown))model.ExecuteLeafNext();
+                        if(input.IsKeyPressed(InputKey.PageUp))model.ExecuteLeafPrev();
+                    }
+                    return true;
                 }
                 if(!layer.IsFocusedOnInput())
                 {

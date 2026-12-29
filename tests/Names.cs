@@ -85,7 +85,7 @@ internal static partial class Scenarios
         }
         person.EstimatedKills=3;
         for(int i=0;i<5;i++)person.Note("六月","行伍记录"+i);
-        Check(LabelRules.Title(person,true).Contains(person.Unit)&&LabelRules.Caption(person,65).Contains("估算 3"),"expanded record");
+        Check(LabelRules.Title(person,true).Contains(person.Unit)&&LabelRules.Caption(person,65).Contains("累计击杀 4"),"expanded record");
         Check(ParadeDialog.Summary(person,65).Contains(person.Number)&&ParadeDialog.Summary(person,65).Contains(person.Name),"summary");
         Check(ParadeDialog.History(person,0).Contains("行伍记录4")&&ParadeDialog.History(person,0).Contains("行伍记录3")&&
               !ParadeDialog.History(person,0).Contains("行伍记录2"),"history newest two first");
@@ -120,7 +120,7 @@ internal static partial class Scenarios
         book.Reconcile(after);
         var saved=ViaSave(book).All.Single(p=>p.No==first.No);
         Check(saved.Kills==7 && saved.EstimatedKills==1 && saved.Active &&
-              saved.History.Last().Contains("实战击杀 3") && saved.History.Last().Contains("估算击杀 1"),
+              saved.History.Last().Contains("击杀 4") && !saved.History.Last().Contains("估算"),
               "cumulative after multiple missions, saved once");
     }
 
@@ -178,8 +178,8 @@ internal static partial class Scenarios
                 var show=get(open.OutputToken,false);
                 Check(show.Count==1&&show[0].Id==id+"show","summary from "+branch);
                 Check(show[0].Text.ToString().Contains(sample.Number),"actual roster number substitution");
-                Check(show[0].Text.ToString().Contains("实战击杀 1")&&show[0].Text.ToString().Contains("估算击杀 3"),
-                    "both kill types visible on parade");
+                Check(show[0].Text.ToString().Contains("累计击杀 4")&&!show[0].Text.ToString().Contains("估算"),
+                    "single combined tally on parade");
                 var menu=get(line(id+"show").OutputToken,true);
                 Check(menu.Any(l=>l.Id==id+"read")&&menu.Any(l=>l.Id==id+"service")&&menu.Any(l=>l.Id==id+"return"),"all actions");
                 Check(menu.All(l=>!String.IsNullOrWhiteSpace(l.Text.ToString())),"Chinese menu text is visible");

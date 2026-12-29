@@ -28,7 +28,7 @@ internal static class TestEntry
             string file=Path.Combine(bin,name+".dll");
             return File.Exists(file)?Assembly.LoadFrom(file):null;
         };
-        try { Scenarios.Run(args[1],args[2]); return 0; }
+        try { Scenarios.TestWithDetachedAgents(args[1],args[2]); return 0; }
         catch(Exception e) { Console.Error.WriteLine(e); return 1; }
     }
 }
@@ -98,40 +98,7 @@ internal static partial class Scenarios
             && c.UsedStories.SetEquals(b.UsedStories),"indices");
         return c;
     }
-    static MultiSelectionInquiryData list;
     static InquiryData item;
-    static TextInquiryData search;
-    static Menu menu;
-    static void Choose(string prefix)
-    {
-        var pick=list.InquiryElements.First(x=>x.Title.StartsWith(prefix));
-        list.AffirmativeAction(new List<InquiryElement>{pick});
-        Check(menu.Pending,"deferred "+prefix); menu.Step();
-    }
-    static void TestMenu(Book b)
-    {
-        InformationManager.IsAnyInquiryActiveInternal=()=>false;
-        MBInformationManager.OnShowMultiSelectionInquiry+=(d,p,f)=>list=d;
-        InformationManager.OnShowInquiry+=(d,p,f)=>item=d;
-        InformationManager.OnShowTextInquiry+=(d,p,f)=>search=d;
-        menu=new Menu(b,41,"建安六年三月","陈昭");
-        menu.Open();Check(list.InquiryElements.Count==11,"home");
-        Choose("在队名册");
-        Choose(b.All.Last(p=>p.Active).Number);
-        Check(item.Text.Contains(b.All.Last(p=>p.Active).Bio),"details");
-        item.AffirmativeAction();menu.Step();Check(item.TitleText.Contains("履历"),"history");
-        item.NegativeAction();menu.Step();
-        list.NegativeAction(new List<InquiryElement>());menu.Step();
-        Choose("搜索全册");
-        search.AffirmativeAction(b.All.First().Number);menu.Step();
-        Check(list.InquiryElements.Count==1,"search result");
-        menu.Open();Choose("按兵种");Choose("白马义从");
-        Check(list.InquiryElements.All(e=>e.Title.Contains("白马义从")),"filter");
-        menu.Open();Choose("阵亡");Check(list.InquiryElements.Count==2,"death filter");
-        menu.Open();Choose("负伤");Check(list.InquiryElements.Count==3,"injury filter");
-        menu.Open();Choose("离队与逃亡");Check(list.InquiryElements.Count==2,"departures");
-        menu.Close();
-    }
     internal static void Run(string folder,string sample)
     {
         new MusterBehavior().SyncData(new MemoryStore());
@@ -192,7 +159,9 @@ internal static partial class Scenarios
         book.Reconcile(r);book=ViaSave(book);book.Reconcile(r);
         Check(book.All.Count==32&&book.Names.Count==32 && book.Active.Values.Sum(l=>l.Count)==28,"stable");
         Check(!Report.Render(book,"</script>\n\"","",41,true).Contains("</script>\\u000a"),"safe");
-        TestMenu(book);
+        InformationManager.IsAnyInquiryActiveInternal=()=>false;
+        InformationManager.OnShowInquiry+=(inquiry,pause,focus)=>item=inquiry;
+        CheckLastBlow(a);
         Upgrade(a,b,h,g,ViaSave(book),sample);
         r.Get(a).Arrivals.Add("应募于蓟");book.Reconcile(r);
         Check(book.All.Count==33&&book.Members(a.Id).Count==5&&book.All.Count(p=>p.Exit=="离队")==2&&
@@ -208,18 +177,40 @@ internal static partial class Scenarios
         Check(packed.Length>1,"split");
         stress=ViaSave(stress);stress.Reconcile(mass);
         Check(stress.All.Count==size&&stress.All.Count(p=>p.Wounded)==kinds.Count,"bulk stable");
-        menu=new Menu(stress,21,"今日","宋安");menu.Open();Choose("在队");Choose("下一页");
-        Check(list.InquiryElements[0].Title.Contains("上一页"),"paging");
         CheckContexts();
         CheckBindings();
         CheckLifetime();
+        CheckChronicle();
+        CheckUnifiedKills(a);
+        CheckSquad();
+        CheckWeb();
+        CheckDesk(a,b);
+        CheckSelectAll29(a,b);
+        CheckFriendJumps29();
+        CheckElite();
+        CheckFeatures26(a);
+        CheckCompanion261(a);
+        CheckRecall262(a,b);
+        CheckRecallTransfer263();
+        CheckLayout262();
         CheckSources(folder,a,b);
         CheckCart();
+        CheckTavern264(a);
+        CheckRoadRuntime(folder,a);
+        CheckOrigins264(a,b);
+        CheckFontSpacing();
+        CheckComrades27(a,b);
+        CheckCorps27(a,b);
+        CheckCorpsExclusive29(a);
+        CheckCampNavigate29();
+        HistoryClassChecks29();
+        CheckAnnals27(a);
+        CheckArchive27(a,b);
         CheckHooks();
         CheckMusterKey();
         CheckNames(folder,h,a);
         CheckRoster(stress);
         CheckCommission(h,folder,kinds);
-        Console.WriteLine("PASS {0} checks; {1} troop templates; {2} people; {3} save chunks; native inquiries; demo 32",checks,kinds.Count,size,packed.Length);
+        Console.WriteLine("PASS {0} checks; {1} troop templates; {2} people; {3} save chunks; commission inquiry; demo 32",checks,kinds.Count,size,packed.Length);
     }
 }

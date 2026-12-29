@@ -1,0 +1,390 @@
+// node ui/Layout.mjs. Generates the shipped Gauntlet prefab and its private brushes.
+// The mod consumes XML directly. Neither Node nor this file is required to play.
+import fs from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import path from 'node:path'
+const gui=fileURLToPath(new URL('../Modules/YiGuMuster/GUI/',import.meta.url))
+const w=1800,h=996, paperWidth=708, paperHeight=864
+const parchment='F4E9D0FF', black='2B271FFF', fade='68543AFF', warm='8F3725FF', pine='204E47FF'
+const ivory='FCF2DBFF', gold='F0CA88FF', mist='C4D1C9FF', dry='A4B6ADFF', dim='82948EFF', stroke='DAB97838', rule='98784978'
+const head='LZ201.Career.Clerical', textFace='Official.Ink'
+const attrs=a=>Object.entries(a).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>' '+k+'="'+String(v).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"').join('')
+const tag=(key,a,body='',children='Children')=>'<'+key+attrs(a)+(body?'>'+(children?'<'+children+'>':'')+body+(children?'</'+children+'>':'')+'</'+key+'>':' />')
+const geo=(x,y,W,H)=>({WidthSizePolicy:'Fixed',HeightSizePolicy:'Fixed',SuggestedWidth:W,SuggestedHeight:H,PositionXOffset:x,PositionYOffset:y})
+const widget=(x,y,W,H,a={},content='')=>tag('Widget',{...geo(x,y,W,H),...a},content)
+const layer=(x,y,W,H,vis,content,a={})=>widget(x,y,W,H,{IsVisible:vis,...a},content)
+const src=(name,W,H,content)=>widget(0,0,W,H,{DataSource:'{'+name+'}'},content)
+const sprite=(name,x,y,W,H,vis='',a={})=>widget(x,y,W,H,{Sprite:name,DoNotAcceptEvents:true,IsVisible:vis,...a})
+const wash=(name,x,y,W,H,vis='',a={})=>sprite('ygm28_'+name,x,y,W,H,vis,a)
+const box=(x,y,W,H,c,v='',a={})=>sprite('BlankWhiteSquare_9',x,y,W,H,v,{Color:'#'+c,...a})
+const bar=(x,y,W,c=stroke,v='')=>box(x,y,W,1,c,v)
+const vert=(x,y,H,c=stroke,v='')=>box(x,y,1,H,c,v)
+const t=(x,y,W,H,value,size=22,c=ivory,alignment='Left',vis='',font=textFace,top=false)=>tag('TextWidget',{
+    ...geo(x,y,W,H),Brush:font,'Brush.FontSize':size,'Brush.FontColor':'#'+c,'Brush.TextHorizontalAlignment':alignment,
+    'Brush.TextVerticalAlignment':top?'Top':'Center',Text:value,IsVisible:vis,DoNotAcceptEvents:true
+})
+const title=(x,y,W,H,v,size,c=gold,align='Left',vis='')=>t(x,y,W,H,v,size,c,align,vis,head)
+const ink=(x,y,W,H,v,size=22,c=black,align='Left',vis='')=>t(x,y,W,H,v,size,c,align,vis)
+const center=(x,y,W,H,v,size=22,c=ivory,vis='')=>t(x,y,W,H,v,size,c,'Center',vis)
+const right=(x,y,W,H,v,size=22,c=ivory,vis='')=>t(x,y,W,H,v,size,c,'Right',vis)
+const stamp=(x,y,S,v,size)=>box(x+4,y+4,S-8,S-8,warm)+wash('seal',x,y,S,S)+title(x+1,y,S-2,S,v,size,ivory,'Center')
+const note=(x,y,W,v)=>box(x,y+14,4,20,warm)+(v[0]==='@'?ink(x+17,y,W-17,46,v,26):title(x+17,y,W-17,46,v,27,black))
+const mug=(x,y,W,H,visible='',big=false,field='@PortraitId')=>tag('ImageIdentifierWidget',{...geo(x,y,W,H),TextureProviderName:'CharacterImageTextureProvider',ImageId:field,HideWhenNull:true,IsBig:big,IsVisible:visible,DoNotAcceptEvents:true})
+const act=(cmd,x,y,W,H,kids,brush='Night',enabled='',vis='')=>tag('ButtonWidget',{...geo(x,y,W,H),Brush:'YGM28.'+brush,'Command.Click':'Execute'+cmd,DoNotPassEventsToChildren:true,UpdateChildrenStates:true,IsEnabled:enabled,IsVisible:vis},kids)
+const b=(cmd,x,y,W,H,value,style='Night',size=21,enabled='',visible='',picked='',color='')=>{
+    const paper=['Day','Tan'].includes(style), filled=['Edict','Jade'].includes(style)
+    const c=color||(filled?ivory:paper?pine:gold)
+    let art=filled?box(6,5,W-12,H-10,style==='Jade'?pine:warm,'@PlainArt'):''
+    if(picked)art+=wash('tab',0,0,W,H,picked)+box(15,H-4,W-30,2,'EAC385BF',picked)+wash('gold',9,H-6,W-18,5,picked)
+    return act(cmd,x,y,W,H,art+t(3,0,W-6,H,value,size,c,'Center','','YGM28.Caption'),style,enabled,visible)
+}
+const nav=(cmd,x,y,W,H,value,selected='',enabled='',size=23)=>act(cmd,x,y,W,H,
+    (selected?box(15,H-6,W-30,2,'EAC385BF',selected)+wash('gold',10,H-8,W-20,6,selected):'')+center(2,0,W-4,H,value,size,ivory),'Night',enabled)
+const map=(values,fn)=>values.map(fn).join('')
+function list(key,x,y,W,H,cell,horizontal=false,navId='',opt={}){
+    let pre=''
+    if(navId)pre=tag('NavigationScopeTargeter',{ScopeID:navId+'Scope',ScopeParent:'..\\'+navId,ScopeMovements:horizontal?'Horizontal':'Vertical'})
+    return pre+tag(navId?'NavigatableListPanel':'ListPanel',{...geo(x,y,W,H),Id:navId,DataSource:'{'+key+'}',
+        'StackLayout.LayoutMethod':horizontal?'HorizontalLeftToRight':'VerticalTopToBottom',...opt},cell,'ItemTemplate')
+}
+const field=(x,y,W,H,value,hint,index,len=80,enabled='',size=21,search=false)=>{
+    const start=search?48:15
+    let content=search?bar(0,H-1,W,'D3B57794')+wash('lens',10,(H-29)/2,29,29):bar(0,0,W,rule)+box(0,0,3,H,'AF805080')
+    const geom=search?geo(start,5,W-start-11,H-10):geo(start+4,0,W-start-22,H)
+    content+=tag('EditableTextWidget',{...geom,Brush:search?'SaveLoad.Search.InputText':'YGM28.Pen','Brush.FontSize':size,DefaultSearchText:hint,Text:value,GamepadNavigationIndex:index,MaxLength:len})
+    return tag('BrushWidget',{...geo(x,y,W,H),Brush:search?'YGM28.Field':'YGM28.Writing',IsEnabled:enabled},content)
+}
+function pager(x,y,W,H,back,next,page,canBack,canNext,style='Night',a='上页',z='下页',wide=74) {
+    return b(back,x,y,wide,H,a,style,20,canBack)+center(x+wide,y,W-2*wide,H,page,20,style==='Day'?fade:mist)+
+        b(next,x+W-wide,y,wide,H,z,style,20,canNext)
+}
+// The player can still read actions, seals and highlights on a machine where a texture fails to load.
+function active(W,H,prop='@Active'){
+    return box(2,2,W-4,H-4,'41867D44',prop)+wash('choice',0,0,W,H,prop)+box(0,11,4,H-22,gold,prop)
+}
+const sealBrand=stamp(26,25,54,'军',32)
+const mast=(caption,sub='@Date',owner='@Commander')=>sealBrand+title(90,13,191,72,caption,41,ivory)+
+    vert(282,26,48,'DEC08C72')+t(302,17,196,33,owner,19,ivory)+t(302,50,196,31,sub,18,gold)
+const tools=mast('@BookTitle')+
+    act('FriendBack',510,24,180,54,box(1,1,178,52,'12332FEF')+center(0,0,180,54,'@FriendBackLabel',20,ivory),'Slate','','@CanFriendBack')+
+    nav('Reports',704,23,100,56,'军报','@ReadingReports')+nav('Stats',810,23,100,56,'统计','@Stats')+vert(929,36,27,'E7CCA65C')+
+    nav('Comrades',946,23,121,56,'同袍录')+nav('Shrine',1070,23,121,56,'英烈祠')+
+    nav('Corps',1194,23,101,56,'部曲')+nav('Annals',1298,23,126,56,'编年史')+
+    vert(1451,36,27,'E7CCA65C')+b('Export',1481,25,158,52,'导出名册','Night',21)+
+    act('Close',1703,20,64,62,wash('cross',9,9,45,45)+center(0,0,64,62,'×',34,gold,'@PlainArt'))
+const sections=list('Sections',28,108,1016,54,
+    act('Choose',0,0,127,54,wash('tab',0,1,127,52,'@Active')+
+        box(14,49,99,2,'EAC385FF','@Active')+center(1,0,125,52,'@Title',21,ivory)),true,'YgmSections')
+const filters=sections+bar(30,162,1012)+field(32,174,399,46,'@SearchText','@SearchHint',0,80,'',21,true)+
+    b('Clear',435,174,70,46,'清空','Night',20,'@HasSearch')+vert(516,183,26)+
+    b('Favorites',528,173,100,48,'收藏','Night',21,'','','@FavoriteList')+
+    b('Team',630,173,144,48,'@TeamLabel','Night',21,'','','@TeamList')+
+    b('Batch',775,173,139,48,'@BatchLabel','Night',21,'','','@BatchPicking')+
+    b('Orders',916,173,126,48,'@OrderLabel','Night',21,'','','@OrdersList')
+function choiceMug(x,y,wide) {
+    return wash('medallion',x+4,y+3,wide-8,64)+mug(x,y+4,wide,61,'@HasPortrait')+
+        center(x,y+1,wide,67,'@CompactMark','@MarkSize',gold,'@HasMark')
+}
+function groupTabs(post){
+    const modes=post?['Post','Role','Rank','Name','Culture']:['Role','Rank','Name','Culture']
+    const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'驻地'}
+    const width=post?70:88
+    return layer(28,228,352,51,post?'@StationTabs':'@TroopTabs',map(modes,(mode,i)=>
+        b('Group'+mode,i*width,0,width,50,label[mode],'Night',21,'','','@Group'+mode)))
+}
+const heading=groupTabs(false)+groupTabs(true)+
+    layer(28,226,352,52,'@ReportTabs',title(7,0,74,52,'@ColumnName',27,ivory)+t(85,2,124,50,'@ColumnCount',20,mist)+b('All',225,3,124,46,'@AllLabel','Night',20))+
+    t(418,227,406,51,'@ListHeader',25,ivory)+b('Sort',839,228,198,49,'@SortTitle','Night',21)+
+    bar(32,281,346,'E3BE7B88')+bar(403,281,636,'E3BE7B88')+vert(390,236,698)
+const groupList=list('Groups',28,286,352,600,act('Choose',0,0,352,75,
+    bar(11,74,331,'C6DEC61D')+active(352,75)+choiceMug(8,2,84)+
+    t(106,4,241,36,'@GroupTitle','@RowSize',ivory)+t(106,40,241,30,'@GroupLine',19,mist)),false,'YgmGroups')
+const rosterRows=list('Soldiers',400,286,644,600,act('Choose',0,0,644,75,
+    bar(14,74,619,'C6DEC61D')+active(644,75)+choiceMug(10,2,89)+
+    t(116,4,155,36,'@NameLine','@CommanderSize',ivory)+t(276,5,186,35,'@BannerTitle',21,gold)+
+    t(116,40,342,29,'@RankLine',19,mist)+right(464,4,162,36,'@Count','@ListValueSize',gold)+
+    right(453,39,173,30,'@Status',19,mist)+
+    layer(8,40,34,34,'@HasTitleSeal',box(3,3,28,28,warm)+wash('seal',0,0,34,34)+center(1,0,32,34,'@TitleSeal',20,ivory))+
+    layer(75,0,33,33,'@Pinned',center(0,1,33,31,'★',25,'FFCE53FF')+wash('star',0,0,33,33))+
+    layer(77,45,27,27,'@SelectedTroop',box(0,0,27,27,'176452FF')+center(0,0,27,27,'选',18,ivory))),false,'YgmSoldiers')
+const indexFoot=layer(29,890,238,50,'@GroupPaged',pager(0,0,238,50,'GroupBack','GroupNext','@GroupPage','@HavePreviousGroup','@HaveNextGroup','Night','上页','下页',61))+
+    b('All',270,890,110,50,'看全部','Night',20,'','@GroupFiltered')+
+    layer(399,890,206,50,'@PeoplePaged',pager(0,0,206,50,'Previous','Next','@SoldierPage','@HavePrevious','@HaveNext','Night','上页','下页',56))+
+    layer(608,890,314,50,'@TeamTools',b('PageAdd',0,0,112,50,'编入本页','Night',20)+
+        b('SelectAll',113,0,84,50,'@SelectAllLabel','Slate',20,'@CanSelectAll','@BatchPicking')+
+        b('ClearTeam',198,0,116,50,'清空自选','Night',20))+
+    b('Squad',922,890,122,50,'@SquadLabel','Slate',20,'@CanSelect','@ShowCard','@IsChosen')+
+    bar(32,946,1009)+t(38,948,1006,44,'@Footer',19,mist)
+const bookPage=box(1066,108,708,864,parchment)+wash('scroll',1066,108,708,864)
+const profileHead=wash('portrait',24,10,209,178)+mug(20,8,218,180,'@HasPortrait',true)+
+    center(32,13,198,149,'@Stamp',79,'132D29FF','@HasMark')+
+    ink(248,15,206,64,'@FullName','@NameSize')+right(455,16,213,61,'@Headline','@HeadlineSize',warm,'@Titled')+
+    wash('lead',480,75,181,6,'@Titled')+
+    ink(250,121,271,35,'@NumberLine',20,fade)+ink(250,155,271,34,'@Locality',20,fade)
+function statsBand(y,labels,keys) {
+    return bar(34,y,640,rule)+bar(34,y+89,640,rule)+box(34,y+1,640,88,'AB80440E')+
+        map(keys,(value,i)=>(i?vert(34+i*213,y+18,53,rule):'')+
+        center(34+213*i,y+4,212,48,value,37,i===1?warm:pine)+center(34+213*i,y+50,212,33,labels[i],20,fade))
+}
+// Color and a short caption distinguish events even at the smallest supported scale.
+const entryTag=map([['Battle','25534FFF'],['Origin','395B7BFF'],['Camp','80531EFF'],
+    ['Fate','913D2CFF'],['Other','5B5250FF']],([type,c])=>box(0,13,58,33,c,'@History'+type))+
+    center(0,12,58,35,'@HistoryTag',18,ivory)
+const serviceStats=bar(34,193,640,rule)+box(34,194,640,47,'AB80440E')+bar(34,241,640,rule)+
+    map([['在册天数','@Days','@DaySize'],['累计击杀','@Kills','@KillSize'],['高阶斩杀','@EliteKills','@EliteSize']],([label,key,size],i)=>{
+        const x=34+i*213
+        return (i?vert(x,205,24,rule):'')+ink(x+14,194,85,46,label,20,fade)+right(x+99,194,99,46,key,size,i===1?warm:pine)
+    })
+const profileData=serviceStats+
+    layer(0,245,708,191,'@ShowLife',
+        note(37,0,139,'生平小传')+ink(183,2,377,43,'@Enlisted',18,fade)+b('Origin',562,0,111,46,'入伍记','Tan',20)+
+        t(38,49,632,91,'@Bio','@BioSize',black,'Left','',textFace,true)+
+        ink(38,141,635,50,'@Joined',19,fade)+bar(34,190,640,rule))+
+    layer(0,'@HistoryTop',708,'@HistoryHeight','',
+        note(37,1,217,'@HistoryTitle')+b('ToggleHistory',258,3,90,42,'@HistorySwitch','Tan',20,'','@MoreHistory')+
+        pager(373,1,299,46,'Newer','Older','@HistoryPage','@CanNewer','@CanOlder','Day','较近','更早',89)+
+        list('HistoryRows',36,48,636,'@HistoryListHeight',widget(0,0,636,60,{},bar(4,59,628,'8D6C443D')+
+            entryTag+ink(69,0,191,58,'@Title',18,fade,'Left','@Dated')+
+            ink(264,0,370,58,'@HistoryLine','@HistorySize',black,'Left','@Dated')+
+            ink(65,0,570,58,'@HistoryLine','@HistorySize',black,'Left','@Undated')),false,'',{DoNotAcceptEvents:true}))
+const personActions=bar(34,791,640,rule)+wash('lead',43,845,76,4,'@IsMarked')+b('Favorite',32,801,98,51,'@FavoriteLabel','Day',20,'@ShowCard','','',warm)+
+    b('Rename',131,801,79,51,'改名','Day',20,'@AllowName')+b('Memo',210,801,78,51,'备注','Day',20,'@ShowCard')+
+    b('Title',289,801,78,51,'赐号','Day',20,'@ShowCard')+vert(372,814,24,rule)+
+    b('PersonalElite',381,801,127,51,'高阶斩杀','Day',21,'@ShowCard')+b('Honors',511,797,168,59,'荣誉与晋升','Jade',21,'@ShowCard')
+const profile=layer(1066,108,paperWidth,paperHeight,'@ShowCard',src('Card',708,864,profileHead+profileData)+
+    ink(250,75,420,44,'@OwnUnit','@OwnUnitSize',pine,'Left','@NoOwnCamp')+
+    ink(250,75,230,44,'@OwnUnit','@OwnUnitSize',pine,'Left','@HasOwnCamp')+
+    b('OwnCamp',483,74,194,46,'@OwnCampLabel','Tan',18,'','@HasOwnCamp')+
+    b('Record',510,128,167,57,'@RecordAction','Edict',21,'@CanOpenRecord','@CanOpenRecord')+
+    right(499,127,168,55,'@RecordAction',20,fade,'@NoRecordAction')+personActions)
+const noOne=layer(1066,108,708,864,'@Blank',title(44,203,620,103,'暂无军籍',46,black,'Center')+
+    wash('knot',298,321,112,31)+center(61,367,586,121,'@EmptyHint',23,fade)+wash('mountains',17,539,674,297))
+
+// The facing page uses the same baseline and margins for every view.
+// Commands at its bottom never overlap roster editing or promotion controls.
+const panelHead=stamp(32,22,68,'@DetailStamp',33)+
+    ink(118,22,547,67,'@DetailTitle',32,black,'Left','@RegularPanel')+
+    bar(35,108,638,rule)+wash('lead',35,103,143,7)
+const brief=layer(0,0,708,788,'@Brief',
+    right(388,34,278,49,'@SummaryDate',21,fade)+
+    ink(40,122,505,93,'@SummaryPlace',26,pine)+
+    title(550,132,112,62,'@SummaryResult',27,warm,'Center','@Victory')+
+    ink(540,132,130,62,'@SummaryResult',24,fade,'Center','@OtherResult')+
+    bar(36,228,636,rule)+bar(36,325,636,rule)+
+    list('BattleFigures',36,234,636,86,widget(0,0,106,86,{},center(1,0,104,32,'@Title',20,fade)+
+        center(1,32,104,49,'@Count','@ValueSize',pine)),true,'',{DoNotAcceptEvents:true})+
+    ink(42,329,624,54,'@SummaryTroops',20,warm)+bar(40,384,624,'8C765464')+
+    list('BattleCitations',41,390,624,260,widget(0,0,624,65,{},
+        ink(8,1,137,62,'@Title',21,fade)+ink(152,0,470,63,'@Count',23,black,'Left','@OneLine')+
+        ink(152,1,470,35,'@Count',21,black,'Left','@HasSubline')+ink(152,34,470,30,'@Subtitle',18,fade,'Left','@HasSubline')+bar(7,64,607,'92704445')),false,'',{DoNotAcceptEvents:true})+
+    ink(47,655,620,40,'@SummaryScope',19,fade)+
+    b('Leader',34,715,201,57,'查看首功','Jade',22)+b('Recommended',250,715,201,57,'查看推荐','Tan',22)+b('BattleElite',466,715,201,57,'高阶明细','Tan',22))
+const army=layer(0,0,708,784,'@Stats',
+    b('ArmyElite',330,28,157,54,'高阶斩杀','Tan')+b('Trends',497,24,178,60,'战绩曲线','Jade')+
+    list('ArmyFigures',36,123,636,83,widget(0,0,106,83,{},center(1,1,104,30,'@Title',19,fade)+
+        center(1,30,104,51,'@Count','@ValueSize',black)),true,'',{DoNotAcceptEvents:true})+
+    bar(35,220,638,rule)+box(35,221,638,69,'BC96501A')+vert(351,234,43,rule)+
+    ink(54,224,135,61,'全册斩敌',21,pine)+right(181,224,149,61,'@ArmyKills',29,pine)+
+    ink(379,224,131,61,'高阶斩杀',21,warm)+right(503,224,149,61,'@ArmyElite',29,warm)+
+    ink(45,299,620,50,'@ArmyLosses',22,black)+bar(35,358,638,rule)+
+    note(38,367,355,'历年伤亡')+center(421,373,113,40,'阵亡',20,warm)+center(553,373,110,40,'负伤',20,pine)+
+    list('Annual',39,421,630,260,widget(0,0,630,65,{},
+        ink(6,2,117,33,'@Title',22)+ink(6,34,117,27,'@Subtitle',18,fade)+
+        box(150,15,200,10,'AC864938')+box(150,15,'@FatalWidth',10,'9A412BFF')+
+        box(150,36,200,10,'AC864938')+box(150,36,'@InjuryWidth',10,'28675AFF')+
+        center(382,0,113,64,'@Count',24,warm)+center(514,0,110,64,'@Status',24,pine)+bar(1,64,628,'98764140')),false,'',{DoNotAcceptEvents:true})+
+    center(50,471,609,123,'还没有主队军报，首战后开始记载。',22,fade,'@EmptyAnnual')+
+    b('Auto',39,714,306,56,'@AutoLabel','Tan')+b('Bonus',360,714,306,56,'@BonusLabel','Tan'))
+const enemyRows=layer(0,0,708,785,'@EnemyTable',
+    ink(41,122,621,81,'@EnemyHeading',24,pine)+ink(41,206,624,50,'@EnemyTotal',22,warm)+
+    bar(39,259,630,rule)+box(39,261,630,45,'BC96501C')+
+    ink(53,260,340,46,'@EnemyKind',20,fade)+center(463,260,86,46,'等阶',20,fade)+right(560,260,93,46,'斩杀',20,fade)+
+    list('EnemyRows',41,312,625,464,widget(0,0,625,58,{},
+        ink(12,0,394,57,'@Title',23,black,'Left','@OneLine')+ink(12,0,165,57,'@Title',22,black,'Left','@HasSubline')+
+        ink(180,0,233,57,'@Subtitle',21,pine,'Left','@HasSubline')+
+        center(422,0,86,57,'@Status',20,fade)+right(512,0,100,57,'@Count',24,warm)+bar(0,57,625,'98764146')),false,'',{DoNotAcceptEvents:true}))
+const order=layer(0,0,708,778,'@OrderPanel',
+    ink(46,130,331,49,'@CalledName',32)+right(389,130,271,49,'@CalledNumber',21,fade)+
+    ink(46,181,425,43,'@CalledUnit',24,pine)+right(473,181,187,43,'@CalledState',20,fade)+
+    bar(39,245,626,rule)+center(43,275,242,38,'原驻地',20,fade)+center(423,275,242,38,'调入部队',20,fade)+
+    center(42,315,242,64,'@OriginLabel',28,black)+center(423,315,242,64,'主队',31,pine)+
+    center(287,292,134,82,'→',48,warm)+bar(40,409,625,rule)+
+    center(40,438,625,59,'@ArrivalText',28,warm)+center(41,501,624,40,'@OrderHint',21,fade)+
+    note(43,577,603,'归队规则')+ink(52,632,604,39,'等待期间留守原驻地，到期后自动转入主队。',21)+
+    ink(52,676,604,39,'主队满员、交战或围城时顺延。可随时撤令。',21)+
+    ink(52,721,604,39,'调令随战役存档保留，归队后沿用原军籍。',20,fade))
+function awardsBlock(y) {
+    return note(38,y,303,'老兵荣誉')+right(527,y,137,45,'@HonorTotal',20,fade)+
+        ink(54,y+55,559,62,'尚未获得荣誉',21,fade,'Left','@NoHonors')+
+        map(['A','B','C','D'],(suffix,i)=>list('Awards'+suffix,39+158*i,y+52,155,160,widget(0,0,155,40,{},
+            box(4,15,7,7,warm,'',{Rotation:45,PivotX:.5,PivotY:.5})+ink(21,1,133,38,'@Title',21,warm)),false,'',{DoNotAcceptEvents:true}))
+}
+const dossier=layer(0,0,708,784,'@Dossier',
+    src('Card',708,784,
+        ink(114,10,317,50,'@DossierName',26,black)+ink(114,57,322,39,'@DossierMeta',18,fade)+
+        right(442,18,218,56,'@Headline','@HeadlineSize',warm,'@Titled')+wash('lead',482,74,178,6,'@Titled')+
+        statsBand(127,['累计击杀','高阶斩杀','单场最高'],['@Kills','@EliteCount','@PeakValue'])+
+        map(['册封前','册封后'],(label,i)=>box(41,247+i*54,4,26,i?pine:warm)+ink(59,233+i*54,133,53,label,23)+
+            ink(201,233+i*54,80,53,'击杀',19,fade)+ink(284,233+i*54,108,53,i?'@PostKills':'@PreKills',26,i?pine:warm)+
+            right(400,233+i*54,260,53,i?'@AfterShare':'@BeforeShare',20,fade))+
+        bar(36,348,636,rule)+map(['战历合计','实际参战','参加守城','累计负伤'],(label,i)=>
+            center(36+i*159,359,159,32,label,19,fade)+center(36+i*159,393,159,43,['@BattleValue','@CombatValue','@SiegeValue','@WoundValue'][i],24,pine))+
+        bar(36,449,636,rule)+awardsBlock(468))+
+    b('Honors',35,714,198,58,'荣誉与晋升','Jade',21)+b('PersonalElite',247,714,200,58,'高阶明细','Tan',21)+
+    b('ServiceReports',462,714,206,58,'历次军报','Tan',21))
+const honors=layer(0,0,708,785,'@HonorsFront',src('Card',708,785,
+    ink(43,123,175,52,'当前称号',22,fade)+ink(217,123,442,52,'@Honoree',28,warm)+
+    bar(35,186,638,rule)+map(['累计斩敌','其中高阶','单场最高','实际参战','参加守城','累计负伤'],(label,i)=>{
+        const x=43+(i%3)*213,y=199+Math.floor(i/3)*61
+        return ink(x,y,106,58,label,20,fade)+ink(x+103,y,105,58,['@Kills','@EliteKills','@PeakValue','@CombatValue','@SiegeValue','@WoundValue'][i],23,pine)
+    })+
+    ink(43,325,384,39,'连续单场超过 10 杀',20,fade)+right(443,324,218,39,'@StreakText',22,pine)+
+    bar(35,379,638,rule)+awardsBlock(388)+bar(35,607,638,rule)+note(38,617,371,'行伍备注')+
+    t(45,671,618,108,'@MemoText',21,black,'Left','',textFace,true)))
+const detail=layer(1066,108,708,864,'@Panel',
+    panelHead+brief+army+enemyRows+dossier+honors+order+
+    t(46,139,615,625,'@Body',23,black,'Left','@BookText',textFace,true)+
+    layer(36,372,635,205,'@Editing',note(2,0,356,'@EditLabel')+right(403,0,226,46,'@EditCount',21,fade)+
+        field(0,57,635,'@EditHeight','@EditText','@EditHint',1,80,'',22))+
+    bar(34,791,640,rule)+b('Back',35,802,162,49,'@BackLabel','Tan',21)+
+    b('Commit',475,797,201,59,'@CommitLabel','Edict',22,'','@Confirmable')+
+    layer(294,799,378,54,'@Paging',pager(0,0,378,54,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',117)))
+const main=layer(0,0,w,h,'@NormalView',tools+filters+heading+groupList+rosterRows+indexFoot+bookPage+profile+noOne+detail)
+
+// Secondary volumes share the header, paper and tactile selection with the roster.
+const archiveTabs=mast('军中档案')+
+    map(['Comrades','Shrine','Corps','Annals'],(cmd,i)=>nav(cmd,705+173*i,22,164,58,
+        ['同袍录','英烈祠','部曲','主角编年史'][i],['@AtFriends','@AtShrine','@AtCamp','@AtAnnals'][i],'@CanBrowseArchive'))+
+    vert(1451,36,27,'E7CCA65C')+b('ArchiveBack',1549,23,204,55,'@ArchiveBack','Slate',22)
+const index=layer(28,116,421,844,'',t(8,1,268,55,'@ArchiveLabel',25,ivory)+right(279,3,131,51,'@IndexCount',20,gold)+
+    field(7,64,311,46,'@ArchiveQuery','@ArchiveHint',2,64,'@CanBrowseArchive',20,true)+
+    b('ArchiveClear',323,64,89,46,'清空','Night',20,'@CanBrowseArchive')+
+    list('ArchiveRows',3,127,411,640,widget(0,0,411,80,{},bar(12,79,389,'C6DEC61D')+active(411,80)+
+        act('Choose',0,0,411,80,choiceMug(6,4,78)+t(95,6,201,37,'@Title',21,ivory)+
+            right(296,6,104,37,'@Count',18,gold)+t(95,44,303,29,'@Subtitle',18,mist),'Night','','@PlainIndex')+
+        act('Choose',0,0,333,80,choiceMug(4,4,73)+t(81,6,151,37,'@Title',21,ivory)+
+            right(233,6,97,37,'@Count',18,gold)+t(81,44,251,29,'@Subtitle',18,mist),'Night','','@FriendShortcut')+
+        b('Friend1',335,14,76,52,'军籍','Slate',19,'','@FriendShortcut')),false,'',{IsEnabled:'@CanBrowseArchive'})+
+    center(9,301,387,128,'@ArchiveEmpty',22,mist,'@NoIndex')+
+    layer(8,783,400,54,'@IndexPaged',pager(0,0,400,54,'IndexPrev','IndexNext','@IndexPage','@PriorIndex','@MoreIndex','Night','上一页','下一页',102)))
+const paperTop=box(0,0,962,864,parchment)+wash('scroll',0,0,962,864)+
+    layer(32,20,95,95,'@WithSeal',stamp(2,2,88,'@ArchiveStamp',40))+
+    layer(26,12,118,105,'@WithPortrait',wash('portrait',0,4,118,99)+mug(0,2,118,102,'@WithPortrait',true,'@FrontPortrait'))+
+    ink(154,11,698,61,'@LedgerName',36)+ink(155,73,709,42,'@LedgerSub',21,fade)+
+    wash('knot',845,50,83,23)+bar(37,130,885,rule)+wash('lead',37,125,138,7)
+const lines=layer(0,0,962,750,'@Illustrated',
+    list('Metrics',39,146,884,105,widget(0,0,221,105,{},center(3,0,215,34,'@Title',20,fade)+
+        center(5,35,211,60,'@Count','@MetricSize',pine)),true,'',{DoNotAcceptEvents:true})+
+    bar(39,255,883,rule)+note(41,265,865,'@LedgerTag')+
+    list('Stripes',40,321,880,412,widget(0,0,880,103,{},
+        ink(11,4,216,45,'@Title',22,black,'Left','@HasLineNote')+ink(230,4,448,45,'@Subtitle',22,black,'Left','@HasLineNote')+
+        right(689,4,181,45,'@Count',22,pine,'@HasLineNote')+
+        ink(11,12,216,56,'@Title',22,black,'Left','@SimpleLine')+ink(230,12,448,56,'@Subtitle',22,black,'Left','@SimpleLine')+
+        right(689,12,181,56,'@Count',22,pine,'@SimpleLine')+
+        ink(11,47,858,37,'@Status',19,fade,'Left','@HasLineNote')+
+        box(11,88,764,5,'92642A29','@Meter')+box(11,88,'@MeterWidth',5,'327264FF','@Filled')+
+        box(11,88,'@MeterWidth',5,warm,'@LossMeter')+bar(2,102,876,'8C6D4A44')+
+        act('Choose',0,0,880,92,bar(12,44,83,'2B73687F','@HasLineNote')+bar(12,59,83,'2B73687F','@SimpleLine')+
+            ink(188,5,34,46,'〉',19,pine,'Right','@HasLineNote')+ink(188,12,34,56,'〉',19,pine,'Right','@SimpleLine'),'Day','','@CanVisitPerson')+
+        layer(228,1,452,55,'@MultiFriends',map([1,2,3,4],(n,i)=>
+            act('Friend'+n,113*i,0,111,54,bar(16,46,79,'2B73689A')+
+                ink(0,0,111,49,'@Friend'+n,20,pine,'Center'),'Day','','@HasFriend'+n))))))
+const annals=layer(0,0,962,749,'@Chronicle',
+    layer(33,227,896,471,'@EmptyTimeline',center(6,39,884,78,'@LedgerTag',29,fade)+wash('mountains',110,151,676,300))+
+    list('Stripes',38,153,885,580,widget(0,0,885,116,{},
+        box(217,0,2,37,'A98D5FFF','@PrevStem')+box(217,37,2,79,'A98D5FFF','@Stem')+
+        box(211,30,14,14,warm,'',{Rotation:45,PivotX:0.5,PivotY:0.5})+box(215,34,6,6,parchment,'',{Rotation:45,PivotX:0.5,PivotY:0.5})+
+        right(0,9,195,54,'@Title',19,fade)+
+        box(246,18,108,38,pine)+box(246,18,108,38,warm,'@Highlight')+box(246,18,108,38,'544B3CFF','@Somber')+
+        center(247,17,106,40,'@Count',19,ivory)+ink(376,9,504,57,'@Subtitle',22)+
+        ink(246,65,631,36,'@Status',19,fade)+bar(243,114,635,'90724E50')),false,'',{DoNotAcceptEvents:true}))
+const pageText=layer(0,0,962,751,'@PlainPaper',
+    t(56,163,848,563,'@PaperText',23,black,'Left','',textFace,true)+
+    layer(57,591,846,72,'@Drafting',field(0,0,846,72,'@ArchiveDraft','填写部曲番号',3,8)))
+const pageBottom=ink(44,744,873,42,'@LedgerFoot',19,fade)+bar(35,792,891,rule)+
+    layer(37,798,448,54,'@HasSheets',pager(0,0,448,54,'LeafPrev','LeafNext','@LeafPage','@PriorLeaf','@MoreLeaf','Day','上一卷','下一卷',135))+
+    b('ReadSheet',721,798,208,57,'@ReadLabel','Jade',21,'','@CanRead')
+const archiveOps=layer(1444,114,333,847,'',
+    t(13,1,305,52,'@TaskTitle',26,ivory)+bar(14,62,302,'E3BE7B88')+
+    list('ArchiveActions',2,81,325,570,act('Choose',0,0,325,57,
+        active(325,57)+wash('choice',0,1,325,55,'@Highlight')+box(0,10,4,37,gold,'@Highlight')+
+        box(11,19,4,19,'D77858FF','@Somber')+t(26,0,234,57,'@Title',21,ivory)+right(242,0,64,57,'@Count',20,gold)+
+        box(295,24,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:45})+box(295,31,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:-45})+bar(14,56,299,'D0C9A42A')))+
+    bar(12,688,307)+t(14,702,303,137,'@ArchiveNote',19,mist,'Left','',textFace,true))
+const archive=layer(0,0,w,h,'@ArchiveOpen',archiveTabs+index+layer(462,108,962,864,'',paperTop+lines+annals+pageText+pageBottom)+archiveOps)
+const colorA='FFD18AFF',colorB='80D9C6FF'
+const chartHeader=mast('主队战绩')+t(705,14,377,75,'@ChartTitle',29,ivory)+
+    t(1101,25,264,49,'主队历次军报合计',20,mist)+b('Timeline',1374,23,174,55,'@Timeline','Night',22)+
+    b('GraphBack',1568,23,185,55,'返回统计','Slate',22)
+const measurements=map(['交战场次','累计斩敌','高阶斩杀 · 6 阶及以上','主队伤亡','名册参战'],(s,i)=>{
+    const x=49+i*341
+    return (i?vert(x,132,70):'')+center(x+7,117,327,40,s,20,mist)+
+        center(x+6,158,329,55,['@ChartBattles','@ChartKills','@ChartElites','@ChartLosses','@ChartTroops'][i],32,gold)
+})
+const plotControls=bar(45,226,1710)+
+    map(['ChartKills','ChartElite','ChartLosses','ChartFought'],(key,i)=>b(key,46+152*i,245,144,54,['击杀','高阶斩杀','伤亡','参战'][i],
+        'Night',22,'','',['@ChartOne','@ChartTwo','@ChartThree','@ChartFour'][i],ivory))+
+    box(731,271,27,4,colorA)+t(773,246,160,54,'@LegendA',22,colorA)+box(954,271,27,4,colorB,'@DualSeries')+
+    t(996,246,156,54,'@LegendB',22,colorB,'Left','@DualSeries')+
+    pager(1289,246,453,52,'Earlier','Later','@GraphRange','@Earlier','@Later','Night','较早','较近',126)
+const guides=map(['@Tick4','@Tick3','@Tick2','@Tick1','0'],(v,i)=>
+    right(45,312+i*96,129,38,v,21,mist)+bar(200,331+i*96,1468,i===4?'E6CD8CB1':'97B7AA51'))+
+    right(37,735,139,37,'时段',19,mist)+right(37,772,139,32,'@LegendA',20,colorA,'@DualSeries')+
+    right(37,789,139,32,'@LegendA',20,colorA,'@SingleSeries')+right(37,807,139,32,'@LegendB',20,colorB,'@DualSeries')+
+    center(252,460,1296,90,'还没有主队军报，首战后开始绘制。',26,mist,'@NoPoints')
+const points=list('Points',214,313,1440,540,widget(0,0,144,540,{ClipContents:false,MarginLeft:'@PaddingX',MarginRight:'@PaddingX'},
+    box(1,3,142,532,'FFE4A717','@Active')+vert(72,18,384,'F8F1CC21')+
+    box(72,'@TopA','@LengthA',4,colorA,'@Linked',{Rotation:'@AngleA',PivotX:0,PivotY:.5})+
+    box(65,'@MarkerA',14,14,colorA,'@Known')+
+    box(72,'@TopB','@LengthB',4,colorB,'@SecondLink',{Rotation:'@AngleB',PivotX:0,PivotY:.5})+
+    box(65,'@MarkerB',14,14,colorB,'@SecondPoint',{Rotation:45,PivotX:.5,PivotY:.5})+
+    b('Choose',5,419,134,41,'@Title','Night',20,'','','@Active',ivory)+
+    center(0,'@ReadingY',144,32,'@Subtitle',23,colorA)+center(0,497,144,32,'@Status',23,colorB,'@Paired')),true,'YgmChart')
+const plotFooter=bar(46,866,1708)+t(55,877,1093,43,'@FocusPeriod',23,ivory)+t(55,923,830,38,'@FocusValues',21,gold)+
+    right(1123,878,354,41,'点时段查看数值',19,mist)+right(883,923,594,38,'@ChartHint',19,mist)+b('ReadBattle',1514,890,231,59,'查看这场军报','Jade',22,'','@HasBattle')
+const graph=layer(0,0,w,h,'@GraphOpen',chartHeader+measurements+plotControls+guides+points+plotFooter)
+
+const base=box(0,0,w,h,'192727FF')+wash('silk',0,0,w,h)+wash('ridge',0,0,w,104)+bar(20,101,1760,'B18A4DBC')+
+    bar(20,104,1760,'B18A4D4A')
+const frame=box(0,0,w,1,'C4A369E5')+box(0,h-1,w,1,'C4A369E5')+vert(0,1,h-2,'C4A369E5')+vert(w-1,1,h-2,'C4A369E5')+
+    map([0,1,2,3],i=>box(i%2?w-41:6,i>=2?h-7:6,35,1,gold)+box(i%2?w-7:6,i>=2?h-41:6,1,35,gold))
+const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+frame)
+const out=tag('Widget',{WidthSizePolicy:'StretchToParent',HeightSizePolicy:'StretchToParent',Sprite:'BlankWhiteSquare_9',Color:'#070D10CD'},sheet)
+function pretty(s) {
+    let n=0
+    return '<?xml version="1.0" encoding="utf-8"?>\n'+s.replace(/></g,'>\n<').split('\n').map(a=>{
+        if(a.startsWith('</'))n--
+        const line='  '.repeat(n)+a
+        if(!a.startsWith('</')&&!a.endsWith('/>'))n++
+        return line
+    }).join('\n')+'\n'
+}
+const fills={
+    Night:['FBDA9000','EBC28024','ECC78A40','0E171737'],
+    Slate:['6FA79535','81B8A859','86BFAB70','0C191BA5'],
+    Day:['712C1000','885A251C','885A2539','98744D13'],
+    Tan:['9367341B','93673433','93673454','98744D13'],
+    Edict:['90372300','AB452F00','78291600','735A4200'],
+    Jade:['204F4900','2F6A5A00','183A3500','56605A00'],
+    Writing:['87562218','87562223','87562228','8756220C'],
+    Field:['0D191AF4','17211EEF','142523F4','15201DF4']
+}
+const brushes=Object.entries(fills).map(([name,f])=>{
+    const painted=['Edict','Jade'].includes(name)
+    const spr=name==='Jade'?'ygm28_action':'ygm28_edict'
+    const layers=tag('BrushLayer',{Name:'Base',Sprite:'BlankWhiteSquare_9',Color:'#'+f[0]})+
+        (painted?tag('BrushLayer',{Name:'Bristle',Sprite:spr}):'')
+    const styles=map(['Default','Hovered','Pressed','Disabled','Selected'],(state,i)=>tag('Style',{Name:state},
+        tag('BrushLayer',{Name:'Base',Color:'#'+f[i===4?1:i]})+
+        (painted?tag('BrushLayer',{Name:'Bristle',ColorFactor:[1,1.3,.77,.52,1.16][i]}):''),''))
+    return tag('Brush',{Name:'YGM28.'+name},'<Layers>'+layers+'</Layers><Styles>'+styles+'</Styles>','')
+}).join('')
+const pen=tag('Brush',{Name:'YGM28.Pen',Font:'simkai',TextHorizontalAlignment:'Left',TextVerticalAlignment:'Center'},
+    '<Styles>'+map(['Default','Hovered','Pressed','Selected','Disabled'],name=>
+        tag('Style',{Name:name,FontSize:22,FontColor:'#202E29FF',TextOutlineAmount:0,TextGlowRadius:0,TextBlur:0}))+'</Styles>','')
+const label=tag('Brush',{Name:'YGM28.Caption',Font:'simkai',TextHorizontalAlignment:'Center',TextVerticalAlignment:'Center'},
+    '<Styles>'+map(['Default','Hovered','Pressed','Selected','Disabled'],(name,i)=>
+        tag('Style',{Name:name,FontSize:21,FontColor:'#FFEED3FF',TextOutlineAmount:0,TextGlowRadius:0,TextBlur:0,TextAlphaFactor:i===4?.48:1}))+'</Styles>','')
+fs.mkdirSync(path.join(gui,'Brushes'),{recursive:true})
+fs.writeFileSync(path.join(gui,'Brushes','YiGuMusterFolio.xml'),pretty('<Brushes>'+brushes+label+pen+'</Brushes>'))
+fs.writeFileSync(path.join(gui,'Prefabs','YiGuMusterRoster.xml'),pretty('<Prefab><Window>'+out+'</Window></Prefab>'))

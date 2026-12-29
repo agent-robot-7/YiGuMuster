@@ -1,0 +1,129 @@
+const {chromium}=require(process.env.PLAYWRIGHT_HOME || 'playwright');
+const path=require("node:path"),url=require("node:url"),fs=require("node:fs");
+const [folder,out]=process.argv.slice(2)
+fs.mkdirSync(out,{recursive:true})
+async function main(){
+const browser=await chromium.launch({headless:true,executablePath:process.env.EDGE_BIN,args:['--disable-background-networking','--disable-sync','--disable-default-apps','--no-first-run','--disable-extensions','--no-default-browser-check','--disable-component-update','--metrics-recording-only','--disable-gpu']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,locale:"zh-CN",offline:true})
+const errors=[]
+page.on('pageerror',error=>errors.push(error.toString()))
+page.on('request',r=>{if(!r.url().startsWith("file:")&&!r.url().startsWith("data:")) errors.push("Nonlocal request "+r.url().slice(0,90))})
+async function local(file){await page.goto(url.pathToFileURL(path.join(folder,file)).toString(),{waitUntil:'load'});await page.evaluate(()=>document.fonts.ready)}
+async function pic(file){await page.screenshot({path:path.join(out,file+'.png'),animations:'disabled'})}
+
+const assert=require('node:assert/strict')
+const select=x=>page.locator(x).first()
+const click=x=>select(x).click({timeout:2400})
+async function fit(stage){
+  const r=await page.evaluate(()=>{
+    const d=document.documentElement
+    const labels=Array.from(document.querySelectorAll("body button,#name,#personalTitle,#honors span,.facts dd,.record dt,.leader,.numbers>div,.tabs button,.intro,.info,.summary,.series"))
+    return {w:d.clientWidth,doc:d.scrollWidth,clip:labels.filter(a=>a.offsetWidth&&a.scrollWidth>a.clientWidth+3).slice(0,5).map(a=>[a.id||a.className,a.textContent.slice(0,18),a.scrollWidth-a.clientWidth])}
+  })
+  if(r.w!==r.doc || r.clip.length)errors.push([stage,r])
+}
+for(const [width,height] of [[1440,1000],[390,844],[320,730],[768,930],[1024,768],[1920,1080]]){
+    await page.setViewportSize({width,height})
+    await local("sample.html")
+    await fit("people")
+    if(width===1440||width===390)await pic(width===1440?'export':'mobile')
+    await click('#rows button')
+    assert.equal((await select('#name').textContent()).trim(),'曹且')
+    assert.equal((await select('#personalTitle').textContent()).trim(),'白马先锋')
+    assert.equal((await select('#totalKills').textContent()).trim(),'43')
+    assert((await select('#honors').textContent()).includes('初破强敌'))
+    await fit('details')
+    if(width===390)await pic('mobile-details')
+    await click('#lookUp')
+    assert(await select('#chronicle').isVisible())
+    await fit('battle filter')
+    if(await select('#battleList button').isVisible())await click('#battleList button')
+    await fit("battle person")
+    await click('#armyRows button')
+    assert(await select('#details').isVisible())
+    await click('#returnWar')
+    assert(await select('#warTitle').isVisible())
+    await click('#openLedger')
+    if(width<=900&&await select('#back').isVisible())await click('#back')
+    await select('#query').fill('虎牢卫士')
+    assert.equal(await page.locator('#rows button').count(),1)
+    await click('#rows button')
+    assert.equal(await select('#name').textContent(),'申进')
+    assert.equal(await select('#personalTitle').textContent(),'虎牢卫士')
+    await fit('companion')
+    if(width<=900&&await select('#back').isVisible())await click('#back')
+    await select('#query').fill('无此将士')
+    assert(await select('#empty').isVisible())
+    await click('#reset')
+    if(await select('#next').isEnabled()){
+        await click('#next')
+        await click('#prev')
+    }
+    await click('#openWar')
+    await select('#battleSearch').fill('虎牢关')
+    await click('#battleList button')
+    assert((await select('#warTitle').textContent()).includes('虎牢关'))
+    await fit("war")
+    if(width===1440)await pic("war")
+    await click('#openStats')
+    await fit('summary')
+    if(width===1440)await pic("stats")
+    for(const type of ["kills","force","elites","loss"]){
+        await click('[data-metric="'+type+'"]')
+        await click('#byWar')
+        assert(await select('#trend').isVisible())
+        await fit('trend '+type)
+        await click('#byYear')
+    }
+    await click('#leaders button')
+    assert(await select('#details').isVisible())
+    console.log("person, honors, battle, filter, timeline, chart & ranking: "+width)
+}
+await local("origins.html")
+assert((await page.locator('body').textContent()).includes("酒馆"))
+console.log("origins loaded")
+
+await page.setViewportSize({width:1440,height:930})
+await local("compare.html")
+const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x=>x.value))
+assert.equal(opts.length,61)
+assert(opts.includes("history-expanded"))
+assert.equal(await page.locator('#pick').inputValue(),'history-tags')
+let old=0
+for(const value of opts){
+    await page.selectOption('#pick',value)
+    await page.evaluate(()=>document.querySelector('#modern').decode())
+    assert.equal(await page.locator('#modern').evaluate(i=>i.naturalWidth),1860)
+    if(!(await page.isDisabled('#compare'))){
+        old++
+        await page.evaluate(()=>document.querySelector('#legacy').decode())
+        assert.equal(await page.locator('#legacy').evaluate(i=>i.naturalWidth),1780)
+    }
+}
+assert.equal(old,31)
+await click('[data-key="layout"]')
+await click('#compare')
+await page.locator('#position').fill('39')
+assert.equal(await page.locator('#frame').evaluate(d=>d.style.getPropertyValue('--amount')),'39%')
+await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())))
+await pic('gallery')
+await click('#before')
+assert(await page.locator('#mask').isVisible())
+await click('#after')
+assert(!(await page.locator('#mask').isVisible()))
+await click('#zoom')
+assert(await page.locator('#frame').evaluate(x=>x.offsetWidth===1860))
+await click('#zoom')
+await click('#next');assert.equal(await page.locator('#pick').inputValue(),'home')
+assert(await page.isDisabled('#compare'))
+await click('#prev')
+await page.setViewportSize({width:345,height:712});await fit("comparison")
+console.log('61 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
+
+if(errors.length)console.log(JSON.stringify(errors.slice(0,7)))
+
+if(errors.length)throw Error(errors.join('\n'))
+}finally{await browser.close()}
+}
+main().catch(e=>{console.error(e.stack);process.exitCode=1})

@@ -49,7 +49,7 @@ namespace YiGuMuster
         {
             var name=new TextObject(record.Name);
             hero.SetName(name,new TextObject(record.Name));
-            hero.EncyclopediaText=new TextObject(Commission.Biography(record));
+            hero.EncyclopediaText=new TextObject(FontText.Visible(Commission.Biography(record)));
             hero.PreferredUpgradeFormation=unit.DefaultFormationClass;
             hero.BattleEquipment.FillFrom(equipment,true);
         }

@@ -20,6 +20,7 @@ namespace YiGuMuster
         private string enemy="",location="";
         private Target target;
         private Settlement initialSite;
+        internal bool DefendingFort { get {return !ambush && kind==Kind.Siege && side==Side.Defender;} }
 
         internal enum Target { None, Caravan, Villagers, RescueVillage, RaidVillage, ContestedVillage }
 

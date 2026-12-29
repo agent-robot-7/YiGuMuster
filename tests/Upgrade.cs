@@ -122,8 +122,10 @@ internal static partial class Scenarios
         }
         var battle=new BattleLedger(demo,1);
         var star=new object();var featured=battle.Bind(star,h.Id);
-        for(int i=0;i<6;i++)battle.Tally(star,h.Id);
-        for(int i=0;i<5;i++)battle.Tally(null,h.Id);
+        featured.Note("建安六年二月初三","随军 · 护送粮草至新野");
+        featured.Note("建安六年二月初七","随军 · 驻守襄阳北门");
+        for(int i=0;i<6;i++)battle.Tally(star,h.Id,i==0?Tiger:null);
+        for(int i=0;i<5;i++)battle.Tally(null,h.Id,i<2?Tiger:null);
         for(int i=0;i<4;i++)battle.Tally(null,archers.Id);
         for(int i=0;i<9;i++)battle.Tally(null,a.Id);
         battle.Commit(roll,roll.Date,"襄阳城外野战");
@@ -138,18 +140,14 @@ internal static partial class Scenarios
         demo.Reconcile(roll,Move("洛阳",Stock(h,14,1),Stock(h,13,1)));
         Check(demo.All.Count==32&&demo.Posts.Count==2&&Sound(demo),"sample");
         Check(featured.Active&&featured.History.Any(line=>line.Contains("调回")),"sample veteran returned");
-        menu=new Menu(demo,41,roll.Date,"陈昭");menu.Open();Choose("驻军名册");Choose("洛阳");
-        Check(list.InquiryElements.Count==2,"post filter");menu.Open();Choose("战绩排行");
-        Check(list.InquiryElements.First().Identifier==featured,"top kills");
-        menu.Open();Choose("搜索全册");search.AffirmativeAction("洛阳");menu.Step();
-        Check(list.InquiryElements.Count>=2,"search locations");menu.Close();
         CheckSampleWindow(demo,featured);
         demo.Active[featured.Kind].Remove(featured);
         featured.Exit=Commission.Granted;featured.LeftDay=42;
-        featured.Note("建安六年二月十四","册封为同伴 · "+featured.Unit+" · 军籍 "+featured.Number);
+        featured.CustomTitle="虎牢卫士";
+        Commission.NoteCommission(featured,"建安六年二月十四");
         Career.First(featured,"建安六年二月十四",false,14,false,false,true,true);
         var siege=new BattleLedger(demo,76);
-        siege.HeroAction(featured,true,false);
+        siege.HeroAction(featured,true,false,Tiger);
         siege.HeroAction(featured,true,false);
         siege.Bind(new object(),a.Id);
         siege.Commit(roll,"建安六年二月十八","虎牢关 · 守城战 · 对阵曹操 · 胜利");
@@ -159,9 +157,11 @@ internal static partial class Scenarios
         raid.HeroAction(featured,false,false);
         raid.Commit(roll,"建安六年二月廿五","新野附近 · 迎击敌袭 · 对阵张辽 · 敌军撤退");
         var attack=new BattleLedger(demo,78);
-        attack.HeroAction(featured,true,true);
+        attack.HeroAction(featured,true,true,Guard);
         attack.Commit(roll,"建安六年三月初七","宛城 · 攻城战 · 对阵曹仁 · 胜利 · 自动战斗");
-        File.WriteAllText(sample,Report.Render(demo,"陈昭","建安六年三月初七",65,true),new UTF8Encoding(false));
+        DemoDetails(demo,featured);
+        PreviewDesk(demo,sample);
+        File.WriteAllText(sample,Report.Render(demo,"陈昭","建安九年八月初六",313,true),new UTF8Encoding(false));
         ExercisePosts(h);
     }
     private static void ExercisePosts(UnitKind unit)

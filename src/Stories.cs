@@ -76,7 +76,7 @@ namespace YiGuMuster
             "少年时帮舅父抬过棺木，知道一段山路要换几回肩。|抬送伤兵时，总会先把担架上的绳索勒紧一遍。",
             "给猎户缝过几冬皮衣，袖口从来不肯省针脚。|北风一起，同伍就知道该找谁补那件旧披风。"
         };
-        internal static void Compose(Person man,UnitKind k,Book book)
+        internal static void Compose(Person man,UnitKind k,Book book,IncidentStory story=null)
         {
             var rng=new Random(unchecked(book.Seed+man.No*1000003));
             string[] surnames=k.Surnames!=null && k.Surnames.Length>0 ? k.Surnames : Family;
@@ -91,6 +91,7 @@ namespace YiGuMuster
             string[] options;
             if(!Local.TryGetValue(k.Culture??"",out options)) options=Elsewhere;
             var work=k.Mounted ? Horse : (k.Ranged ? Shot : Foot);
+            bool tavern=man.Source!=null && man.Source.StartsWith("酒馆招募",StringComparison.Ordinal);
             for(int i=0;i<32;i++)
             {
                 var place=Pick(rng,options).Split('|');
@@ -106,14 +107,22 @@ namespace YiGuMuster
                     first=pair[0];habit=pair[1];
                 }
                 string middle=Pick(rng,Choices);
+                // Give witnessed arrivals a matching account and a personal detail.
+                if(story!=null)
+                {
+                    first=story.Opening;
+                    middle="";
+                    habit=Pick(rng,Camp);
+                }
+                else if(tavern)middle="在酒馆受雇，编入军中。";
                 man.Bio=first+middle+habit;
                 if(book.UsedStories.Contains(man.Bio)) continue;
                 bool repeat=false;
-                for(int j=book.All.Count-1;j>=Math.Max(0,book.All.Count-12) && i<24;j--)
+                for(int j=book.All.Count-1;story==null && j>=Math.Max(0,book.All.Count-12) && i<24;j--)
                 {
                     string recent=book.All[j].Bio;
                     if(recent.StartsWith(first,StringComparison.Ordinal) || recent.EndsWith(habit,StringComparison.Ordinal)
-                        || (j>=book.All.Count-5 && recent.Contains(middle))) { repeat=true;break; }
+                        || (j>=book.All.Count-5 && !tavern && recent.Contains(middle))) { repeat=true;break; }
                 }
                 if(!repeat) break;
             }

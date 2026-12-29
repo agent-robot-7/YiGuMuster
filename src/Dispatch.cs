@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TaleWorlds.Library;
+using TaleWorlds.CampaignSystem;
+
+namespace YiGuMuster
+{
+    public sealed partial class RosterVM
+    {
+        private static readonly string[] scopes={"全部","参战","初功","阵亡","负伤","推荐","随军","高阶斩杀"};
+        private int scope;
+        private WarReport currentReport;
+        private readonly Dictionary<int,WarRow> rows=new Dictionary<int,WarRow>();
+        private bool InBattle {get{return section==10;}}
+        private int topScore;
+        private Person ByNumber(int no){return no<1||no>book.All.Count?null:book.All[no-1];}
+        private string Who(WarRow row)
+        {
+            var p=ByNumber(row.No);
+            return p==null?"军籍 "+row.No:p.Name;
+        }
+        private string Outcome(WarRow r)
+        {
+            if(r.Dead)return r.Inferred?"推定阵亡":"阵亡";
+            if(r.Wounded)return r.Inferred?"推定负伤":"负伤";
+            if(r.Recommended)return "建议册封";
+            if(topScore>0 && r.TotalKills==topScore)return "本场首功";
+            if(r.First)return "初立战功";
+            return r.Fought?"参战":r.Away?"别部随军":"随军";
+        }
+        internal void OpenReport(WarReport report)
+        {
+            currentReport=report;
+            SwitchSection(10);
+        }
+        public void ExecuteReports(){OpenReport(null);}
+        private bool RowMatches(WarReport report,WarRow r,string term)
+        {
+            int serial;
+            if(term.StartsWith("#") && Int32.TryParse(term.Substring(1),out serial))return serial==r.No;
+            var p=ByNumber(r.No);
+            return Contains(r.Unit,term) || r.Elites.Any(e=>Contains(e.Name,term)) ||
+                (r.Dead && Contains(LastBlow.InReport(p,report,r),term)) ||
+                (p!=null && (Contains(p.Name,term)||Contains(p.Number,term)||Contains(p.DisplayTitle,term)));
+        }
+        private bool MatchTitle(WarReport r,string term)
+        {
+            int serial;
+            if(term.StartsWith("#") && Int32.TryParse(term.Substring(1),out serial))return false;
+            return term.Length==0 || Contains(r.Title,term) || Contains(r.Date,term);
+        }
+        private void FilterBattles()
+        {
+            string term=search.Trim();
+            groups.Clear();groupPage=0;
+            int match=-1;
+            for(int i=book.Reports.Count-1;i>=0;i--)
+            {
+                var r=book.Reports[i];
+                if(!MatchTitle(r,term) && !r.Rows.Any(x=>RowMatches(r,x,term)))continue;
+                if(r==currentReport)match=groups.Count;
+                var parts=r.Title.Split(new[]{" · "},StringSplitOptions.RemoveEmptyEntries);
+                string heading=String.Join(" · ",parts.Take(2));
+                groups.Add(new RosterChoiceVM(i.ToString(),Clip(heading,11),false,ChooseGroup,
+                    Clip(r.Date,14),"",r.Own?(i+1).ToString("D2"):"别"));
+            }
+            scope=0;
+            if(match<0)match=0;
+            groupPage=match/PageSize;
+            SelectReport(groups.Count==0?-1:Int32.Parse(groups[match].Key));
+        }
+        private void SelectReport(int index)
+        {
+            currentReport=index>=0?book.Reports[index]:null;
+            rows.Clear();source=new List<Person>();scope=0;group=index.ToString();topScore=0;
+            string term=search.Trim();
+            if(currentReport!=null)
+            {
+                bool match=MatchTitle(currentReport,term);
+                foreach(var r in currentReport.Rows)
+                {
+                    Person p=ByNumber(r.No);
+                    if(p==null || rows.ContainsKey(r.No))continue;
+                    rows.Add(r.No,r);
+                    topScore=Math.Max(topScore,r.TotalKills);
+                    if(match||RowMatches(currentReport,r,term))source.Add(p);
+                }
+            }
+            ShowGroups(); SortPeople(); ShowBrief();
+        }
+        private bool InScope(WarRow row)
+        {
+            switch(scope)
+            {
+                case 1:return row.Fought;
+                case 2:return row.First;
+                case 3:return row.Dead;
+                case 4:return row.Wounded;
+                case 5:return row.Recommended;
+                case 6:return !row.Fought;
+                case 7:return row.Elites.Count!=0;
+                default:return true;
+            }
+        }
+        private IEnumerable<Person> SortBattle(IEnumerable<Person> people)
+        {
+            return people.Where(p=>InScope(rows[p.No]))
+                .OrderByDescending(p=>scope==7?rows[p.No].Elites.Sum(e=>(long)e.TotalKills):rows[p.No].TotalKills)
+                .ThenBy(p=>p.No);
+        }
+        private string Names(IEnumerable<WarRow> items)
+        {
+            var list=items.OrderByDescending(r=>r.TotalKills).ThenBy(r=>r.No).ToList();
+            if(list.Count==0)return "无";
+            return Clip(String.Join("、",list.Take(2).Select(Who)),12)+(list.Count>2?" 等 "+list.Count+" 人":"");
+        }
+        private void ShowBrief()
+        {
+            var r=currentReport;
+            if(r==null)
+            {
+                OpenDetail(1,"战后军报","报",new[]{search.Trim().Length>0?"未找到匹配的军报。请清空搜索重试。":
+                    "还没有战报。\n\n新版启用后的交战会按场次登记。\n过往战斗仍可在士兵履历里查看。\n\n在「全军统计」可关闭战后自动弹出。"});
+                return;
+            }
+            int fought=rows.Values.Count(t=>t.Fought);
+            string best=topScore==0?"暂无斩获":Names(rows.Values.Where(t=>t.TotalKills==topScore))+"  "+topScore+" 杀";
+            var fallen=rows.Values.Where(t=>t.Dead).OrderByDescending(t=>Math.Max(0,r.Day-ByNumber(t.No).JoinedDay)).ThenBy(t=>t.No).FirstOrDefault();
+            string loss=fallen==null?"无个人记录":Who(fallen)+"  ·  在册 "+Math.Max(0,r.Day-ByNumber(fallen.No).JoinedDay)+" 天"+(fallen.Inferred?"（推定）":"");
+            if(fallen!=null && ByNumber(fallen.No).State=="阵亡")
+            {
+                Person veteran=ByNumber(fallen.No);
+                loss+="\n                  参战 "+veteran.CombatCount+" 场  ·  累计 "+veteran.TotalKills+" 杀";
+            }
+            SetBattleFigures(r,fought,best,loss);
+            OpenDetail(1,r.Own?"主队战报":"别部战报","报",new[]{
+                r.Date+"\n"+Clip(r.Title,48)+"\n"+
+                "名册参战  "+fought+" 人    随军  "+(rows.Count-fought)+" 人\n"+
+                (r.Own?"主队":"在册")+"阵亡  "+r.Dead+" 人    负伤  "+r.Wounded+" 人\n"+
+                "本场斩敌  "+rows.Values.Sum(t=>(long)t.TotalKills)+" 人\n"+
+                EliteLine(r)+"\n\n"+
+                "本场首功    "+best+"\n"+
+                "初立战功    "+Names(rows.Values.Where(t=>t.First))+"\n"+
+                "阵亡将士    "+loss+"\n"+
+                "建议册封    "+Names(rows.Values.Where(t=>t.Recommended))+"\n"+
+                (r.Own?"主队伤亡含英雄。名册仅列已匹配人员。":"别部只统计名册中可核实的将士。")});
+        }
+        public void ExecuteLeader()
+        {
+            if(!Brief || topScore<=0){Tip("本场暂无斩获。");return;}
+            var leader=rows.Values.Where(t=>t.TotalKills==topScore).OrderBy(t=>t.No).First();
+            if(!source.Any(p=>p.No==leader.No))SearchText="";
+            var choice=ByNumber(leader.No);
+            scope=0;SortPeople();
+            int index=visible.IndexOf(choice);
+            if(index>=0){soldierPage=index/PageSize;ShowPeople(index%PageSize);}
+            Tip("本场首功  ·  "+Who(leader)+"  ·  斩敌 "+topScore+" 人");
+        }
+        public void ExecuteRecommended()
+        {
+            if(!Brief)return;
+            if(search.Length>0)SearchText="";
+            scope=5;SortPeople();
+            if(visible.Count==0){ShowBrief();Tip("连续三次实际参战，每场斩敌超过 10 人即可获推荐。");return;}
+            Tip("推荐不设册封限制，仍需当前健康且在主队。");
+        }
+        public void ExecuteStats()
+        {
+            years.Clear();
+            var own=book.Reports.Where(r=>r.Own).ToList();
+            var byYear=own.GroupBy(r=>r.Year).OrderByDescending(g=>g.Key).Select(g=>new{
+                Year=g.Key,Total=g.Count(),Dead=g.Sum(r=>(long)r.Dead),Hurt=g.Sum(r=>(long)r.Wounded)}).ToList();
+            long scale=byYear.Count==0?1:Math.Max(1,byYear.Max(g=>Math.Max(g.Dead,g.Hurt)));
+            foreach(var y in byYear)
+            {
+                var item=new RosterChoiceVM("",y.Year==0?"未记年":y.Year+" 年",false,t=>{},y.Total+" 战","","",y.Hurt.ToString(),y.Dead.ToString());
+                item.FatalWidth=200f*y.Dead/scale;
+                item.InjuryWidth=200f*y.Hurt/scale;
+                years.Add(item);
+            }
+            int count=book.All.Count;
+            string intro="主队在册  "+book.All.Count(p=>p.Active)+"    健康  "+book.All.Count(p=>p.Active&&!p.Wounded)+
+                "    驻军  "+book.All.Count(p=>p.Stationed)+"\n累计登记  "+count+"    已册封  "+book.All.Count(p=>p.Exit==Commission.Granted)+
+                "    获誉  "+book.All.Count(p=>p.Honors.Length>0)+"\n全册累计斩敌  "+book.All.Sum(p=>(long)p.TotalKills)+
+                " 人\n主队 "+own.Count+" 战    阵亡 "+own.Sum(r=>(long)r.Dead)+
+                "    负伤 "+own.Sum(r=>(long)r.Wounded)+" 人次\n"+
+                (book.Reports.Any(r=>r.EliteKnown) || book.All.Any(p=>p.Elites.Count>0)?
+                    "全册高阶斩杀  "+book.All.Sum(p=>p.Elites.Sum(e=>(long)e.TotalKills))+" 人":"全册高阶斩杀    暂无记录");
+            SetArmyFigures(own);
+            OpenDetail(5,"全军统计","统",Enumerable.Repeat(intro,Math.Max(1,(years.Count+3)/4)));
+            AnnualRows();Tip("点「战绩曲线」查看主队趋势，点「高阶斩杀」查看全册汇总。");
+        }
+        private void AnnualRows()
+        {
+            Annual.Clear();
+            foreach(var row in years.Skip(4*detailPage).Take(4))Annual.Add(row);
+        }
+        private static IEnumerable<string> CareerPages(Person p)
+        {
+            string titles=p.Honors;
+            yield return (p.CustomTitle.Length==0?"":"赐号    "+p.CustomTitle+"\n")+"荣誉    "+(titles.Length==0?"尚未获得":titles)+"\n"+
+                "实际参战  "+p.CombatCount+"    守城  "+p.Defenses+"\n单场最高  "+p.Peak+" 杀    累计负伤  "+p.Wounds+" 次\n"+
+                "连续超过 10 杀  "+p.Streak+" 场\n累计斩敌  "+p.TotalKills+" 人\n"+
+                "其中高阶  "+p.Elites.Sum(e=>(long)e.TotalKills)+" 人\n"+
+                "备注    "+(String.IsNullOrEmpty(p.Memo)?"尚未填写":p.Memo)+"\n下一页可查晋升路线和授勋条件。";
+            var list=new List<string>{"初录  "+p.Initial};
+            foreach(var h in p.History)if(h.Contains(" · 晋升 · "))list.Add(h);
+            list.Add((p.Exit==Commission.Granted?"册封前  ":"当前  ")+p.Unit);
+            foreach(var page in Pages("已走过的晋升路线",list))yield return page;
+            var paths=UpgradePaths(p);
+            foreach(var page in Pages("兵种可选路线  ·  "+p.Unit,paths))yield return page;
+            yield return "授勋条件  ·  上卷\n\n初露锋芒    累计 10 杀\n百人斩         累计 100 杀\n千人斩         累计 1,000 杀\n陷阵先锋    单场 15 杀\n百战老卒    实际参战 100 场\n铁壁卫士    实际守城 10 场\n九死一生    累计负伤 10 次\n开国元勋    主角立国时仍在册\n\n老兵加成可在全军统计中开启。\n每项荣誉加 1 点生命上限，最多 5 点。";
+            yield return "授勋条件  ·  下卷\n\n沙场健卒    实际参战 10 场\n浴血老兵    参战 30 场且负伤 3 次\n孤城磐石    实际守城 30 场\n万夫莫敌    单场 30 杀\n初破强敌    斩杀高阶兵 1 人\n摧锋锐士    斩杀高阶兵 10 人\n精锐克星    斩杀高阶兵 50 人\n破军骁将    斩杀 5 种不同高阶兵\n\n高阶指 6 阶及以上的普通敌兵。\n自定义称号只作展示。";
+        }
+        private static IEnumerable<string> Pages(string heading,List<string> lines)
+        {
+            string page=heading+"\n";int used=0,limit=11-heading.Count(c=>c=='\n');
+            foreach(string s in lines)
+            {
+                int n=1+s.Length/22;
+                if(used+n>limit && used>0){yield return page;page=heading+"（续）\n";used=0;}
+                page+="\n"+s;used+=n;
+            }
+            yield return page;
+        }
+        private static List<string> UpgradePaths(Person person)
+        {
+            var paths=new List<string>();
+            try
+            {
+                var troop=CharacterObject.Find(person.Kind);
+                if(troop!=null)
+                {
+                    paths=AllRoutes(troop,CharacterObject.All);
+                }
+            }
+            catch{paths.Clear();}
+            if(paths.Count==0)paths.Add("无法读取该兵种的晋升树。");
+            paths.Add("晋升尚需满足阅历、钱粮、马匹等条件。");
+            return paths;
+        }
+        internal static List<string> AllRoutes(CharacterObject troop,IEnumerable<CharacterObject> all)
+        {
+            var parents=new Dictionary<CharacterObject,List<CharacterObject>>();
+            if(all!=null)
+                foreach(var unit in all)
+                {
+                    if(unit==null || unit.IsHero || unit.UpgradeTargets==null)continue;
+                    foreach(var target in unit.UpgradeTargets)
+                    {
+                        if(target==null || unit==target)continue;
+                        List<CharacterObject> entries;
+                        if(!parents.TryGetValue(target,out entries))
+                            parents.Add(target,entries=new List<CharacterObject>());
+                        if(!entries.Contains(unit))entries.Add(unit);
+                    }
+                }
+            var paths=new List<string>();
+            Branch(troop,new HashSet<CharacterObject>(),"",paths);
+            if(paths.Count==1 && !paths[0].Contains(" → "))paths[0]+="（无后续分支）";
+            if(parents.ContainsKey(troop))
+            {
+                paths.Add("可晋升为此兵种的前置路线");
+                Predecessors(troop,parents,new HashSet<CharacterObject>(),"",paths);
+            }
+            return paths;
+        }
+        private static string TroopName(CharacterObject unit)
+        {
+            string label=Intake.Text(unit.Name);
+            return label.Length>0?label:unit.StringId;
+        }
+        private static void Predecessors(CharacterObject unit,Dictionary<CharacterObject,List<CharacterObject>> parents,
+            HashSet<CharacterObject> seen,string path,List<string> output)
+        {
+            if(!seen.Add(unit))return;
+            path=TroopName(unit)+(path.Length>0?" → ":"")+path;
+            List<CharacterObject> entries;
+            if(parents.TryGetValue(unit,out entries))
+                foreach(var earlier in entries)Predecessors(earlier,parents,seen,path,output);
+            else output.Add(path);
+            seen.Remove(unit);
+        }
+        private static void Branch(CharacterObject unit,HashSet<CharacterObject> visited,string path,List<string> output)
+        {
+            if(unit==null || !visited.Add(unit))return;
+            path+=(path.Length>0?" → ":"")+TroopName(unit);
+            int before=output.Count;
+            if(unit.UpgradeTargets!=null)
+                foreach(var next in unit.UpgradeTargets)Branch(next,visited,path,output);
+            if(before==output.Count)output.Add(path);
+            visited.Remove(unit);
+        }
+        public void ExecuteHonors()
+        {
+            if(!HaveCard)return;
+            var p=Card.Person;
+            OpenDetail(2,p.Name+" · 荣誉与晋升","勋",CareerPages(p));
+            Tip(p.Exit==Commission.Granted?"同伴沿用原军籍，荣誉继续累计。老兵生命加成仅适用于普通兵。":
+                "当前老兵加成"+(book.VeteranBonus?"已开启  ·  该兵生命上限 +"+MusterBehavior.Bonus(p):"关闭  ·  在全军统计中设置"));
+        }
+    }
+}

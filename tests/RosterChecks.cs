@@ -16,8 +16,9 @@ internal static partial class Scenarios
         vm.Groups.Single(row=>row.Title=="洛阳").ExecuteChoose();
         Check(vm.Soldiers.Count==2&&vm.Soldiers.All(row=>row.Person.PostName=="洛阳"),"filter by city");
         vm.Sections[5].ExecuteChoose();
-        Check(vm.Card.Person==featured && vm.Card.Kills=="6"&&vm.Card.Estimates==featured.EstimatedKills.ToString(),"real and estimated separate");
-        Check(vm.Card.CanOlder && vm.Card.Entry1.Contains("调回") && vm.Card.Entry3.Contains("实战击杀"),"service log latest");
+        Check(vm.Card.Person==featured && vm.Card.Kills==(6+featured.EstimatedKills).ToString() && vm.Card.EliteKills==featured.EliteTotal.ToString(),"merged kills and elite subset");
+        Check(vm.Card.CanOlder && vm.Card.HistoryRows.Count==5 && vm.Card.Entry1.Contains("调回") &&
+            vm.Card.Entry3.Contains("击杀"),"service log latest");
         vm.Card.ExecuteOlder();
         Check(vm.Card.CanNewer&&vm.Card.Entry1.Length>0,"service log earlier");
         vm.Card.ExecuteNewer();
@@ -31,7 +32,6 @@ internal static partial class Scenarios
         Check(vm.IsEmpty && !vm.HaveCard && vm.Soldiers.Count==0 && vm.Card.Name=="" && vm.Card.Entry1=="","no stale preview");
         vm.ExecuteClear();
         Check(vm.Soldiers.Count==8 && vm.Groups[0].Active && vm.SearchText=="","reset");
-        vm.ExecuteClassic(); Check(closed==true,"classic");
         vm.ExecuteClose(); Check(closed==false,"exit");
         Check(before==String.Join("",Storage.Pack(sample)),"read only");
         vm.OnFinalize();

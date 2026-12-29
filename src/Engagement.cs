@@ -81,6 +81,7 @@ namespace YiGuMuster
                 {
                     if(currentBattle!=null && currentBattle!=battle)Settle(currentBattle,false);
                     currentBattle=battle;ledger=f.Ledger;dirty=true;
+                    RememberAnnalFoe(battle,party);
                 }
                 if(tracking && party.IsMobile)
                     foreach(var pair in heroes.Entries)
@@ -116,17 +117,29 @@ namespace YiGuMuster
         }
         internal Person Bind(MapEvent battle,Agent soldier,CharacterObject troop)
         {
-            return battle==currentBattle && ledger!=null && Regular(troop)?ledger.Bind(soldier,troop.StringId):null;
+            if(battle!=currentBattle || ledger==null || !Regular(troop))return null;
+            bool bonus=book.VeteranBonus && !ledger.AlreadyBound(soldier);
+            var p=ledger.Bind(soldier,troop.StringId);
+            if(bonus && p!=null)
+            {
+                try {ApplyVeteran(soldier,p);}
+                catch(Exception error){Debug.Print("[YiGuMuster] Veteran: "+error.Message);}
+            }
+            return p;
         }
-        internal void Lost(MapEvent battle,Agent victim,CharacterObject troop,bool died)
+        internal void Lost(MapEvent battle,Agent victim,CharacterObject troop,bool died,string by=null)
         {
             if(battle!=currentBattle || ledger==null || !Regular(troop))return;
-            ledger.Lost(victim,troop.StringId,died);
+            ledger.Lost(victim,troop.StringId,died,by);
             roll.Get(Kind(troop));
         }
-        internal void Tally(MapEvent battle,Agent killer,CharacterObject troop)
+        internal void HeroBlow(MapEvent battle,CharacterObject victim,string by)
         {
-            if(battle==currentBattle && ledger!=null && Regular(troop)) ledger.Tally(killer,troop.StringId);
+            if(battle==currentBattle && ledger!=null)ledger.HeroBlow(Tracked(victim),by);
+        }
+        internal void Tally(MapEvent battle,Agent killer,CharacterObject troop,EliteKill victim=null)
+        {
+            if(battle==currentBattle && ledger!=null && Regular(troop)) ledger.Tally(killer,troop.StringId,victim);
         }
         internal bool Simulating(MapEvent battle)
         {
@@ -140,7 +153,7 @@ namespace YiGuMuster
             f.Simulated=true;
             return true;
         }
-        internal void HeroHit(MapEvent battle,PartyBase party,CharacterObject unit,bool kill,bool simulated)
+        internal void HeroHit(MapEvent battle,PartyBase party,CharacterObject unit,bool kill,bool simulated,EliteKill victim=null)
         {
             var p=Tracked(unit);
             Fight f;
@@ -148,7 +161,7 @@ namespace YiGuMuster
             if(party==null&&!f.Origins.TryGetValue(p,out party))return;
             if(!f.Sides.ContainsKey(party))Join(battle,party);
             f.Origins[p]=party;
-            f.Ledger.HeroAction(p,kill,simulated);
+            f.Ledger.HeroAction(p,kill,simulated,victim,spawned:!kill && !simulated);
         }
 
         // Only credit a stack as accompanying when every eligible soldier fits.
@@ -177,8 +190,9 @@ namespace YiGuMuster
                     var p=Tracked(unit);
                     if(p==null)continue;
                     f.Origins[p]=party;
-                    if(slot.IsKilled||slot.IsRouted||slot.State==RosterTroopState.WoundedInThisBattle)
-                        f.Ledger.HeroAction(p,false,false);
+                    if(slot.IsKilled||slot.State==RosterTroopState.WoundedInThisBattle)
+                        f.Ledger.HeroLoss(p,slot.IsKilled);
+                    else if(slot.IsRouted)f.Ledger.HeroAction(p,false,false);
                     else f.Ledger.Accompany(p);
                 }
                 else if(Regular(unit))
@@ -201,6 +215,37 @@ namespace YiGuMuster
             if(!live||failed||battle==null)return;
             try {Settle(battle,true);}
             catch(Exception e){Warn(e);}
+        }
+        private static void Totals(BattleDetails details,TroopRoster roster,bool died)
+        {
+            if(roster==null)return;
+            int total=0;
+            for(int i=0;i<roster.Count;i++)
+            {
+                int n=roster.GetElementNumber(i);
+                if(n<=0)continue;
+                total+=n;
+                var troop=roster.GetCharacterAtIndex(i);
+                if(Regular(troop))details.Losses.Expect(troop.StringId,n,died);
+            }
+            if(died){details.Report.Dead=total;details.KnownDeaths=true;}
+            else {details.Report.Wounded=total;details.KnownWounds=true;}
+        }
+        // YiGu's January is the last month of the native calendar year. Ask
+        // the loaded calendar directly so annual totals match the battle date.
+        internal static int CalendarYear(CampaignTime time)
+        {
+            try
+            {
+                var mod=AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a=>
+                    String.Equals(a.GetName().Name,"YiGu.ThreeKingdoms",StringComparison.OrdinalIgnoreCase));
+                var type=mod==null?null:mod.GetType("YiGu.ThreeKingdoms.Modules.TKEra.ThreeKingdomsEraConverter");
+                var method=type==null?null:type.GetMethod("GetCalendarYear",new[]{typeof(CampaignTime)});
+                if(method!=null && method.IsStatic && method.ReturnType==typeof(int))
+                    return (int)method.Invoke(null,new object[]{time});
+            }
+            catch(Exception){ /* Another version may use a different calendar. */ }
+            try {return time.GetYear;} catch(DivideByZeroException){return 0;}
         }
         private void Settle(MapEvent battle,bool reconcile,Func<string> clock=null)
         {
@@ -227,6 +272,25 @@ namespace YiGuMuster
                     catch(Exception error){Debug.Print("[YiGuMuster] Battle: "+error);titles[pair.Key]="交战（详情未明）";}
                 }
                 string title=own?titles[main]:"";
+                var details=new BattleDetails();
+                details.Report.Own=own;
+                details.Report.Day=roll.Day;
+                if(clock==null && Campaign.Current!=null)
+                {
+                    var now=CampaignTime.Now;
+                    details.Report.Day=(int)now.ToDays;
+                    details.Report.Year=CalendarYear(now);
+                }
+                details.Defending=delegate(Person p){
+                    PartyBase origin;
+                    if(!f.Origins.TryGetValue(p,out origin))origin=main;
+                    BattleContext context;
+                    return origin!=null && f.Sides.TryGetValue(origin,out context) && context.DefendingFort;
+                };
+                details.Away=delegate(Person p){
+                    PartyBase origin;
+                    return !own || (f.Origins.TryGetValue(p,out origin) && origin!=main);
+                };
                 // Defeated parties may already have been detached. Keep the
                 // original roster unless a newer entry for that party exists.
                 foreach(var side in new[]{battle.AttackerSide,battle.DefenderSide})
@@ -238,7 +302,12 @@ namespace YiGuMuster
                 foreach(var pair in f.Parties)
                 {
                     var entry=pair.Value;
-                    if(pair.Key==main)Losses(entry.DiedInBattle,title,true);
+                    if(pair.Key==main)
+                    {
+                        Losses(entry.DiedInBattle,title,true);
+                        Totals(details,entry.DiedInBattle,true);
+                        Totals(details,entry.WoundedInBattle,false);
+                    }
                     try {Participants(f,entry);}
                     catch(Exception error){Debug.Print("[YiGuMuster] Participants: "+error);}
                 }
@@ -246,7 +315,8 @@ namespace YiGuMuster
                     PartyBase origin;
                     string text;
                     return f.Origins.TryGetValue(p,out origin)&&titles.TryGetValue(origin,out text)?text:null;
-                });
+                },details);
+                if(own)RecordAnnalBattle(battle,details.Report,f.Live);
             }
             finally
             {

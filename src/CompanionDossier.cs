@@ -1,0 +1,40 @@
+using TaleWorlds.Library;
+
+namespace YiGuMuster
+{
+    public sealed partial class RosterVM
+    {
+        private bool CompanionCard {get{return HaveCard && Card.Person.Exit==Commission.Granted;}}
+        [DataSourceProperty] public bool Dossier {get{return detail==11 && CompanionCard;}}
+        [DataSourceProperty] public bool RegularPanel {get{return Panel && !Dossier;}}
+        [DataSourceProperty] public bool CanOpenRecord {get{return CanCommission || CompanionCard || (HaveCard && Card.Person.Stationed);}}
+        [DataSourceProperty] public string RecordAction
+        {
+            get
+            {
+                if(HaveCard && Card.Person.Stationed)return Card.Person.Ordered?"查看调令":"调回部队";
+                return CompanionCard?"同伴战历":CommissionLabel;
+            }
+        }
+
+        // The same archive remains accessible if a hero leaves, dies, or can
+        // no longer be linked. A missing link must not fabricate later kills.
+        public void ExecuteRecord()
+        {
+            if(!ShowCard)return;
+            if(Card.Person.Stationed){ExecuteRecall();return;}
+            if(!CompanionCard){ExecuteCommission();return;}
+            var p=Card.Person;
+            OpenDetail(11,p.Name+" · 同伴战历","将",new[]{""});
+            Tip("军籍贯穿册封前后。点「历次军报」查阅这个人的战斗，含随军记录。");
+        }
+        public void ExecuteServiceReports()
+        {
+            if(!Dossier)return;
+            var p=Card.Person;
+            OpenReport(null);
+            SearchText="#"+p.Number;
+            Tip(p.Name+"  ·  军籍 "+p.Number+"  ·  仅列有本人记录的军报，点「清空」查看全军。");
+        }
+    }
+}

@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.9.1.0")]
 
 namespace YiGuMuster
 {
@@ -37,7 +37,10 @@ namespace YiGuMuster
                 hooks=new HarmonyLib.Harmony(PatchId);
                 current.PostsReady=TransferHooks.Install(hooks);
                 current.AutoReady=CombatHooks.Install(hooks);
+                CompanionEncyclopedia.Install(hooks);
                 RecruitCart.Install(hooks);
+                current.IncidentsReady=IncidentIntake.Install(hooks);
+                current.TavernReady=Tavern.Install(hooks);
             }
             catch(Exception e) { Debug.Print("[YiGuMuster] Initialization: "+e); }
         }
@@ -74,7 +77,7 @@ namespace YiGuMuster
         private readonly Dictionary<string,UnitKind> units=new Dictionary<string,UnitKind>();
         private readonly Dictionary<string,string[]> pools=new Dictionary<string,string[]>();
         private bool live, failed, warned, welcome;
-        internal bool PostsReady, AutoReady;
+        internal bool PostsReady, AutoReady, IncidentsReady, TavernReady;
         private volatile bool dirty=true;
         private TroopRoster previous;
         private int version=-1;
@@ -84,7 +87,7 @@ namespace YiGuMuster
         private Transfer pendingTransfer;
         internal static MusterBehavior Live { get; private set; }
         private string[] preserved=new string[0];
-        private Menu menu;
+        private readonly CommissionPrompt commission=new CommissionPrompt();
         private RosterWindow window;
         internal static int Today { get { return (int)CampaignTime.Now.ToDays; } }
         internal static string Date { get { return CampaignTime.Now.ToString(); } }
@@ -102,12 +105,16 @@ namespace YiGuMuster
             CampaignEvents.MapEventEnded.AddNonSerializedListener(this,BattleOver);
             CampaignEvents.OnBeforeSaveEvent.AddNonSerializedListener(this,BeforeSave);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,CheckPosts);
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this,ProcessRecalls);
             RegisterCareers();
             RegisterBattles();
+            RegisterAnnals();
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,ObserveAnnals);
+            CampaignEvents.KingdomCreatedEvent.AddNonSerializedListener(this,RecognizeFounders);
         }
         internal static void Message(string text, Color color)
         {
-            InformationManager.DisplayMessage(new InformationMessage("【士兵名册】"+text,color));
+            InformationManager.DisplayMessage(new InformationMessage("【士兵名册】"+FontText.Visible(text),color));
         }
         private void Warn(Exception e)
         {
@@ -121,9 +128,11 @@ namespace YiGuMuster
             live=true;
             if(failed) return;
             Live=this;
+            reports.Reset(book);
             InformationManager.DisplayMessageInternal-=NoteArrivals;
             InformationManager.DisplayMessageInternal+=NoteArrivals;
             StartCareers();
+            StartAnnals();
             ResumeBattles();
             try { ParadeDialog.Register(starter); }
             catch(Exception e) { Debug.Print("[YiGuMuster] Parade conversation: "+e); }
@@ -140,7 +149,7 @@ namespace YiGuMuster
             live=false;
             if(ReferenceEquals(Live,this)) Live=null;
             ledger=null; currentBattle=null;  pendingTransfer=null;
-            if(menu!=null) menu.Close();
+            commission.Close();
         }
         internal static bool Regular(CharacterObject t)
         {
@@ -290,7 +299,7 @@ namespace YiGuMuster
             try
             {
                 if(MobileParty.MainParty!=null && MobileParty.MainParty.MapEvent==null)
-                { Capture(true); CheckPosts(); RefreshCareers(); }
+                { Capture(true); CheckPosts(); RefreshCareers(); ObserveAnnals(); }
             }
             catch(Exception e) { Warn(e); }
         }
@@ -339,7 +348,7 @@ namespace YiGuMuster
             if(Input.IsKeyDown(InputKey.LeftAlt) || Input.IsKeyDown(InputKey.RightAlt))return false;
             bool shift=Input.IsKeyDown(InputKey.LeftShift)||Input.IsKeyDown(InputKey.RightShift);
             bool ctrl=Input.IsKeyDown(InputKey.LeftControl)||Input.IsKeyDown(InputKey.RightControl);
-            return f8 ? (!shift || ctrl) : (!ctrl && !shift);
+            return !shift && (f8 || !ctrl);
         }
 
         internal void Frame(float dt)
@@ -350,18 +359,16 @@ namespace YiGuMuster
                 bool key=Mission.Current==null && MusterKeyPressed();
                 if(window!=null)
                 {
-                    bool useClassic;
-                    if(!window.Tick(key,out useClassic))
+                    if(!window.Tick(key))
                     {
                         Person nominee=window.Nominee;
                         window.Dispose();window=null;
-                        if(nominee!=null && menu!=null)menu.ConfirmCommission(nominee);
-                        else if(useClassic && menu!=null)menu.Open();
+                        if(nominee!=null)commission.Show(book,nominee);
                     }
                     return;
                 }
                 delay-=dt;
-                bool next=menu!=null && menu.Pending;
+                bool next=commission.Pending;
                 if(!key && !next && delay>0f) return;
                 delay=.5f;
                 if(Game.Current==null || Campaign.Current==null || Mission.Current!=null ||
@@ -383,28 +390,36 @@ namespace YiGuMuster
                 }
                 Capture(key);
                 FlushWounds();
-                if(key) {CheckPosts();RefreshCareers();}
+                if(key) {CheckPosts();RefreshCareers();ObserveAnnals();}
                 if(InformationManager.IsAnyInquiryActive()) return;
+                var focusLayer=TaleWorlds.ScreenSystem.ScreenManager.FocusedLayer;
+                bool autoReady=!key && !next && !map.AtMenu && !map.MapConversationActive &&
+                    Object.ReferenceEquals(map.Handler,TaleWorlds.ScreenSystem.ScreenManager.TopScreen) &&
+                    !Game.Current.GameStateManager.ActiveStateDisabledByUser &&
+                    (focusLayer==null || !focusLayer.IsFocusedOnInput());
+                WarReport dispatch=reports.Poll(book,autoReady);
                 if(!welcome)
                 {
                     Message("大地图按字母 O 或 F8 查看军中名册。",Colors.Cyan);
+                    if(!IncidentsReady || !TavernReady)
+                        Message((!IncidentsReady && !TavernReady?"行路事件和酒馆":!IncidentsReady?"行路事件":"酒馆")+
+                            "的招兵记录未完全启用，请核对游戏及 Harmony 版本。",Colors.Yellow);
                     if(!PostsReady || !AutoReady)
                         Message("未接入"+(!PostsReady && !AutoReady?"驻军调动和自动战斗":!PostsReady?"驻军调动":"自动战斗")+
                             "，相关记录可能不完整。请核对游戏及 Harmony 版本。",Colors.Yellow);
                     welcome=true;
                 }
-                if(next) menu.Step();
-                else if(key)
+                if(next) commission.Step();
+                else if(key || dispatch!=null)
                 {
-                    if(menu!=null) menu.Close();
+                    if(dispatch!=null){CheckPosts();RefreshCareers();ObserveAnnals();}
                     string leader=Hero.MainHero.Name.ToString();
-                    menu=new Menu(book,Today,Date,leader);
-                    if(!Input.IsKeyDown(InputKey.LeftShift)&&!Input.IsKeyDown(InputKey.RightShift))
+                    window=RosterWindow.Open(map,book,Today,Date,leader,dispatch);
+                    if(window==null)
                     {
-                        window=RosterWindow.Open(map,book,Today,Date,leader);
-                        if(window==null) Message("大名册未能打开，已切换到简版名册。",Colors.Yellow);
+                        string result=dispatch==null?"":dispatch.Title+" · 阵亡 "+dispatch.Dead+" · 负伤 "+dispatch.Wounded+"。";
+                        Message(result+"名册界面打开失败，请检查模组界面文件及加载顺序。",Colors.Yellow);
                     }
-                    if(window==null)menu.Open();
                 }
             }
             catch(Exception e) { Warn(e); }

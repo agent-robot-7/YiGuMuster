@@ -48,7 +48,7 @@ internal static partial class Scenarios
         ledger.Commit(new Roll(),"初二","重复");
         Check(first.Battles==1&&first.History.Last().Contains("参战")&&first.Kills==6&&
               !first.History.Last().Contains("击杀"),"zero-kill agent participates");
-        Check(p.Battles==1 && p.History.Last().Contains("实战击杀 2") && p.History.Last().Contains("自动击杀 1") &&
+        Check(p.Battles==1 && p.History.Last().Contains("击杀 3") && !p.History.Last().Contains("自动击杀") &&
              p.Kills==9&&p.EstimatedKills==2&&c.Auto==1&&b.All[1].Battles==0,"combined and merged");
         c.Refresh(p,"初二",20,true,false,true,true);
         c.Refresh(p,"初二",20,true,false,true,true);
@@ -142,7 +142,7 @@ internal static partial class Scenarios
         var input=new object[]{e,false,new Func<string>(()=>"初五")};
         settle.Invoke(owner,input);
         settle.Invoke(owner,input);
-        Check(p.Kills==7 && p.Battles==1 && p.History.Single().Contains("下邳 · 守城战 · 胜利 · 自动战斗 · 自动击杀 1"),
+        Check(p.Kills==7 && p.Battles==1 && p.History.Single().Contains("下邳 · 守城战 · 胜利 · 自动战斗 · 击杀 1"),
               "real map event objects, detached companion, two end notifications");
     }
 }

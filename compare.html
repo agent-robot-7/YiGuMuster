@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>士兵名册 · 新旧界面对照</title>
+<style>
+:root{color-scheme:dark;--gold:#ebc78c;--line:#43514c;--ink:#13201f;--cream:#faf0dc;--muted:#c3cec9}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#0d1515;color:var(--cream);font:16px/1.55 'Microsoft YaHei UI','PingFang SC',sans-serif}
+body{margin:0;padding:0 clamp(12px,2.3vw,46px)}
+header,main,footer{max-width:1880px;margin:auto}
+header,.menu,.modes,.nav,.title,footer,nav,.tools{display:flex;align-items:center}
+header,footer{justify-content:space-between;flex-wrap:wrap;gap:8px 20px}
+header{border-bottom:1px solid var(--line);padding:16px 0 11px}
+.title{gap:14px}
+h1{font:400 36px/1.15 "LiSu","STLiti","KaiTi",serif;letter-spacing:.1em;margin:0}
+.title i{display:block;background:#903725;outline:1px solid #e3bb89;outline-offset:-4px;padding:5px 8px;font:26px/1.23 KaiTi,serif}
+.title p{border-left:1px solid #766345;margin:0 0 0 5px;padding-left:19px;color:var(--gold);font-size:15px}
+button,select,a{font:inherit;color:inherit}
+button,select{appearance:none;background:transparent;border:none;padding:8px 13px;cursor:pointer;white-space:nowrap;line-height:1.5}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffd895;outline-offset:2px}
+button:hover,select:hover{color:#f4cf97;background:#21332f}
+button:disabled{opacity:.34;cursor:default}
+.modes{border:1px solid var(--line);font-size:15px}
+.modes button[aria-pressed=true]{background:#294f47;box-shadow:inset 0 -2px 0 var(--gold);color:#ffe4b4}
+.menu{padding:10px 0;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{overflow-x:auto;gap:7px;scrollbar-width:thin}
+nav button{color:var(--muted);padding-inline:8px;border-bottom:2px solid transparent}
+nav button[aria-current=true]{border-bottom-color:var(--gold);color:var(--gold)}
+.nav{gap:6px}
+.nav label{position:relative}
+.nav label:after{content:"⌄";position:absolute;right:13px;top:5px;color:var(--gold);pointer-events:none}
+select{background:var(--ink);border:1px solid var(--line);padding:6px 35px 6px 12px;min-width:174px;font-size:15px}
+#prev,#next{font:27px/1.1 Georgia,serif;color:var(--gold);padding:4px 14px}
+#zoom{color:var(--gold);border-left:1px solid var(--line);font-size:15px}
+#viewport{position:relative;overflow:auto;background:#0c1313}
+#frame{position:relative;isolation:isolate;margin:auto;max-width:100%;width:min(100%,max(770px,calc((100dvh - 210px)*1.761)));aspect-ratio:1860/1056;overflow:hidden;touch-action:pan-y}
+#frame.large{max-width:none;width:1860px;touch-action:auto}
+#frame img,.mask{position:absolute;inset:0;display:block;width:100%;height:100%;user-select:none}
+img{object-fit:contain;-webkit-user-drag:none}
+.mask{background:#111818;clip-path:inset(0 calc(100% - var(--amount)) 0 0)}
+#cut{position:absolute;left:var(--amount);width:2px;top:0;bottom:0;background:#f3ca86;box-shadow:0 0 4px #000b;pointer-events:none}
+#cut:after{content:"◀　▶";position:absolute;top:50%;left:50%;font-size:12px;border:1px solid var(--gold);padding:6px;background:#13201fe8;color:var(--gold);transform:translate(-50%,-50%);white-space:nowrap}
+#position{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.01;margin:0;cursor:ew-resize;touch-action:pan-y}
+#position:focus-visible~#cut:after{outline:3px solid white}
+#old,#now{position:absolute;top:12px;left:13px;font-size:14px;padding:2px 9px;color:var(--cream);background:#0c1816ed;border-bottom:1px solid var(--gold);pointer-events:none}
+#now{left:auto;right:13px}
+footer{padding:13px 0 19px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer p{margin:0}#heading{color:var(--gold);font:22px/1.5 KaiTi,serif;margin-right:15px}
+a{color:var(--gold);text-underline-offset:5px}
+.tools{gap:16px}
+#hint{padding:8px 0 10px;font-size:14px;text-align:center;color:#d4bd91}
+@media(max-width:890px){
+  h1{font-size:30px}.menu{gap:6px;align-items:start}nav{width:100%}
+  .nav{width:100%;justify-content:center}.title p{padding-left:9px;font-size:13px}
+  .title{gap:9px}header{justify-content:center}.modes{font-size:14px}
+  footer{justify-content:center;text-align:center;font-size:13px}#heading{display:block;margin-right:0}
+}
+@media(max-width:450px){
+  body{padding:0 7px}#prev,#next{padding:6px 8px}button{padding-inline:9px}
+  .nav label{flex:1;min-width:0}select{font-size:14px;min-width:0;width:100%;padding-inline:8px 27px}
+  .tools{flex-wrap:wrap;justify-content:center;gap:8px 14px}
+}
+</style>
+</head>
+<body>
+<header><div class="title"><i aria-hidden="true">军</i><h1>士兵名册</h1><p>界面对照</p></div>
+<div class="modes" aria-label="显示版本"><button id="before">2.7.2 旧版</button><button id="compare">拖动对比</button><button id="after">2.9.1 新版</button></div></header>
+<main>
+<div class="menu">
+<nav id="shortcut" aria-label="常用页面"></nav>
+<div class="nav"><button id="prev" aria-label="上一幅">‹</button><label><select id="pick" aria-label="全部页面"></select></label><button id="next" aria-label="下一幅">›</button><button id="zoom">原尺寸</button></div>
+</div>
+<div id="viewport"><div id="frame" style="--amount:50%">
+<img id="modern" alt="新版预览">
+<div id="mask" class="mask" hidden><img id="legacy" alt="旧版预览"></div>
+<input id="position" hidden aria-label="旧版占比" type="range" min="0" max="100" value="50" step=".25">
+<div id="cut" hidden></div><span id="old" hidden>2.7.2</span><span id="now" hidden>2.9.1</span>
+</div></div>
+<div id="hint" hidden>左为旧版，右为新版。拖动分界线可对照同一页的排版。</div>
+</main>
+<footer>
+<p aria-live="polite"><strong id="heading"></strong>离线样例。姓氏代替游戏肖像，标题用隶书近似显示，游戏内用衣谷刀隶体。</p>
+<div class="tools"><a id="direct" href="previews/history-tags.webp">单独看图</a><a href="sample.html">可操作的导出样例</a><a href="origins.html">入伍故事</a></div>
+</footer>
+<script>
+'use strict'
+const sections={
+ "2.9 新增":{"history-tags":"军籍与战历 · 每页五条","history-expanded":"展开战历 · 每页八条","camp-home":"部曲营 · 现役入口","camp-roster":"本营将士","by-role":"按类别划分","by-rank":"按阶数划分","by-name":"按名称划分","by-culture":"按文化划分","select-all":"批量全选","friend-record":"同袍军籍与返回"},
+ "名册":{"layout":"战绩排行","home":"在队将士","older":"过往履历","honors":"老兵荣誉","title":"赐号","batch":"批量选兵","search":"搜索","clear-team":"清空自选队","empty":"空名册"},
+ "军报与统计":{"dispatch":"战后军报","last-blow":"致命一击","elite":"高阶斩杀","elite-person":"高阶斩杀明细","statistics":"全军统计","trends":"战绩曲线","two-series":"伤亡曲线","no-years":"暂无统计","no-reports":"暂无军报","no-points":"暂无战绩"},
+ "同伴与驻地":{"companion":"已册封","dossier":"同伴战历","awards":"全部荣誉","garrison":"驻军","recall":"调回部队","orders":"调令","orderDetail":"调令详情"},
+ "入伍":{"incidentCard":"路遇招募","incident":"事件始末","tavern":"酒馆招募"},
+ "军中档案":{"comrades":"同袍录","companions-rank":"共战名次","shared":"同袍共战","index-last":"同袍末页","shrine":"英烈祠","memorial":"英烈生平","tribute":"碑文与小传","corps":"部曲","corps-history":"部曲战史","members":"部曲成员","camp-confirm":"变更番号","annals":"编年史","details":"编年详文","annals-filter":"军职纪事","annals-empty":"查无纪事"},
+ "边界测试":{"wide-name":"长姓名与称号","full-memo":"长备注","career-path":"晋升路线","conditions":"授勋条件","edit-memo":"编辑备注","rename":"改名","two-pages":"多页名册"}
+}
+const previous=new Set("layout honors title dispatch elite statistics trends companion dossier garrison recall orders orderDetail awards incidentCard incident tavern comrades companions-rank shared shrine memorial tribute corps corps-history members camp-confirm annals details annals-filter annals-empty".split(" "))
+const flat=Object.assign({},...Object.values(sections)),ids=Object.keys(flat),$=id=>document.getElementById(id)
+const modes=['before','compare','after']
+let key='layout',mode='after'
+const file=(id,was=false)=>'previews/'+(was?'old-':'')+id+'.webp'
+for(const [group,items] of Object.entries(sections)){
+ const g=document.createElement('optgroup');g.label=group
+ for(const [id,name] of Object.entries(items))g.append(new Option(name+(previous.has(id)?'':'  ·  新'),id))
+ $('pick').append(g)
+}
+for(const [id,name] of Object.entries({"history-tags":"五条","history-expanded":"八条","camp-roster":"营册","by-role":"选兵","select-all":"全选",layout:"名册",dispatch:"军报",dossier:"同伴",comrades:"同袍",memorial:"英烈",corps:"部曲",annals:"编年史"})){
+ const button=document.createElement("button");button.dataset.key=id;button.textContent=name
+ button.onclick=()=>show(id);$('shortcut').append(button)
+}
+function split(){ $('frame').style.setProperty('--amount',(mode==='before'?100:Number($('position').value))+'%') }
+function choose(next){
+ mode=previous.has(key)?next:'after'
+ for(const id of modes){
+    $(id).setAttribute('aria-pressed',String(mode===id))
+    $(id).disabled=id!=='after'&&!previous.has(key)
+ }
+ $('mask').hidden=mode==='after'
+ for(const id of ['cut','position','old','now','hint'])$(id).hidden=mode!=='compare'
+ $('direct').href=file(key,mode==='before')
+ split()
+}
+function show(id) {
+ key=ids.includes(id)?id:'history-tags'
+ $('pick').value=key
+ $('modern').src=file(key)
+ $('modern').alt='2.9.1 '+flat[key]
+ if(previous.has(key)){
+   $('legacy').src=file(key,true)
+   $('legacy').alt='2.7.2 '+flat[key]
+ }
+ $('heading').textContent=flat[key]
+ for(const b of $('shortcut').children)b.setAttribute("aria-current",String(b.dataset.key===key))
+ $('viewport').scrollLeft=0
+ history.replaceState(null,'','#'+key)
+ choose(mode)
+}
+function move(n){show(ids[(ids.indexOf(key)+n+ids.length)%ids.length])}
+for(const id of modes)$(id).onclick=()=>choose(id)
+$('zoom').onclick=()=>{const on=$('frame').classList.toggle('large');$('zoom').textContent=on?'适应屏幕':'原尺寸'}
+$('position').oninput=split;$('pick').onchange=e=>show(e.target.value)
+$('next').onclick=()=>move(1);$('prev').onclick=()=>move(-1)
+document.onkeydown=e=>{
+ if(e.target.matches('select,input')||e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.key==='ArrowRight')move(1)
+ if(e.key==='ArrowLeft')move(-1)
+ if(e.key==='Escape')choose('after')
+}
+show(location.hash.slice(1))
+</script>
+</body></html>

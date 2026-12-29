@@ -28,7 +28,8 @@ namespace YiGuMuster
         {
             if(p.Exit!=Commission.Granted || p.Career!=null) return;
             var c=new Career {Before=p.Kills,Level=level,Captive=captive,Family=family,Main=main};
-            p.Career=c;p.Wounded=wounded;
+            p.Career=c;
+            if(migrated)p.InitialWound(wounded);else p.Wounded=wounded;
             if(migrated)p.Note(date,"续记同伴履历 · "+c.Status(wounded)+" · "+level+" 级（此前空缺未补录）");
         }
         internal void Prisoner(Person p,string date,bool captive,string detail="")
@@ -59,11 +60,21 @@ namespace YiGuMuster
                 if(Family&&!Captive)p.Note(date,main?"回到主队":"离开主队");
             }
         }
+        // The hero death event and the end-of-battle report can arrive in
+        // either order. Require both before writing a companion's last blow.
+        private int blowDay=-1;
+        private string blow;
+        internal void HeroBlow(Person p,string date,int day,string by)
+        {
+            if(End<0){blowDay=day;blow=by;}
+            else if(End==day)LastBlow.Write(p,date,by);
+        }
         internal void Died(Person p,string date,int day,string fate)
         {
             if(End>=0)return;
-            End=day;Fate=fate;Main=false;Captive=false;p.Wounded=false;
+            End=day;Fate=fate;Main=false;Captive=false;p.Wounded=false;p.Squad=false;
             p.Note(date,fate);
+            if(day==blowDay)LastBlow.Write(p,date,blow);
         }
     }
 

@@ -10,6 +10,11 @@ bin/
 obj/
 .checks/
 check-*/
+compatibility/cross-*/
+/preview.json
+/checks/
+/*.png
+!/layout.png
 .vs/
 .vscode/
 .idea/

@@ -52,7 +52,7 @@ namespace YiGuMuster
         }
         internal static string Caption(Person p,int today)
         {
-            return "在册 "+p.Days(today)+" 天     实战击杀 "+p.Kills+"     估算 "+p.EstimatedKills;
+            return "在册 "+p.Days(today)+" 天     累计击杀 "+p.TotalKills+"     高阶斩杀 "+p.EliteTotal;
         }
         internal static bool Show(bool parade,bool alt,bool combatMode,bool blocked)
         {

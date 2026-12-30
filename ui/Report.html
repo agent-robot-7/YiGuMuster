@@ -58,7 +58,7 @@ h2 .ico,.sect .ico{color:var(--jade)}
 .find input{width:100%;min-width:0;color:var(--ink);font-size:14px;padding:10px 0;outline:0;border:none;background:none;line-height:1.6}
 .find input:focus-visible{outline:0}
 input::placeholder{color:#82847a}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(3em,1.35fr);gap:2px}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(3em,1.35fr);gap:2px}
 .tabs button{padding:3px 0 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--soft);font-size:14px;border-bottom:3px solid transparent;min-width:0}
 .tabs button b{font:normal 14px/1.5 Georgia,serif;font-variant-numeric:tabular-nums}
 .tabs button:hover{background:#efeede}
@@ -476,7 +476,7 @@ input::placeholder{color:#696c63}
    </div>
    <div class="find"><svg class="ico" aria-hidden="true"><use href="#search"/></svg><input type="search" id="query" autocomplete="off" placeholder="搜姓名、称号、荣誉、兵种、战历或备注" aria-label="搜姓名、军籍、称号、荣誉、兵种、来源、战历或备注"></div>
    <div class="checks"><label><input type="checkbox" id="favOnly">收藏</label><label><input type="checkbox" id="squadOnly">自选队</label><label><input type="checkbox" id="honorsOnly">有称号或荣誉</label></div>
-   <div class="tabs" role="group" aria-label="在队和驻军分别含本部伤员，负伤含同伴，离队含逃亡，已册封的同伴单列" id="tabs"></div>
+   <div class="tabs" role="group" aria-label="在队、驻军和分队分别含本部伤员，负伤含同伴，离队含逃亡和被俘，已册封的同伴单列" id="tabs"></div>
    <div id="postControls" hidden>
     <select id="postFilter" aria-label="按驻地筛选"><option value="">全部驻地</option></select>
     <label><input id="postWounded" type="checkbox">只看负伤</label>
@@ -651,7 +651,8 @@ const data=__MUSTER_DATA__;
  const promoted=p=>p.state==="已册封";
  const stationed=p=>!promoted(p)&&(p.stationed||p.state==="驻军");
  const active=p=>!stationed(p)&&(p.state==="在队"||p.state==="负伤");
- const hurt=p=>(stationed(p)||active(p)||promoted(p))&&(p.wounded||p.state==="负伤");
+ const field=p=>p.state==="分队";
+ const hurt=p=>(stationed(p)||active(p)||promoted(p)||field(p))&&(p.wounded||p.state==="负伤");
  const city=p=>text(p.postName).trim()||text(p.post).trim()||"驻地未记";
  const cityKey=p=>text(p.post).trim()||city(p);
  // Keep the raw save counters for compatibility. Every view uses a single total.
@@ -719,8 +720,8 @@ const data=__MUSTER_DATA__;
    }
    more();
  }
- const state=p=>promoted(p)?"同伴 · "+p.companion:stationed(p)?(hurt(p)?"驻军 · 负伤":"驻军"):p.state;
- const status=p=>promoted(p)?"promoted":hurt(p)?"wounded":stationed(p)?"stationed":p.state==="阵亡"?"dead":p.state==="离队"||p.state==="逃亡"?"left":"";
+ const state=p=>field(p)?(p.column||"分队")+(hurt(p)?" · 负伤":""):p.state==="被俘"&&p.captor?"被俘 · "+p.captor:promoted(p)?"同伴 · "+p.companion:stationed(p)?(hurt(p)?"驻军 · 负伤":"驻军"):p.state;
+ const status=p=>promoted(p)?"promoted":hurt(p)?"wounded":stationed(p)?"stationed":p.state==="阵亡"?"dead":p.state==="离队"||p.state==="逃亡"||p.state==="被俘"?"left":"";
  const mayOpen=window.matchMedia("(max-width:900px)");
  const size=8;
  let mode=0,page=0,current=0,filtered=[],shown=0,events=[],returnAt=0,original=null;
@@ -729,12 +730,13 @@ const data=__MUSTER_DATA__;
    ["在队",active,"在队，含主队伤员"],
    ["负伤",hurt,"负伤，含主队与驻军伤员"],
    ["阵亡",p=>p.state==="阵亡"||p.companion==="阵亡","阵亡"],
-   ["离队",p=>!stationed(p)&&(p.state==="离队"||p.state==="逃亡"),"离队，含逃亡"],
+   ["离队",p=>!stationed(p)&&(p.state==="离队"||p.state==="逃亡"||p.state==="被俘"),"离队，含逃亡和被俘"],
+   ["分队",field,"同伴分队"],
    ["驻军",stationed,"驻军，含驻军伤员"],
    ["已册封",promoted,"已册封为同伴"]
  ];
  const counts=[];
- const index=people.map(p=>({p,key:key([p.name,num(p.id),p.unit,p.origin,p.source,p.start,state(p),p.postName,p.post,p.joined,p.bio,p.memo,p.honors,p.customTitle,enemies(p.elites),...(p.history||[])].join(" "))}));
+ const index=people.map(p=>({p,key:key([p.name,num(p.id),p.unit,p.origin,p.source,p.column,p.captor,p.start,state(p),p.postName,p.post,p.joined,p.bio,p.memo,p.honors,p.customTitle,enemies(p.elites),...(p.history||[])].join(" "))}));
  const collator=new Intl.Collator("zh-CN",{numeric:true});
  const byNo=(a,b)=>collator.compare(text(a.p.id),text(b.p.id));
  const compare={id:byNo,recent:(a,b)=>byNo(b,a),days:(a,b)=>Number(b.p.days)-Number(a.p.days)||byNo(a,b),
@@ -1356,12 +1358,13 @@ const data=__MUSTER_DATA__;
    metric(strength,"累计登记",people.length);
    metric(strength,"主队士兵",count(active));
    metric(strength,"驻军士兵",count(stationed));
+   if(count(field))metric(strength,"分队士兵",count(field));
    metric(strength,"累计册封",count(promoted));
    metric(strength,"当前负伤",count(hurt),"amber");
    metric(strength,"累计阵亡",count(kinds[3][1]),"danger");
    const sum=k=>people.reduce((n,p)=>n+(p[k]||0),0);
    const eliteText=allElites.types.size?"其中 6 阶及以上 "+allElites.kills+" 人。":"";
-   fill("killSummary","在册将士共斩敌 "+sum("totalKills")+" 人。"+eliteText+"主队与驻军人数含伤员，已册封者单列。");
+   fill("killSummary","在册将士共斩敌 "+sum("totalKills")+" 人。"+eliteText+"主队、驻军与分队人数含伤员，已册封者单列。");
    showTrend();
    breakdown("armyElite","全军斩杀",allElites,e=>openEnemy(e),"汇总全册战绩，含其他部队。点击兵种查阅相关军报。");
    for(const [label,field,unit] of [["斩敌最多","totalKills","杀"],["高阶斩杀","eliteCount","杀"],["单场最高","peak","杀"],["参战最多","combat","场"],["守城最多","defenses","场"],["在册最久","days","天"]]){

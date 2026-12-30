@@ -37,7 +37,7 @@ namespace YiGuMuster
 
         internal static bool CorpsEligible(Person p)
         {
-            return p!=null && (p.Active || p.Stationed ||
+            return p!=null && (p.Active || p.Stationed || p.Detached ||
                 (p.Exit==Commission.Granted && (p.Career==null || p.Career.End<0)));
         }
 

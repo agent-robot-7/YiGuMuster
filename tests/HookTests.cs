@@ -60,6 +60,7 @@ internal static partial class Scenarios
             {
                 Check(TransferHooks.Install(h),"install garrison hooks");
                 Check(CombatHooks.Install(h),"install simulated combat hooks");
+                Check(ColumnEvents.Install(h),"install promotion and prisoner observers");
                 CheckCommitGate(h);
                 for(int i=0;i<targets.Length;i++)
                 {

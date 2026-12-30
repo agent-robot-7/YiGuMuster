@@ -9,6 +9,7 @@ namespace YiGuMuster
     internal sealed class Transfer
     {
         internal string Id,Name,Owner="";
+        internal bool Column;
         internal Roll Before,After;
     }
 
@@ -84,7 +85,8 @@ namespace YiGuMuster
         {
             var outgoing=new Dictionary<string,int>();
             if(t==null) return outgoing;
-            CheckPost(t.Id,t.Owner,t.Before,main);
+            if(t.Column)CheckColumn(t.Id,t.Owner,t.Before,main);
+            else CheckPost(t.Id,t.Owner,t.Before,main);
             foreach(string id in t.Before.Groups.Keys.Union(t.After.Groups.Keys).OrderBy(k=>k,StringComparer.Ordinal))
             {
                 int dh=Number(t.After,id,false)-Number(t.Before,id,false);
@@ -94,6 +96,7 @@ namespace YiGuMuster
                 if(!t.Before.Groups.TryGetValue(id,out source)) source=t.After.Groups[id];
                 var g=main.Get(source.Kind);
                 int delta=g.Count-Members(id).Count-Amount(flow,id);
+                if(t.Column)delta-=g.Hired;
                 int take=Math.Max(0,-dh)+Math.Max(0,-dw);
                 int send=Math.Max(0,dh)+Math.Max(0,dw);
                 // If the garrison counts vary for another reason, leave any
@@ -113,28 +116,29 @@ namespace YiGuMuster
         private void Withdraw(Transfer t,Roll main,Group g,int n,bool wounded)
         {
             if(n==0) return;
-            var list=At(t.Id);
+            var list=t.Column?Column(t.Id):At(t.Id);
             // Priority affects only which existing identities fill the slots
             // confirmed by the native transfer, never their number or status.
             var selected=list.Where(p=>p.Kind==g.Kind.Id && p.Wounded==wounded)
                 .OrderBy(p=>p.Ordered?p.DueHour:long.MaxValue).ThenBy(p=>p.No).Take(n).ToList();
             var taken=new HashSet<Person>(selected);
             list.RemoveAll(taken.Contains);
-            if(list.Count==0) Posts.Remove(t.Id);
+            if(list.Count==0) (t.Column?Columns:Posts).Remove(t.Id);
             foreach(var p in selected)
             {
-                Unpost(p);
+                if(t.Column)p.ClearColumn();
+                else Unpost(p);
                 Members(p.Kind).Add(p);
                 p.Note(main.Date,"从"+t.Name+"调回主队 · "+p.Unit);
             }
             for(int i=selected.Count;i<n;i++)
             {
-                var p=Hire(g,main,0,"从"+t.Name+"驻军调入");
+                var p=Hire(g,main,0,"从"+t.Name+(t.Column?"调入":"驻军调入"));
                 p.Wounded=wounded;
                 if(wounded) p.Note(main.Date,"登记负伤");
             }
         }
-        private void FinishTransfer(Transfer t,Roll main,Dictionary<string,int> outgoing)
+        private void FinishTransfer(Transfer t,Roll main,Dictionary<string,int> outgoing,int transferLimit)
         {
             foreach(var pair in outgoing)
             {
@@ -142,9 +146,9 @@ namespace YiGuMuster
                 int hurt=Math.Max(0,Number(t.After,pair.Key,true)-Number(t.Before,pair.Key,true));
                 // Prefer transferring newcomers out, preserving veterans in
                 // the field. Match wound status before comparing serial numbers.
-                var picked=new HashSet<Person>(soldiers.Where(p=>p.Wounded)
-                    .OrderByDescending(p=>p.No).Take(Math.Min(hurt,pair.Value)));
-                foreach(var p in soldiers.Where(p=>!p.Wounded).OrderByDescending(p=>p.No)
+                var ordered=soldiers.OrderBy(p=>t.Column && p.No>transferLimit).ThenByDescending(p=>p.No);
+                var picked=new HashSet<Person>(ordered.Where(p=>p.Wounded).Take(Math.Min(hurt,pair.Value)));
+                foreach(var p in ordered.Where(p=>!p.Wounded)
                     .Take(pair.Value-picked.Count)) picked.Add(p);
                 foreach(var p in soldiers.OrderByDescending(p=>p.No))
                 {
@@ -154,12 +158,23 @@ namespace YiGuMuster
                 soldiers.RemoveAll(picked.Contains);
                 foreach(var p in picked.OrderBy(p=>p.No))
                 {
-                    p.Post=t.Id; p.PostName=t.Name; p.PostOwner=t.Owner??"";
-                    At(t.Id).Add(p);
-                    p.Note(main.Date,"调防"+t.Name+" · "+p.Unit);
+                    if(t.Column)
+                    {
+                        p.ColumnId=t.Id;p.ColumnLeader=t.Owner;p.ColumnName=t.Name;
+                        p.Squad=false;
+                        Column(t.Id).Add(p);
+                        p.Note(main.Date,"调入"+t.Name+" · "+p.Unit);
+                    }
+                    else
+                    {
+                        p.Post=t.Id; p.PostName=t.Name; p.PostOwner=t.Owner??"";
+                        At(t.Id).Add(p);
+                        p.Note(main.Date,"调防"+t.Name+" · "+p.Unit);
+                    }
                 }
             }
-            CheckPost(t.Id,t.Owner,t.After,main);
+            if(t.Column)CheckColumn(t.Id,t.Owner,t.After,main);
+            else CheckPost(t.Id,t.Owner,t.After,main);
         }
     }
 }

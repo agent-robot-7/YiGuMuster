@@ -185,6 +185,9 @@ internal static partial class Scenarios
         CheckSquad();
         CheckWeb();
         CheckDesk(a,b);
+        CheckColumnHooks();
+        CheckColumnBattles();
+        CheckColumnService(a,b);
         CheckSelectAll29(a,b);
         CheckFriendJumps29();
         CheckElite();

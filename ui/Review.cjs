@@ -87,7 +87,7 @@ console.log("origins loaded")
 await page.setViewportSize({width:1440,height:930})
 await local("compare.html")
 const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x=>x.value))
-assert.equal(opts.length,64)
+assert.equal(opts.length,66)
 assert(opts.includes("history-expanded"))
 assert.equal(await page.locator('#pick').inputValue(),'by-role')
 let old=0
@@ -119,7 +119,7 @@ await click('#next');assert.equal(await page.locator('#pick').inputValue(),'home
 assert(await page.isDisabled('#compare'))
 await click('#prev')
 await page.setViewportSize({width:345,height:712});await fit("comparison")
-console.log('64 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
+console.log('66 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
 
 if(errors.length)console.log(JSON.stringify(errors.slice(0,7)))
 

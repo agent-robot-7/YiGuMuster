@@ -57,6 +57,8 @@ namespace YiGuMuster
             internal BattleSideEnum Attacker;
             internal PartyBase Source;
             internal CharacterObject Dead, Killer;
+            internal ColumnBattle AttackingColumn, DefendingColumn;
+            internal int AttackerSeed, VictimSeed;
         }
 
         [ThreadStatic] private static Strike current;
@@ -84,7 +86,15 @@ namespace YiGuMuster
                 if (enemy != null && enemy.MapEvent == current.Battle &&
                     Opposed(current.Attacker, enemy.Side) &&
                     __instance.GetTroopState(__0) == RosterTroopState.Killed)
+                {
                     current.Dead = __instance.GetTroop(__0);
+                    var owner=MusterBehavior.Live;
+                    if(owner!=null && MusterBehavior.Regular(current.Dead))
+                    {
+                        current.DefendingColumn=owner.ColumnFor(current.Battle,enemy);
+                        current.VictimSeed=__0.UniqueSeed;
+                    }
+                }
             }
             catch (Exception e) { Log(e); }
         }
@@ -107,8 +117,15 @@ namespace YiGuMuster
                 if(attackedTroop!=null && attackedTroop.IsHero)owner.HeroHit(current.Battle,null,attackedTroop,false,true);
                 bool named=owner.Tracked(unit)!=null;
                 if(named)owner.HeroHit(current.Battle,party,unit,false,true);
+                if(party!=PartyBase.MainParty && MusterBehavior.Regular(unit))
+                {
+                    current.AttackingColumn=owner.ColumnFor(current.Battle,party);
+                    current.AttackerSeed=attackerTroopDesc.UniqueSeed;
+                    if(current.AttackingColumn!=null)current.AttackingColumn.Act(unit.StringId,current.AttackerSeed);
+                }
                 if(Confirmed(isSimulatedHit,isFatal,isTeamKill,current.Dead!=null && attackedTroop==current.Dead,
-                    named || (party==PartyBase.MainParty && MusterBehavior.Regular(unit))))
+                    named || (party==PartyBase.MainParty && MusterBehavior.Regular(unit)) ||
+                    current.AttackingColumn!=null || current.DefendingColumn!=null))
                 { current.Killer=unit;current.Source=party; }
             }
             catch (Exception e) { Log(e); }
@@ -126,7 +143,10 @@ namespace YiGuMuster
                 if (owner == null || hit.Source.MapEvent!=hit.Battle)return;
                 var elite=EliteKill.Identify(hit.Dead);
                 if(hit.Killer.IsHero)owner.HeroHit(hit.Battle,hit.Source,hit.Killer,true,true,elite);
-                else owner.Tally(hit.Battle, null, hit.Killer,elite);
+                else if(hit.Source==PartyBase.MainParty)owner.Tally(hit.Battle, null, hit.Killer,elite);
+                else if(hit.AttackingColumn!=null)hit.AttackingColumn.Act(hit.Killer.StringId,hit.AttackerSeed,true,elite);
+                if(hit.DefendingColumn!=null)
+                    hit.DefendingColumn.LastHit(hit.Dead.StringId,hit.VictimSeed,LastBlow.Identify(hit.Killer,null));
             }
             catch (Exception e) { Log(e); }
         }
@@ -160,6 +180,7 @@ namespace YiGuMuster
             private readonly MapEvent battle;
             private readonly PartyBase main;
             private readonly Dictionary<Agent, CharacterObject> soldiers = new Dictionary<Agent, CharacterObject>();
+            private readonly Dictionary<Agent, ColumnBattle> detached = new Dictionary<Agent, ColumnBattle>();
             private readonly HashSet<Agent> removed = new HashSet<Agent>();
             private readonly MusterSquad squad = new MusterSquad();
             private bool entered;
@@ -212,7 +233,17 @@ namespace YiGuMuster
                         soldiers.Add(agent,troop);
                         return;
                     }
-                    if (party!=main || !MusterBehavior.Regular(troop)) return;
+                    if(!MusterBehavior.Regular(troop))return;
+                    if(party!=main)
+                    {
+                        var column=owner.ColumnFor(battle,party);
+                        if(column!=null && column.Act(troop.StringId,agent.Origin.UniqueSeed)!=null)
+                        {
+                            detached.Add(agent,column);
+                            soldiers.Add(agent,troop);
+                        }
+                        return;
+                    }
                     Person p=owner.Bind(battle, agent, troop);
                     soldiers.Add(agent, troop);
                     if(p!=null)
@@ -237,11 +268,17 @@ namespace YiGuMuster
                         affectedAgent == null || !affectedAgent.IsHuman || affectedAgent.IsMount ||
                         !removed.Add(affectedAgent)) return;
                     CharacterObject troop;
+                    ColumnBattle column;
                     owner.Fighting(battle);
                     if (soldiers.TryGetValue(affectedAgent, out troop))
                     {
                         string by=died?LastBlow.Read(battle,affectedAgent,affectorAgent):null;
-                        if(!troop.IsHero)owner.Lost(battle, affectedAgent, troop, died,by);
+                        if(detached.TryGetValue(affectedAgent,out column))
+                        {
+                            if(by!=null && affectedAgent.Origin!=null)
+                                column.LastHit(troop.StringId,affectedAgent.Origin.UniqueSeed,by);
+                        }
+                        else if(!troop.IsHero)owner.Lost(battle, affectedAgent, troop, died,by);
                         else if(by!=null)owner.HeroBlow(battle,troop,by);
                     }
                     if (!died || affectorAgent == null || !soldiers.TryGetValue(affectorAgent, out troop) ||
@@ -262,6 +299,8 @@ namespace YiGuMuster
                     }
                     catch(Exception error){Log(error);}
                     if(troop.IsHero)owner.HeroHit(battle,party,troop,true,false,elite);
+                    else if(detached.TryGetValue(affectorAgent,out column))
+                        column.Act(troop.StringId,affectorAgent.Origin.UniqueSeed,true,elite);
                     else owner.Tally(battle, affectorAgent, troop,elite);
                 }
                 catch (Exception e) { Log(e); }

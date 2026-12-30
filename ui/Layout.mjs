@@ -72,27 +72,29 @@ const tools=mast('@BookTitle')+
     nav('Corps',1194,23,101,56,'部曲')+nav('Annals',1298,23,126,56,'编年史')+
     vert(1451,36,27,'E7CCA65C')+b('Export',1481,25,158,52,'导出名册','Night',21)+
     act('Close',1703,20,64,62,wash('cross',9,9,45,45)+center(0,0,64,62,'×',34,gold,'@PlainArt'))
-const sections=list('Sections',28,108,1016,54,
-    act('Choose',0,0,127,54,wash('tab',0,1,127,52,'@Active')+
-        box(14,49,99,2,'EAC385FF','@Active')+center(1,0,125,52,'@Title',21,ivory)),true,'YgmSections')
+const sections=list('SectionTabs',28,108,1016,54,
+    act('Choose',0,0,112,54,wash('tab',0,1,112,52,'@Active')+
+        box(14,49,84,2,'EAC385FF','@Active')+center(1,0,110,52,'@Title','@SectionSize',ivory)),true,'YgmSections')
 const filters=sections+bar(30,162,1012)+field(32,174,399,46,'@SearchText','@SearchHint',0,80,'',21,true)+
     b('Clear',435,174,70,46,'清空','Night',20,'@HasSearch')+vert(516,183,26)+
     b('Favorites',528,173,100,48,'收藏','Night',21,'','','@FavoriteList')+
     b('Team',630,173,144,48,'@TeamLabel','Night',21,'','','@TeamList')+
-    b('Batch',775,173,139,48,'@BatchLabel','Night',21,'','','@BatchPicking')+
+    b('Batch',775,173,139,48,'@BatchLabel','Night',21,'','@ShowBatchButton','@BatchPicking')+
+    b('ReportSwitch',775,173,139,48,'@ReportSwitchLabel','Night',21,'','@ShowReportSwitch','@AwayReports')+
     b('Orders',916,173,126,48,'@OrderLabel','Night',21,'','','@OrdersList')
 function choiceMug(x,y,wide) {
     return wash('medallion',x+4,y+3,wide-8,64)+mug(x,y+4,wide,61,'@HasPortrait')+
         center(x,y+1,wide,67,'@CompactMark','@MarkSize',gold,'@HasMark')
 }
-function groupTabs(post){
-    const modes=post?['Post','Role','Rank','Name','Culture']:['Role','Rank','Name','Culture']
-    const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'驻地'}
-    const width=post?70:88
-    return layer(28,228,352,51,post?'@StationTabs':'@TroopTabs',map(modes,(mode,i)=>
+function groupTabs(source,first){
+    const modes=['Role','Rank','Name','Culture']
+    if(first)modes.unshift(first)
+    const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'驻地',Column:'主将'}
+    const width=first?70:88
+    return layer(28,228,352,51,source,map(modes,(mode,i)=>
         b('Group'+mode,i*width,0,width,50,label[mode],'Night',21,'','','@Group'+mode)))
 }
-const heading=groupTabs(false)+groupTabs(true)+
+const heading=groupTabs('@TroopTabs')+groupTabs('@StationTabs','Post')+groupTabs('@ColumnTabs','Column')+
     layer(28,226,352,52,'@ReportTabs',title(7,0,74,52,'@ColumnName',27,ivory)+t(85,2,124,50,'@ColumnCount',20,mist)+b('All',225,3,124,46,'@AllLabel','Night',20))+
     t(418,227,406,51,'@ListHeader',25,ivory)+b('Sort',839,228,198,49,'@SortTitle','Night',21)+
     bar(32,281,346,'E3BE7B88')+bar(403,281,636,'E3BE7B88')+vert(390,236,698)
@@ -116,7 +118,7 @@ const indexFoot=layer(29,890,238,50,'@GroupPaged',pager(0,0,238,50,'GroupBack','
     layer(608,890,314,50,'@TeamTools',b('PageAdd',0,0,112,50,'编入本页','Night',20)+
         b('SelectAll',113,0,84,50,'@SelectAllLabel','Slate',20,'@CanSelectAll','@BatchPicking')+
         b('ClearTeam',198,0,116,50,'清空自选','Night',20))+
-    b('Squad',922,890,122,50,'@SquadLabel','Slate',20,'@CanSelect','@SquadButton','@IsChosen')+
+    b('Squad',922,890,122,50,'@SquadLabel','Slate',20,'@CanSelect','@ShowTeamButton','@IsChosen')+
     layer(608,890,436,50,'@RecallTools',
         b('RecallPage',0,0,91,50,'选本页','Night',19,'@ShowCard')+
         b('SelectAll',92,0,90,50,'@SelectAllLabel','Slate',20,'@CanSelectAll')+
@@ -194,7 +196,7 @@ const army=layer(0,0,708,784,'@Stats',
     bar(35,220,638,rule)+box(35,221,638,69,'BC96501A')+vert(351,234,43,rule)+
     ink(54,224,135,61,'全册斩敌',21,pine)+right(181,224,149,61,'@ArmyKills',29,pine)+
     ink(379,224,131,61,'高阶斩杀',21,warm)+right(503,224,149,61,'@ArmyElite',29,warm)+
-    ink(45,299,620,50,'@ArmyLosses',22,black)+bar(35,358,638,rule)+
+    ink(45,290,620,34,'@ArmyLosses',21,black)+ink(45,324,620,33,'@ArmyColumns',19,pine)+bar(35,358,638,rule)+
     note(38,367,355,'历年伤亡')+center(421,373,113,40,'阵亡',20,warm)+center(553,373,110,40,'负伤',20,pine)+
     list('Annual',39,421,630,260,widget(0,0,630,65,{},
         ink(6,2,117,33,'@Title',22)+ink(6,34,117,27,'@Subtitle',18,fade)+

@@ -88,7 +88,7 @@ namespace YiGuMuster
 
         private static string CorpsLabel(Person p)
         {
-            return p.Exit==Commission.Granted?"册封 · "+p.CompanionStatus:p.Stationed?p.PostName+"驻军":p.State;
+            return p.Exit==Commission.Granted?"册封 · "+p.CompanionStatus:p.Detached?p.ColumnName:p.Stationed?p.PostName+"驻军":p.State;
         }
         private static bool CorpsMatch(string text,string query)
         {
@@ -139,7 +139,7 @@ namespace YiGuMuster
                 "主将  "+CorpsOfficer(u.ChiefId,u.ChiefName)+"  副将  "+CorpsOfficer(u.DeputyId,u.DeputyName),
                 "开营 "+u.Founders+" 人  元老留营 "+veterans+" 人",
                 "历代 "+u.Last.Count+" 人  现役 "+members.Count+" 人",
-                "主队 "+members.Count(p=>p.Active)+"  驻军 "+members.Count(p=>p.Stationed)+"  册封 "+members.Count(p=>p.Exit==Commission.Granted),
+                "主队 "+members.Count(p=>p.Active)+"  驻军 "+members.Count(p=>p.Stationed)+"  分队 "+members.Count(p=>p.Detached)+"  册封 "+members.Count(p=>p.Exit==Commission.Granted),
                 "阵亡 "+fallen+"  调离 "+transferred+"  其他离营 "+outOfService,
                 "",
                 "实战 "+scores.Battles+" 场  仅随军 "+(scores.Actions.Count-scores.Battles)+" 场",

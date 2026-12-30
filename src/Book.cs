@@ -131,8 +131,8 @@ namespace YiGuMuster
         }
         internal string Post="", PostName="", PostOwner="";
         internal bool Stationed { get { return Exit.Length==0 && Post.Length!=0; } }
-        internal bool Active { get { return Exit.Length==0 && Post.Length==0; } }
-        internal string State { get { return Stationed ? "驻军" : Active ? (Wounded ? "负伤" : "在队") : Exit; } }
+        internal bool Active { get { return Exit.Length==0 && Post.Length==0 && !Detached; } }
+        internal string State { get { return Detached?"分队":Stationed ? "驻军" : Active ? (Wounded ? "负伤" : "在队") : Exit; } }
         internal int Days(int today) {
             int end=Career!=null?(Career.End<0?today:Career.End):(Exit.Length==0?today:LeftDay);
             return Math.Max(0,end-JoinedDay);
@@ -165,7 +165,9 @@ namespace YiGuMuster
             Names.Add(person.Name);
             UsedStories.Add(person.Bio);
             if (person.Active) Members(person.Kind).Add(person);
+            else if(person.Detached) Column(person.ColumnId).Add(person);
             else if(person.Stationed) At(person.Post).Add(person);
+            else if(person.Exit=="被俘" && person.CaptorId.Length!=0) TrackPrisoner(person);
         }
         private Person Hire(Group g, Roll roll, int index, string source=null)
         {
@@ -240,7 +242,7 @@ namespace YiGuMuster
                 }
             } while (progressed && pending.Any(c=>c.Count>0));
 
-            if(transfer!=null) FinishTransfer(transfer,roll,outbound);
+            if(transfer!=null) FinishTransfer(transfer,roll,outbound,oldLimit);
             foreach (string key in Active.Keys.ToArray())
             {
                 Group group;

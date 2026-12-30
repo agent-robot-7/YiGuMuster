@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("2.9.4.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
 
 namespace YiGuMuster
 {
@@ -41,6 +41,7 @@ namespace YiGuMuster
                 RecruitCart.Install(hooks);
                 current.IncidentsReady=IncidentIntake.Install(hooks);
                 current.TavernReady=Tavern.Install(hooks);
+                current.ColumnEventsReady=ColumnEvents.Install(hooks);
             }
             catch(Exception e) { Debug.Print("[YiGuMuster] Initialization: "+e); }
         }
@@ -105,6 +106,8 @@ namespace YiGuMuster
             CampaignEvents.MapEventEnded.AddNonSerializedListener(this,BattleOver);
             CampaignEvents.OnBeforeSaveEvent.AddNonSerializedListener(this,BeforeSave);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,CheckPosts);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,DailyColumns);
+            CampaignEvents.OnPartyLeaderChangedEvent.AddNonSerializedListener(this,ColumnLeaderChanged);
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this,ProcessRecalls);
             RegisterCareers();
             RegisterBattles();
@@ -287,7 +290,7 @@ namespace YiGuMuster
             }
             roll.Day=Today;
             roll.Date=Date;
-            book.Reconcile(roll,pendingTransfer);
+            ReconcileWithRescues(roll,pendingTransfer);
             pendingTransfer=null;
             roll=new Roll();
             previous=roster;
@@ -418,6 +421,7 @@ namespace YiGuMuster
                 WarReport dispatch=reports.Poll(book,autoReady);
                 if(!welcome)
                 {
+                    if(!ColumnEventsReady)Message("分队晋升或俘虏记录未完全启用，请检查游戏版本。",Colors.Yellow);
                     Message("大地图按字母 O 或 F8 查看军中名册。",Colors.Cyan);
                     if(!IncidentsReady || !TavernReady)
                         Message((!IncidentsReady && !TavernReady?"行路事件和酒馆":!IncidentsReady?"行路事件":"酒馆")+

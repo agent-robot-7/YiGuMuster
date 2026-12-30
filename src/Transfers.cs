@@ -7,7 +7,7 @@ using Debug = TaleWorlds.Library.Debug;
 
 namespace YiGuMuster
 {
-    internal static class TransferHooks
+    internal static partial class TransferHooks
     {
         // Harmony gives each invocation its own state, including failed attempts.
         private sealed class Pending
@@ -16,6 +16,7 @@ namespace YiGuMuster
             internal Transfer Change;
             internal IntakeReceipt Receipt;
             internal MobileParty DonationTarget;
+            internal MobileParty ColumnTarget;
         }
 
         internal static bool Install(HarmonyLib.Harmony h)
@@ -28,12 +29,13 @@ namespace YiGuMuster
                     throw new MissingMemberException("PartyScreenLogic.DoneLogic / _initialData");
                 h.Patch(done,new HarmonyMethod(typeof(TransferHooks),"Prefix"),
                              new HarmonyMethod(typeof(TransferHooks),"Postfix"));
+                InstallColumnHooks(h);
                 return true;
             }
             catch(Exception e) { Debug.Print("[YiGuMuster] Install transfer hooks: "+e); return false; }
         }
 
-        private static Roll Snapshot(MusterBehavior behavior,TroopRoster roster)
+        internal static Roll Snapshot(MusterBehavior behavior,TroopRoster roster)
         {
             var result=new Roll();
             for(int i=0;i<roster.Count;i++)
@@ -61,6 +63,10 @@ namespace YiGuMuster
                 var data=__instance.CurrentData;
                 var main=PartyBase.MainParty;
                 if(main==null || data==null) return;
+                // A return from an existing clan party also looks like an intake.
+                // Let the exchange preserve identities before intake can label it.
+                __state=ReadColumn(behavior,__instance,____initialData,main);
+                if(__state!=null)return;
                 // YiGu's claim screen works on a clone. Its callback changes
                 // the actual party only after the player confirms the claim.
                 var receipt=IntakeReceipt.Read(__instance,____initialData,main);
@@ -119,6 +125,11 @@ namespace YiGuMuster
             {
                 var behavior=__state.Owner;
                 if(!ReferenceEquals(behavior,MusterBehavior.Live)) return;
+                if(__state.ColumnTarget!=null)
+                {
+                    CommitColumn(__state);
+                    return;
+                }
                 if(__state.Receipt!=null)
                 {
                     behavior.AcceptReceipt(__state.Receipt);

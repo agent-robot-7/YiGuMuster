@@ -7,7 +7,7 @@ using TaleWorlds.Library;
 
 namespace YiGuMuster
 {
-    internal enum RosterGrouping { Name, Role, Rank, Culture, Post }
+    internal enum RosterGrouping { Name, Role, Rank, Culture, Post, Column }
 
     public sealed partial class RosterVM
     {
@@ -15,9 +15,9 @@ namespace YiGuMuster
         private readonly Dictionary<string,UnitFacet> facets=new Dictionary<string,UnitFacet>(StringComparer.Ordinal);
         private RosterGrouping grouping=RosterGrouping.Name,postGrouping=RosterGrouping.Post;
         private bool PostedSection {get{return section==1||section==11;}}
-        private RosterGrouping Division {get{return PostedSection?postGrouping:grouping;}}
+        private RosterGrouping Division {get{return ColumnTabs?columnGrouping:PostedSection?postGrouping:grouping;}}
         private bool ByPost {get{return Division==RosterGrouping.Post;}}
-        [DataSourceProperty] public bool TroopTabs {get{return !InBattle&&!PostedSection;}}
+        [DataSourceProperty] public bool TroopTabs {get{return !InBattle&&!PostedSection&&!ColumnTabs;}}
         [DataSourceProperty] public bool StationTabs {get{return !InBattle&&PostedSection;}}
         [DataSourceProperty] public bool ReportTabs {get{return InBattle;}}
         [DataSourceProperty] public bool GroupName {get{return Division==RosterGrouping.Name;}}
@@ -28,7 +28,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool GroupFiltered {get{return !InBattle&&group!="";}}
         private string GroupCaption
         {
-            get {return ByPost?"驻地":GroupRole?"类别":GroupRank?"阶数":GroupCulture?"文化":"兵种";}
+            get {return GroupColumn?"分队":ByPost?"驻地":GroupRole?"类别":GroupRank?"阶数":GroupCulture?"文化":"兵种";}
         }
 
         private UnitFacet Facet(Person p)
@@ -42,6 +42,7 @@ namespace YiGuMuster
         private string GroupOf(Person p)
         {
             if(GroupName)return KeyOrUnknown(p.Kind);
+            if(GroupColumn)return KeyOrUnknown(p.ColumnId);
             if(ByPost)return KeyOrUnknown(p.Post);
             var f=Facet(p);
             if(GroupRole)return f.Category;
@@ -51,6 +52,7 @@ namespace YiGuMuster
         private string LabelOf(Person p)
         {
             if(GroupName)return String.IsNullOrEmpty(p.Unit)?"兵种未详":p.Unit;
+            if(GroupColumn)return ColumnLabel(p);
             if(ByPost)return Place(p);
             var f=Facet(p);
             return GroupRole?f.Category:GroupRank?(f.Tier<0?"阶数未详":f.Tier+" 阶"):f.CultureName;
@@ -66,7 +68,7 @@ namespace YiGuMuster
         {
             groups.Clear();
             groups.Add(new RosterChoiceVM("","全部"+GroupCaption,prior=="",ChooseGroup,
-                GroupInfo(source.Count,source.Count(p=>p.Wounded&&(p.Active||p.Stationed||p.Career!=null))),"","全"));
+                GroupInfo(source.Count,source.Count(p=>Matches(p,2))),"","全"));
             var sets=source.GroupBy(GroupOf).ToList();
             if(RoleList)
             {
@@ -75,7 +77,7 @@ namespace YiGuMuster
                 {
                     IGrouping<string,Person> batch;
                     string info=present.TryGetValue(label,out batch)?
-                        GroupInfo(batch.Count(),batch.Count(x=>x.Wounded&&(x.Active||x.Stationed||x.Career!=null))):"0 人";
+                        GroupInfo(batch.Count(),batch.Count(x=>Matches(x,2))):"0 人";
                     groups.Add(new RosterChoiceVM(label,label,label==prior,ChooseGroup,info,"",label.Substring(0,2)));
                 }
                 group=groups.Any(g=>g.Key==prior)?prior:"";groupPage=0;
@@ -84,14 +86,14 @@ namespace YiGuMuster
             var labels=sets.ToDictionary(g=>g.Key,g=>LabelOf(g.First()),StringComparer.Ordinal);
             var comparer=StringComparer.Create(CultureInfo.GetCultureInfo("zh-CN"),false);
             var sorted=sets.OrderBy(g=>GroupRank?-Facet(g.First()).Tier:
-                ByPost?-g.Count():g.Key=="~unlisted~"?1:0)
+                ByPost||GroupColumn?-g.Count():g.Key=="~unlisted~"?1:0)
                 .ThenBy(g=>labels[g.Key],comparer).ThenBy(g=>g.Key,StringComparer.Ordinal);
             var duplicates=new HashSet<string>(labels.Values.GroupBy(label=>label).Where(g=>g.Count()>1).Select(g=>g.Key));
             var indexes=new Dictionary<string,int>();
             foreach(var set in sorted)
             {
                 var p=set.First();string title=labels[set.Key];
-                var info=GroupInfo(set.Count(),set.Count(x=>x.Wounded&&(x.Active||x.Stationed||x.Career!=null)));
+                var info=GroupInfo(set.Count(),set.Count(x=>Matches(x,2)));
                 var mark=GroupMark(p,title);
                 if(duplicates.Contains(title))
                 {
@@ -109,8 +111,8 @@ namespace YiGuMuster
         }
         private void DivideBy(RosterGrouping mode)
         {
-            if(InBattle||(mode==RosterGrouping.Post&&!PostedSection))return;
-            if(PostedSection)postGrouping=mode;else grouping=mode;
+            if(InBattle||(mode==RosterGrouping.Post&&!PostedSection)||(mode==RosterGrouping.Column&&!ColumnTabs))return;
+            if(ColumnTabs)columnGrouping=mode;else if(PostedSection)postGrouping=mode;else grouping=mode;
             Filter();
         }
         public void ExecuteGroupName(){DivideBy(RosterGrouping.Name);}

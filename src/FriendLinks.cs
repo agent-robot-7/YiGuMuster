@@ -104,7 +104,7 @@ namespace YiGuMuster
             internal int Section,GroupPage,Sort,Scope;
             internal bool Batch;
             internal WarReport Report;
-            internal RosterGrouping Grouping,PostGrouping;
+            internal RosterGrouping Grouping,PostGrouping,ColumnGrouping;
         }
         private readonly List<FriendPage> previousFriends=new List<FriendPage>();
         [DataSourceProperty] public bool CanFriendBack
@@ -131,12 +131,12 @@ namespace YiGuMuster
                 Card=HaveCard?Card.Person:null,Section=section,Group=group,GroupPage=groupPage,
                 GroupTitle=activeGroup==null?"":activeGroup.Title,GroupMark=activeGroup==null?"":activeGroup.Mark,
                 Search=search,Sort=sort,Scope=scope,Batch=batch,Report=currentReport,
-                Grouping=grouping,PostGrouping=postGrouping
+                Grouping=grouping,PostGrouping=postGrouping,ColumnGrouping=columnGrouping
             });
         }
         private void RestoreUnderlyingRoster(FriendPage prior)
         {
-            grouping=prior.Grouping;postGrouping=prior.PostGrouping;
+            grouping=prior.Grouping;postGrouping=prior.PostGrouping;columnGrouping=prior.ColumnGrouping;
             currentReport=prior.Report;batch=prior.Batch;
             rosterCamp=prior.RosterCamp;
             SwitchSection(prior.Section);

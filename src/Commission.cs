@@ -67,7 +67,7 @@ namespace YiGuMuster
         {
             if(p==null)return "请选择士兵";
             if(p.Exit==Granted)return Granted;
-            if(p.Stationed)return "需调回主队";
+            if(p.Stationed || p.Detached)return "需调回主队";
             if(!p.Active)return "已不在队";
             return p.Wounded?"待伤愈":"册封为同伴";
         }

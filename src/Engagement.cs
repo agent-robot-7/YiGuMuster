@@ -20,10 +20,37 @@ namespace YiGuMuster
             internal BattleLedger Ledger;
             internal readonly Dictionary<PartyBase,BattleContext> Sides=new Dictionary<PartyBase,BattleContext>();
             internal readonly Dictionary<PartyBase,MapEventParty> Parties=new Dictionary<PartyBase,MapEventParty>();
+            internal readonly Dictionary<PartyBase,ColumnBattle> Columns=new Dictionary<PartyBase,ColumnBattle>();
             internal readonly Dictionary<Person,PartyBase> Origins=new Dictionary<Person,PartyBase>();
             internal bool Live,Simulated,Done,Deployed;
         }
         private readonly ConditionalWeakTable<MapEvent,Fight> fights=new ConditionalWeakTable<MapEvent,Fight>();
+        private sealed class ColumnWatch
+        {
+            internal MapEvent Battle;
+            internal double Detached=-1;
+        }
+        private readonly ConditionalWeakTable<MobileParty,ColumnWatch> columnWatches=new ConditionalWeakTable<MobileParty,ColumnWatch>();
+        internal bool ColumnBusy(MobileParty party)
+        {
+            if(party==null)return false;
+            var battle=party.MapEvent;
+            Fight fight;
+            if(battle!=null && !battle.IsFinalized)
+                return !fights.TryGetValue(battle,out fight) || !fight.Done;
+            // A defeated party can be detached before the end notification.
+            // Bound this grace period if an event is abandoned by a mod.
+            ColumnWatch watch;
+            if(!columnWatches.TryGetValue(party,out watch))return false;
+            if(!watch.Battle.IsFinalized && fights.TryGetValue(watch.Battle,out fight) && !fight.Done && Campaign.Current!=null)
+            {
+                double now=CampaignTime.Now.ToHours;
+                if(watch.Detached<0)watch.Detached=now;
+                if(now>=watch.Detached && now-watch.Detached<1)return true;
+            }
+            columnWatches.Remove(party);
+            return false;
+        }
         private void RegisterBattles()
         {
             CampaignEvents.MapEventStarted.AddNonSerializedListener(this,Started);
@@ -35,6 +62,10 @@ namespace YiGuMuster
             {
                 var events=new HashSet<MapEvent>();
                 if(MapEvent.PlayerMapEvent!=null)events.Add(MapEvent.PlayerMapEvent);
+                if(book.Columns.Count!=0 && Campaign.Current!=null)
+                    foreach(var mobile in MobileParty.All)
+                        if(mobile!=null && mobile.MapEvent!=null && ColumnMembers(mobile.Party)!=null)
+                            events.Add(mobile.MapEvent);
                 foreach(var pair in heroes.Entries)
                 {
                     var party=pair.Key.PartyBelongedTo;
@@ -55,6 +86,7 @@ namespace YiGuMuster
         {
             if(party==null)return false;
             if(party==PartyBase.MainParty || Garrison(party)!=null)return true;
+            if(book.Columns.Count!=0 && party.IsMobile && ColumnMembers(party)!=null)return true;
             if(tracking && party.IsMobile)
                 foreach(var pair in heroes.Entries)
                     if(pair.Key.PartyBelongedTo==party.MobileParty)return true;
@@ -70,7 +102,7 @@ namespace YiGuMuster
                 fights.Add(battle,f);
             }
             if(f.Done)return null;
-            if(refresh||!f.Sides.ContainsKey(party))
+            if(refresh||!f.Sides.ContainsKey(party)||!f.Parties.ContainsKey(party))
             {
                 f.Sides[party]=BattleContext.Capture(battle,party);
                 var side=party.MapEventSide;
@@ -86,8 +118,26 @@ namespace YiGuMuster
                 if(tracking && party.IsMobile)
                     foreach(var pair in heroes.Entries)
                         if(pair.Key.PartyBelongedTo==party.MobileParty)f.Origins[pair.Value]=party;
+                if(book.Columns.Count!=0 && party.IsMobile && party!=PartyBase.MainParty && !f.Columns.ContainsKey(party))
+                {
+                    MapEventParty entry;
+                    var members=ColumnMembers(party);
+                    if(members!=null && members.Count!=0 && f.Parties.TryGetValue(party,out entry))
+                    {
+                        f.Columns.Add(party,new ColumnBattle(members,entry,Guid.NewGuid().GetHashCode()));
+                        columnWatches.Remove(party.MobileParty);
+                        columnWatches.Add(party.MobileParty,new ColumnWatch{Battle=battle});
+                    }
+                }
             }
             return f;
+        }
+        internal ColumnBattle ColumnFor(MapEvent battle,PartyBase party)
+        {
+            Fight f;
+            ColumnBattle column;
+            return battle!=null && party!=null && fights.TryGetValue(battle,out f) && !f.Done &&
+                f.Columns.TryGetValue(party,out column)?column:null;
         }
         private void Started(MapEvent battle,PartyBase attacker,PartyBase defender)
         {
@@ -272,6 +322,17 @@ namespace YiGuMuster
                     catch(Exception error){Debug.Print("[YiGuMuster] Battle: "+error);titles[pair.Key]="交战（详情未明）";}
                 }
                 string title=own?titles[main]:"";
+                if(own)
+                {
+                    foreach(var pair in f.Columns)titles[pair.Key]=pair.Value.Name+" · "+title;
+                }
+                else if(f.Columns.Count!=0)
+                {
+                    var ids=f.Columns.Keys.OrderBy(x=>f.Columns[x].Name,StringComparer.Ordinal).ToList();
+                    string labels=String.Join("、",ids.Select(x=>f.Columns[x].Name).Distinct());
+                    title=labels+" · "+titles[ids[0]];
+                    foreach(var id in ids)titles[id]=title;
+                }
                 var details=new BattleDetails();
                 details.Report.Own=own;
                 details.Report.Day=roll.Day;
@@ -310,17 +371,31 @@ namespace YiGuMuster
                     }
                     try {Participants(f,entry);}
                     catch(Exception error){Debug.Print("[YiGuMuster] Participants: "+error);}
+                    ColumnBattle column;
+                    if(f.Columns.TryGetValue(pair.Key,out column))
+                    {
+                        try {column.Finish(entry,f.Ledger,p=>f.Origins[p]=pair.Key);}
+                        catch(Exception error){Debug.Print("[YiGuMuster] Column participants: "+error);}
+                    }
                 }
                 f.Ledger.Commit(roll,clock==null?Date:clock(),title,delegate(Person p){
                     PartyBase origin;
                     string text;
                     return f.Origins.TryGetValue(p,out origin)&&titles.TryGetValue(origin,out text)?text:null;
                 },details);
+                if(f.Columns.Count!=0)AfterColumnBattle(battle);
                 if(own)RecordAnnalBattle(battle,details.Report,f.Live);
             }
             finally
             {
-                f.Sides.Clear();f.Origins.Clear();f.Parties.Clear();f.Ledger=null;
+                foreach(var party in f.Columns.Keys)
+                {
+                    ColumnWatch watch;
+                    var mobile=party.MobileParty;
+                    if(mobile!=null && columnWatches.TryGetValue(mobile,out watch) && watch.Battle==battle)
+                        columnWatches.Remove(mobile);
+                }
+                f.Columns.Clear();f.Sides.Clear();f.Origins.Clear();f.Parties.Clear();f.Ledger=null;
                 if(own && reconcile)Capture(true);
             }
         }

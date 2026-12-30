@@ -35,7 +35,7 @@ namespace YiGuMuster
                             if(lines.TryGetValue(h,out index))writer.Write(index);
                             else {lines.Add(h,lines.Count);writer.Write(-1);writer.Write(h);}
                         }
-                        writer.Write(p.Post); writer.Write(p.PostName); writer.Write(p.PostOwner);
+                        p.WritePosting(writer);
                         writer.Write(p.Kills); writer.Write(p.EstimatedKills);
                         writer.Write(p.Battles);
                         if(p.Exit==Commission.Granted)
@@ -229,6 +229,7 @@ namespace YiGuMuster
                     if(v3||format=="YG-Muster-2")
                     {
                         p.Post=reader.ReadString(); p.PostName=reader.ReadString(); p.PostOwner=reader.ReadString();
+                        p.ReadPosting();
                         p.Kills=reader.ReadInt32(); p.EstimatedKills=reader.ReadInt32();
                         if(p.Kills<0 || p.EstimatedKills<0 || (p.Post.Length!=0 && p.Exit.Length!=0))
                             throw new InvalidDataException("Invalid soldier record");

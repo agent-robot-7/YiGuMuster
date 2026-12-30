@@ -84,9 +84,9 @@ namespace YiGuMuster
             else if(Opens(head,"备注","续记同伴履历","开国元勋"))Tag(HistoryKind.Other,"纪事");
             else if(Opens(head,"阵亡","致命一击","战死"))Tag(HistoryKind.Fate,"阵亡");
             else if(Opens(head,"被处决","寿终","遇害","去世"))Tag(HistoryKind.Fate,"亡故");
-            else if(Opens(head,"负伤","登记负伤","同伴负伤","驻防负伤") ||
+            else if(Opens(head,"负伤","登记负伤","同伴负伤","驻防负伤","分队负伤") ||
                     text.EndsWith(" · 驻防负伤",StringComparison.Ordinal))Tag(HistoryKind.Fate,"负伤");
-            else if(Opens(head,"伤愈","驻防伤愈") ||
+            else if(Opens(head,"伤愈","驻防伤愈","分队伤愈") ||
                     text.EndsWith(" · 驻防伤愈",StringComparison.Ordinal))Tag(HistoryKind.Fate,"伤愈");
             else if(Opens(head,"被俘"))Tag(HistoryKind.Fate,"被俘");
             else if(Opens(head,"重获自由","脱俘"))Tag(HistoryKind.Fate,"获释");

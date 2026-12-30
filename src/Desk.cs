@@ -54,10 +54,10 @@ namespace YiGuMuster
         [DataSourceProperty] public string SquadLabel {get{return ShowCard && Card.Person.Squad?"移出自选":"编入自选";}}
         [DataSourceProperty] public string AllLabel {get{return InBattle?"军报摘要":"看全部";}}
         [DataSourceProperty] public string BatchLabel {get{return RecallTools?(recallPicking?"退出多选":"逐人选择"):batch?"结束选兵":"批量选兵";}}
-        [DataSourceProperty] public string TeamLabel {get{return "自选队 "+book.All.Count(p=>p.Squad);}}
+        [DataSourceProperty] public string TeamLabel {get{return "自选队 "+book.All.Count(p=>p.Squad && !p.Detached);}}
         [DataSourceProperty] public bool CanRename {get{return HaveCard && Card.Person.Exit!=Commission.Granted;}}
         [DataSourceProperty] public bool AllowName {get{return ShowCard && CanRename;}}
-        [DataSourceProperty] public bool CanSelect {get{return !RecallTools && ShowCard && (Card.Person.Squad || Card.Person.Active);}}
+        [DataSourceProperty] public bool CanSelect {get{return !RecallTools && ShowCard && !Card.Person.Detached && (Card.Person.Squad || Card.Person.Active);}}
         [DataSourceProperty] public bool CanSelectAll
         {
             get{return RecallTools?ShowCard && visible!=null && visible.Any(p=>p.Stationed&&!p.Ordered&&!recallPicked.Contains(p)):batch && !InBattle && !Confirmable && visible!=null && visible.Any(p=>p.Active && !p.Squad);}
@@ -68,7 +68,7 @@ namespace YiGuMuster
         }
         [DataSourceProperty] public string BonusLabel {get{return "老兵加成  "+(book.VeteranBonus?"开":"关");}}
         [DataSourceProperty] public string AutoLabel {get{return "战后弹报  "+(book.MuteReports?"关":"开");}}
-        [DataSourceProperty] public string Caption {get{return section==12?"本 营 将 士":section==11?"驻 军 调 令":InBattle?"战 后 军 报":section==8?"我 的 收 藏":section==9?"自 选 队":"士 兵 名 册";}}
+        [DataSourceProperty] public string Caption {get{return ColumnTabs?"分 队 名 册":AwayReports?"别 部 军 报":section==12?"本 营 将 士":section==11?"驻 军 调 令":InBattle?"战 后 军 报":section==8?"我 的 收 藏":section==9?"自 选 队":"士 兵 名 册";}}
         private static string PageText(int n,int count){return (n+1)+" / "+Math.Max(1,count);}
         private static string Clip(string s,int size)
         {
@@ -81,7 +81,7 @@ namespace YiGuMuster
         private void UpdateTools()
         {
             NotifyRecall();
-            Notify("IsMarked","IsChosen","NoRecordAction","TeamTools","BatchPicking","CanSelectAll","SelectAllLabel");
+            Notify("IsMarked","IsChosen","NoRecordAction","TeamTools","ShowTeamButton","BatchPicking","CanSelectAll","SelectAllLabel");
             Notify("ShowCard","Blank","FavoriteLabel","SquadLabel","BatchLabel","CanRename","AllowName","CanSelect","TeamLabel","BackLabel");
         }
         private void SetDetail(int kind)
@@ -132,18 +132,21 @@ namespace YiGuMuster
             if(target!=12)rosterCamp=null;
             section=target;sort=section==5?1:0;scope=0;
             if(changedMode){search="";OnPropertyChangedWithValue("","SearchText");}
-            if(section==10)batch=false;
-            foreach(var tab in Sections)tab.Active=tab.Key==section.ToString();
+            if(InBattle||ColumnTabs)batch=false;
+            foreach(var tab in SectionTabs)tab.Active=tab.Key==section.ToString();
             if(!InBattle){currentReport=null;rows.Clear();}
             Notify("Caption","BookTitle","AllLabel","SearchHint","BatchLabel");
             Filter();
-            Tip(RecallTools?"全选包含当前筛选的所有页，点「调回」核对归期。":batch||section==9?"战斗 Ctrl + B 集合  ·  只调已上场的健康主队士兵":InBattle?
+            Tip(ColumnTabs?"仅列从主队调出的在册将士  ·  点主将查看麾下军籍":
+                AwayReports?"仅列主队未参战的军报  ·  搜主将或军籍号查战历":
+                RecallTools?"全选包含当前筛选的所有页，点「调回」核对归期。":batch||section==9?"战斗 Ctrl + B 集合  ·  只调已上场的健康主队士兵":InBattle?
                 "点姓名查看军籍  ·  军报按时间倒序":section==12?"左栏选兵种，点姓名看军籍。点营名可回到本营。":DefaultTip);
         }
         public void ExecuteFavorites(){SwitchSection(8);}
         public void ExecuteTeam(){SwitchSection(9);}
         public void ExecuteBatch()
         {
+            if(ShowReportSwitch)return;
             if(RecallTools)
             {
                 if(Confirmable)return;
@@ -198,6 +201,7 @@ namespace YiGuMuster
             var unit27=book.CorpsOf(p);
             if(r==null && unit27!=null && sort!=3)sub=unit27.Name+" · "+p.Unit;
             string state=r==null?StateOf(p):Outcome(r);
+            if(r==null && p.Detached && p.Wounded)state="负伤·"+ColumnLabel(p);
             if(r==null && p.Ordered)state=OrderStatus(p);
             string count=r==null?Metric(p):r.TotalKills+" 杀";
             if(r!=null && scope==7)
@@ -264,7 +268,7 @@ namespace YiGuMuster
         public void ExecuteClearTeam()
         {
             if(RecallTools){ExecuteClearCalls();return;}
-            if(!book.All.Any(p=>p.Squad)){Tip("自选队为空。");return;}
+            if(!book.All.Any(p=>p.Squad && !p.Detached)){Tip("自选队为空。");return;}
             OpenDetail(6,"清空自选名单","令",new[]{TeamLabel+" 人\n\n清空所有页面的编组标记。士兵仍留在原部队，军籍及战功保留。"});
         }
         public void ExecuteRename(){EditPerson(true);}

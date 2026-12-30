@@ -40,7 +40,7 @@ namespace YiGuMuster
             int count=0;
             foreach(var p in roster.All)
             {
-                if(p.Founder || !(p.Active || p.Stationed ||
+                if(p.Founder || !(p.Active || p.Stationed || p.Detached ||
                    (p.Career!=null && p.Career.End<0 && p.Career.Family)))continue;
                 p.Founder=true;
                 p.Note(date,"开国元勋 · "+kingdom+"立国时在册");

@@ -27,6 +27,7 @@ namespace YiGuMuster
             if(p==null)return "军籍未明";
             if(IsMartyr(p))return p.Exit==Commission.Granted?"同伴阵亡":"阵亡";
             if(p.Exit==Commission.Granted)return "同伴 · "+p.CompanionStatus;
+            if(p.Detached)return p.ColumnName;
             if(p.Stationed)return p.PostName.Length==0?"驻军":p.PostName+"驻军";
             return p.State;
         }
@@ -37,7 +38,7 @@ namespace YiGuMuster
         }
         private static bool ServingComrade(Person p)
         {
-            return p.Active || p.Stationed || (p.Exit==Commission.Granted &&
+            return p.Active || p.Stationed || p.Detached || (p.Exit==Commission.Granted &&
                 p.Career!=null && p.Career.End<0 && p.Career.Family);
         }
 

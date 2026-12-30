@@ -51,6 +51,7 @@ namespace YiGuMuster
                 json.Append("{\"id\":").Append(p.No).Append(",\"name\":").Append(Quote(p.Name))
                     .Append(",\"origin\":").Append(Quote(p.Origin)).Append(",\"bio\":").Append(Quote(p.Bio))
                     .Append(",\"unit\":").Append(Quote(p.Unit)).Append(",\"state\":").Append(Quote(p.State))
+                    .Append(",\"column\":").Append(Quote(p.ColumnName)).Append(",\"captor\":").Append(Quote(p.CaptorName))
                     .Append(",\"companion\":").Append(Quote(p.CompanionStatus)).Append(",\"service\":").Append(Quote(p.Service))
                     .Append(",\"battles\":").Append(p.Battles)
                     .Append(",\"favorite\":").Append(p.Favorite?"true":"false")

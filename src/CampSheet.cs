@@ -56,10 +56,12 @@ namespace YiGuMuster
             page.Stat("累计斩敌",h.TotalKills);
             page.Stat("高阶斩杀",h.Actions.Count>0 && h.Unknown==h.Actions.Count?"未录":h.TotalElite.ToString());
             int main=servingNow.Count(p=>p.Active),post=servingNow.Count(p=>p.Stationed);
-            int heroes=servingNow.Count-main-post;
+            int field=servingNow.Count(p=>p.Detached);
+            int heroes=servingNow.Count-main-post-field;
             var posts=new List<string>();
             if(main>0)posts.Add("主队 "+main);
             if(post>0)posts.Add("驻军 "+post);
+            if(field>0)posts.Add("分队 "+field);
             if(heroes>0)posts.Add("册封 "+heroes);
             var departures=new List<string>();
             if(lost>0)departures.Add("阵亡 "+lost+" 人");

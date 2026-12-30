@@ -12,7 +12,7 @@ namespace YiGuMuster
         private int scope;
         private WarReport currentReport;
         private readonly Dictionary<int,WarRow> rows=new Dictionary<int,WarRow>();
-        private bool InBattle {get{return section==10;}}
+        private bool InBattle {get{return section==10 || AwayReports;}}
         private int topScore;
         private Person ByNumber(int no){return no<1||no>book.All.Count?null:book.All[no-1];}
         private string Who(WarRow row)
@@ -58,12 +58,13 @@ namespace YiGuMuster
             for(int i=book.Reports.Count-1;i>=0;i--)
             {
                 var r=book.Reports[i];
+                if(AwayReports && r.Own)continue;
                 if(!MatchTitle(r,term) && !r.Rows.Any(x=>RowMatches(r,x,term)))continue;
                 if(r==currentReport)match=groups.Count;
                 var parts=r.Title.Split(new[]{" · "},StringSplitOptions.RemoveEmptyEntries);
                 string heading=String.Join(" · ",parts.Take(2));
                 groups.Add(new RosterChoiceVM(i.ToString(),Clip(heading,11),false,ChooseGroup,
-                    Clip(r.Date,14),"",r.Own?(i+1).ToString("D2"):"别"));
+                    Clip(r.Date,14),"",r.Own?(i+1).ToString("D2"):"别部"));
             }
             scope=0;
             if(match<0)match=0;
@@ -120,7 +121,8 @@ namespace YiGuMuster
             var r=currentReport;
             if(r==null)
             {
-                OpenDetail(1,"战后军报","报",new[]{search.Trim().Length>0?"未找到匹配的军报。请清空搜索重试。":
+                OpenDetail(1,AwayReports?"别部军报":"战后军报","报",new[]{search.Trim().Length>0?"未找到匹配的军报。请清空搜索重试。":
+                    AwayReports?"尚无别部战报。\n\n主队未参战时，能与军籍核对的分队及驻军战果将记在这里。\n\n点「全部军报」也可查看主队参战的场次。":
                     "还没有战报。\n\n新版启用后的交战会按场次登记。\n过往战斗仍可在士兵履历里查看。\n\n在「全军统计」可关闭战后自动弹出。"});
                 return;
             }
@@ -208,6 +210,7 @@ namespace YiGuMuster
                 (book.Reports.Any(r=>r.EliteKnown) || book.All.Any(p=>p.Elites.Count>0)?
                     "全册高阶斩杀  "+book.All.Sum(p=>p.Elites.Sum(e=>(long)e.TotalKills))+" 人":"全册高阶斩杀    暂无记录");
             SetArmyFigures(own);
+            intro+="\n"+ArmyColumns;
             OpenDetail(5,"全军统计","统",Enumerable.Repeat(intro,Math.Max(1,(years.Count+3)/4)));
             AnnualRows();Tip("点「战绩曲线」查看主队趋势，点「高阶斩杀」查看全册汇总。");
         }

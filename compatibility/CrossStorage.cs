@@ -139,7 +139,7 @@ internal static class CrossStorage
             module=Assembly.LoadFrom(dll);
             bool old=stage=="old-create" || stage=="old-rewrite";
             string version=module.GetName().Version.ToString();
-            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0"):version=="2.9.4.0"),"wrong DLL");
+            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0" || version=="2.9.4.0"):version=="3.0.0.0"),"wrong DLL");
             foreach(bool pending in new[]{false,true})
             {
                 string prefix=Path.Combine(dir,pending?"recall-":"plain-");
@@ -154,14 +154,27 @@ internal static class CrossStorage
                         var p=List(b,"All")[2];
                         Set(p,"Exit","阵亡");Set(p,"LeftDay",233);
                         Call(T("LastBlow"),"Write",p,"建安八年","武将 吕布");
-                        Save(second,b);break;
+                        Save(second,b);
+                        b=Make(pending);
+                        var sent=List(b,"All")[2];
+                        Set(sent,"ColumnId","field_test");Set(sent,"ColumnName","张辽所部");Set(sent,"ColumnLeader","leader_test");
+                        Save(prefix+"field.fixture",b);break;
                     case "new-check":
                         b=Load(second);Verify(b,pending,true,true,true);break;
                     case "old-rewrite":
-                        b=Load(second);Verify(b,pending,true,true,true);Save(back,b);break;
+                        b=Load(second);Verify(b,pending,true,true,true);Save(back,b);
+                        b=Load(prefix+"field.fixture");
+                        Assert((string)Get(List(b,"All")[2],"Post")=="~ygm3:field/field_test","old reader kept posting");
+                        Save(prefix+"field-old.fixture",b);break;
                     case "new-after-downgrade":
                         b=Load(back);Verify(b,pending,true,true,true);
-                        Assert((string)Call(T("LastBlow"),"Of",List(b,"All")[2])=="武将 吕布","2.8.x rewrite must preserve killer");
+                        Assert((string)Call(T("LastBlow"),"Of",List(b,"All")[2])=="武将 吕布","previous rewrite must preserve killer");
+                        b=Load(prefix+"field-old.fixture");
+                        var member=List(b,"All")[2];
+                        Assert((bool)Prop(member,"Detached") && !(bool)Prop(member,"Active") && !(bool)Prop(member,"Stationed") &&
+                            (string)Get(member,"ColumnName")=="张辽所部" && (string)Get(member,"ColumnLeader")=="leader_test" &&
+                            ((IDictionary)Get(b,"Columns")).Contains("field_test"),"field posting lost");
+                        Assert((bool)Prop(List(b,"All")[1],"Ordered")==pending,"unrelated recall lost");
                         break;
                     default:throw new ArgumentException(stage);
                 }

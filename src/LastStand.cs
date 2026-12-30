@@ -48,10 +48,11 @@ namespace YiGuMuster
                     if(hit==null)continue;
                     // Some earlier records used a short form such as 虎牢关守城战.
                     // Accept it only with the same death day and personal casualty row.
-                    if(place.Length>0 && report.Title!=place && !report.Title.StartsWith(place+Sep,StringComparison.Ordinal) &&
+                    bool column=report.Own && place.EndsWith("所部"+Sep+report.Title,StringComparison.Ordinal);
+                    if(!column && place.Length>0 && report.Title!=place && !report.Title.StartsWith(place+Sep,StringComparison.Ordinal) &&
                         String.Concat(report.Title.Split(new[]{Sep},StringSplitOptions.None).Take(2))!=place)continue;
                     row=hit;
-                    if(report.Title.Length>0)place=report.Title;
+                    if(!column && report.Title.Length>0)place=report.Title;
                     if(p.Career==null && !String.IsNullOrEmpty(row.Unit))unit=row.Unit;
                     break;
                 }

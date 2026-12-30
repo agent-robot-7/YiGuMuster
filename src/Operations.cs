@@ -20,7 +20,7 @@ namespace YiGuMuster
                String.IsNullOrEmpty(transfer.Id)) return;
             // Only called after a successful DoneLogic. Apply while the actual
             // main roster is still that of this transaction, even on a paused map.
-            transfer.Owner=Owner(Settlement.Find(transfer.Id));
+            if(!transfer.Column)transfer.Owner=Owner(Settlement.Find(transfer.Id));
             pendingTransfer=transfer;
             dirty=true;
             try { Capture(true); }
@@ -28,6 +28,7 @@ namespace YiGuMuster
         }
         private void CheckPosts()
         {
+            CheckColumns();
             if(!live || failed || book.Posts.Count==0 || pendingTransfer!=null) return;
             try
             {

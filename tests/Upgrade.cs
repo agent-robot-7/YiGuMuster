@@ -23,10 +23,12 @@ internal static partial class Scenarios
     {
         var rows=b.Active.Values.SelectMany(l=>l).Concat(b.Posts.Values.SelectMany(l=>l))
             .Concat(b.All.Where(p=>p.Exit.Length!=0)).ToList();
+        rows.AddRange(b.Columns.Values.SelectMany(x=>x));
         return rows.Distinct().Count()==rows.Count && rows.Count==b.All.Count &&
             b.All.All(p=>p==b.All[p.No-1]) &&
             b.Active.All(pair=>pair.Value.All(p=>p.Active&&p.Kind==pair.Key)) &&
-            b.Posts.All(pair=>pair.Value.All(p=>p.Stationed&&p.Post==pair.Key));
+            b.Posts.All(pair=>pair.Value.All(p=>p.Stationed&&p.Post==pair.Key)) &&
+            b.Columns.All(pair=>pair.Value.All(p=>p.Detached && p.ColumnId==pair.Key && !p.Active && !p.Stationed));
     }
     static void Upgrade(UnitKind a,UnitKind b,UnitKind h,UnitKind archers,Book demo,string sample)
     {

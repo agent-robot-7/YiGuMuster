@@ -20,10 +20,27 @@ namespace YiGuMuster
             internal readonly List<EliteKill> Elites=new List<EliteKill>();
         }
         private readonly HashSet<Person> present=new HashSet<Person>(), fought=new HashSet<Person>();
+        private readonly HashSet<Person> columnInferred=new HashSet<Person>();
         internal bool Contact {get;private set;}
         internal void Accompany(Person p)
         {
             if(!finished && p!=null)present.Add(p);
+        }
+        internal void ColumnResult(Person p,bool engaged,int kills,List<EliteKill> elites,
+            bool died,bool hurt,bool inferred,string attacker)
+        {
+            if(finished || !p.Detached)return;
+            present.Add(p);
+            if(engaged)fought.Add(p);
+            if(kills>0)
+            {
+                var score=new Scores{Live=kills};
+                score.Elites.AddRange(elites);
+                totals[p]=score;
+            }
+            if(died||hurt)Casualty(p,died);
+            if(inferred)columnInferred.Add(p);
+            if(died && !inferred && !String.IsNullOrEmpty(attacker))slayers[p]=attacker;
         }
         internal void HeroAction(Person p,bool kill,bool simulated,EliteKill victim=null,bool spawned=false)
         {
@@ -184,7 +201,8 @@ namespace YiGuMuster
                 if(report.Title.Length==0)report.Title=where;
                 var row=new WarRow {No=p.No,Unit=p.Unit??"",Fought=fought.Contains(p),
                     Dead=dead.Contains(p),Wounded=injured.Contains(p),
-                    Away=details.Away!=null && details.Away(p)};
+                    Inferred=columnInferred.Contains(p),
+                    Away=p.Detached || (details.Away!=null && details.Away(p))};
                 p.Battles++;
                 string text=(fought.Contains(p)?"参战 · ":p.Stationed?"随驻军 · ":"随军 · ")+where;
                 Scores score;
@@ -230,6 +248,24 @@ namespace YiGuMuster
                 string line;
                 if(!shared.TryGetValue(text,out line))shared.Add(text,line=date+" · "+text);
                 p.History.Add(line);
+                if(p.Detached)
+                {
+                    // Resolve only after the final party loss counts were checked.
+                    // A detached stack must never consume the main party's quota.
+                    if(row.Dead)
+                    {
+                        book.EndColumnService(p);
+                        p.Exit="阵亡";p.LeftDay=report.Day;p.Squad=false;p.Wounded=false;
+                        p.Note(date,"阵亡 · "+where+" · "+p.Unit);
+                        string killer;
+                        if(slayers.TryGetValue(p,out killer))LastBlow.Write(p,date,killer);
+                    }
+                    else if(row.Wounded && !p.Wounded)
+                    {
+                        p.Wounded=true;
+                        p.Note(date,"负伤 · "+p.ColumnName+" · "+p.Unit);
+                    }
+                }
             }
             if(report.Rows.Count>0 || (explicitBattle && report.Own))
             {

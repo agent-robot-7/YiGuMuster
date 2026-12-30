@@ -134,6 +134,11 @@ internal class MovieProbe
         UnitFacet.Provider=_=>new UnitFacet{Category="弓箭手",Tier=6,CultureId="you",CultureName="幽州"};
         for(int i=13;i<=23;i++)
             book.Register(new Person{No=i,Name="林"+i,Unit="弓手",Kind="offer",Post="luoyang",PostName="洛阳",PostOwner="own",Joined="建安三年",Initial="弓手",Bio="兵",Origin="中原",Source="应募"});
+        book.Register(new Person{No=24,Name="陈原",Unit="弓手",Kind="offer",ColumnId="zhao",ColumnName="赵云所部",
+            ColumnLeader="leader",Joined="建安三年",Initial="弓手",Bio="兵",Origin="中原",Source="应募"});
+        var columnReport=new WarReport{Own=false,Day=1,Date="建安三年二月初六",Title="赵云所部 · 宛城 · 野战进攻 · 胜利 · 自动战斗"};
+        columnReport.Rows.Add(new WarRow{No=24,Unit="弓手",Fought=true,Away=true});
+        book.Reports.Insert(0,columnReport);
         var vm=new RosterVM(book,10,"建安三年三月初二","陈昭",x=>{},(k,n)=>"");
         vm.PlainArt=!atlas.IsLoaded;
         var movie=GauntletMovie.Load(ui,factory,"YiGuMusterRoster",vm,true,false);
@@ -216,6 +221,11 @@ internal class MovieProbe
         click("调回 11 人");Expect(vm.RecallSheet&&shows("预计 2 天后归队")&&shows("确认下令"),"preview bulk recall");
         click("取消");Expect(!book.Orders().Any(),"cancel bulk recall");
         click("调回 11 人");click("确认下令");Expect(book.Orders().Count()==11&&shows("调令 11"),"issue bulk orders");
+        click("分队 1");Expect(vm.ColumnTabs && vm.GroupColumn && shows("陈原") && !shows("编入自选"),"open assigned soldiers");
+        click("阶数");Expect(vm.GroupRank && vm.ColumnTabs,"independent party grouping");
+        click("主将");Expect(vm.GroupColumn && vm.Groups.Count==2 && shows("赵云所部"),"group by captain");
+        click("别部军报");Expect(vm.AwayReports && vm.Brief && vm.Groups.Count==1 && shows("胜利"),"remote report filter");
+        click("全部军报");Expect(!vm.AwayReports && vm.Brief && vm.Groups.Count==2,"restore all reports");
         Console.WriteLine("PASS GauntletMovie troop tabs, all pages, comrade links, company navigation, history tags, record, honors, report, trends, 4 archives.");
         movie.Release();vm.OnFinalize();
         if(atlas.IsLoaded)atlas.Unload();

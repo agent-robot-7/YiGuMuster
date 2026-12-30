@@ -21,10 +21,10 @@ namespace YiGuMuster
         [DataSourceProperty] public bool HasSearch {get{return !String.IsNullOrEmpty(search);}}
         [DataSourceProperty] public bool GroupPaged {get{return !RoleList && groups.Count>PageSize;}}
         [DataSourceProperty] public string ColumnName {get{return InBattle?"军报":GroupCaption;}}
-        [DataSourceProperty] public string ColumnCount {get{return InBattle?groups.Count+" 场":(groups.Count-1)+(ByPost?" 处":GroupName?" 种":" 类");}}
+        [DataSourceProperty] public string ColumnCount {get{return InBattle?groups.Count+" 场":(groups.Count-1)+(GroupColumn?" 支":ByPost?" 处":GroupName?" 种":" 类");}}
         [DataSourceProperty] public bool PeoplePaged {get{return HaveNext || HavePrevious;}}
         [DataSourceProperty] public bool IsMarked {get{return ShowCard && Card.Person.Favorite;}}
-        [DataSourceProperty] public bool IsChosen {get{return ShowCard && Card.Person.Squad;}}
+        [DataSourceProperty] public bool IsChosen {get{return ShowCard && !Card.Person.Detached && Card.Person.Squad;}}
         [DataSourceProperty] public bool NoRecordAction {get{return ShowCard && !CanOpenRecord;}}
         [DataSourceProperty] public bool ChartOne {get{return chartMode==0;}}
         [DataSourceProperty] public bool ChartTwo {get{return chartMode==1;}}
@@ -58,13 +58,13 @@ namespace YiGuMuster
             BattleCitations=new MBBindingList<RosterChoiceVM>();
             ArmyFigures=new MBBindingList<RosterChoiceVM>();
             EnemyRows=new MBBindingList<RosterChoiceVM>();
-            SummaryDate=SummaryPlace=SummaryResult=SummaryTroops=SummaryScope=ArmyKills=ArmyElite=ArmyLosses="";
+            SummaryDate=SummaryPlace=SummaryResult=SummaryTroops=SummaryScope=ArmyKills=ArmyElite=ArmyLosses=ArmyColumns="";
             EnemyHeading=EnemyTotal=EnemyKind="";
         }
         private void UpdateFolio()
         {
             BindEnemyPage();
-            Notify("CanFriendBack","FriendBackLabel","BookTitle","ReadingReports","FavoriteList","OrdersList","TeamList","BatchPicking","TeamTools",
+            Notify("CanFriendBack","FriendBackLabel","BookTitle","ReadingReports","FavoriteList","OrdersList","TeamList","BatchPicking","TeamTools","ShowTeamButton",
                 "IsMarked","IsChosen","NoRecordAction","HonorsFront","BookText","HasSearch");
         }
         private static RosterChoiceVM Figure(string title,object value,string minor="",string extra="")
@@ -72,10 +72,12 @@ namespace YiGuMuster
         private void SetBattleFigures(WarReport r,int fought,string leader,string loss)
         {
             string[] parts=r.Title.Split(new[]{" · "},StringSplitOptions.RemoveEmptyEntries);
-            string last=parts.LastOrDefault();
+            int resultIndex=parts.Length-1;
+            if(resultIndex>=0 && (parts[resultIndex]=="自动战斗" || parts[resultIndex]=="实战兼自动"))resultIndex--;
+            string last=resultIndex<0?"":parts[resultIndex];
             bool hasResult=new[]{"胜利","战败","我方撤退","敌军撤退","胜负未明"}.Contains(last);
             SummaryDate=r.Date;
-            SummaryPlace=Clip(hasResult && parts.Length>1?String.Join(" · ",parts.Take(parts.Length-1)):r.Title,46);
+            SummaryPlace=Clip(hasResult && parts.Length>1?String.Join(" · ",parts.Where((value,index)=>index!=resultIndex)):r.Title,46);
             SummaryResult=hasResult?last:"未记";
             SummaryScope=r.Own?"主队伤亡含英雄，参战人数只计在册将士。":"别部军报只计能与军籍核对的将士。";
             var kills=Totals(r.Rows.SelectMany(row=>row.Elites));
@@ -111,7 +113,10 @@ namespace YiGuMuster
                 people.Sum(p=>(long)p.EliteTotal).ToString():"未记";
             ArmyLosses=String.Format("主队 {0} 战    阵亡 {1} 人    负伤 {2} 人次",own.Count,
                 own.Sum(r=>(long)r.Dead),own.Sum(r=>(long)r.Wounded));
-            Notify("ArmyKills","ArmyElite","ArmyLosses","HasAnnual","EmptyAnnual");
+            var detached=people.Where(p=>p.Detached).ToList();
+            ArmyColumns=String.Format("分队 {0} 支    在册 {1} 人    负伤 {2} 人    别部军报 {3} 场",
+                detached.Select(p=>p.ColumnId).Distinct().Count(),detached.Count,detached.Count(p=>p.Wounded),book.Reports.Count-own.Count);
+            Notify("ArmyKills","ArmyElite","ArmyLosses","ArmyColumns","HasAnnual","EmptyAnnual");
         }
     }
 

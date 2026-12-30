@@ -95,9 +95,11 @@ function groupTabs(source,first){
     return layer(28,228,352,51,source,map(modes,(mode,i)=>
         b('Group'+mode,i*width,0,width,50,label[mode],'Night',width<70?20:21,'','','@Group'+mode)))
 }
+// Draw the caret from the atlas square. The bundled Chinese faces lack some arrow glyphs.
+const caret=map([0,1,2,3,4],i=>box(186+i*2,20+i*2,18-i*4,2,gold))
 const heading=groupTabs('@TroopTabs')+groupTabs('@RecallTools','Post')+groupTabs('@OrdersList','Post')+groupTabs('@ColumnTabs','Column')+
     layer(28,226,352,52,'@ReportTabs',title(7,0,74,52,'@ColumnName',27,ivory)+t(85,2,124,50,'@ColumnCount',20,mist)+b('All',225,3,124,46,'@AllLabel','Night',20))+
-    t(418,227,406,51,'@ListHeader',25,ivory)+b('Sort',839,228,198,49,'@SortTitle','Night',21)+
+    t(418,227,400,51,'@ListHeader',25,ivory)+act('Sort',821,228,218,49,center(0,0,187,49,'@SortTitle',21,gold)+caret)+
     bar(32,281,346,'E3BE7B88')+bar(403,281,636,'E3BE7B88')+vert(390,236,698)
 const groupList=layer(28,286,352,600,'@StandardList',list('Groups',0,0,352,600,act('Choose',0,0,352,75,
     bar(11,74,331,'C6DEC61D')+active(352,75)+
@@ -146,10 +148,12 @@ const profileHead=wash('portrait',24,10,209,178)+mug(20,8,218,180,'@HasPortrait'
     ink(248,15,206,64,'@FullName','@NameSize')+right(455,16,213,61,'@Headline','@HeadlineSize',warm,'@Titled')+
     wash('lead',480,75,181,6,'@Titled')+
     ink(250,121,271,35,'@NumberLine',20,fade)+ink(250,155,271,34,'@Locality',20,fade)
-function statsBand(y,labels,keys) {
+function statsBand(y,labels,keys,linkKills=false) {
     return bar(34,y,640,rule)+bar(34,y+89,640,rule)+box(34,y+1,640,88,'AB80440E')+
         map(keys,(value,i)=>(i?vert(34+i*213,y+18,53,rule):'')+
-        center(34+213*i,y+4,212,48,value,37,i===1?warm:pine)+center(34+213*i,y+50,212,33,labels[i],20,fade))
+        (linkKills&&!i?act('KillDetails',35,y+1,210,87,center(0,3,210,48,value,37,pine)+
+            center(0,48,210,33,labels[i],20,pine)+bar(62,80,86,pine),'Tan'):
+            center(34+213*i,y+4,212,48,value,37,i===1?warm:pine)+center(34+213*i,y+50,212,33,labels[i],20,fade)))
 }
 // Color and a short caption distinguish events even at the smallest supported scale.
 const entryTag=map([['Battle','25534FFF'],['Origin','395B7BFF'],['Camp','80531EFF'],
@@ -158,6 +162,8 @@ const entryTag=map([['Battle','25534FFF'],['Origin','395B7BFF'],['Camp','80531EF
 const serviceStats=bar(34,193,640,rule)+box(34,194,640,47,'AB80440E')+bar(34,241,640,rule)+
     map([['在册天数','@Days','@DaySize'],['累计击杀','@Kills','@KillSize'],['高阶斩杀','@EliteKills','@EliteSize']],([label,key,size],i)=>{
         const x=34+i*213
+        if(i===1)return vert(x,205,24,rule)+act('KillDetails',x+1,194,211,46,
+            ink(13,0,89,46,label,20,pine)+bar(15,37,80,pine)+right(99,0,98,46,key,size,warm),'Tan')
         return (i?vert(x,205,24,rule):'')+ink(x+14,194,85,46,label,20,fade)+right(x+99,194,99,46,key,size,i===1?warm:pine)
     })
 const profileData=serviceStats+
@@ -307,11 +313,29 @@ const officers=layer(0,0,708,784,'@OfficerPage',
     list('OfficerRows',39,246,630,511,act('Choose',0,0,630,73,
         ink(17,1,316,38,'@Title',21,black)+ink(17,37,316,32,'@Subtitle',18,fade)+
         vert(338,17,39,rule)+ink(361,0,264,72,'@Count',21,warm)+bar(4,72,622,rule),'Day'),false,'YgmOfficers'))
+const killPages=layer(0,0,708,784,'@KillPage',
+    ink(43,117,434,63,'@KillCaption',22,pine)+right(479,117,182,63,'@KillAmount',26,warm)+
+    box(38,184,632,46,'AB804414')+bar(38,183,632,rule)+bar(38,230,632,rule)+
+    layer(39,184,630,46,'@KillTypes',ink(15,0,270,46,'敌方兵种',20,fade)+
+        center(309,0,92,46,'等阶',20,fade)+center(411,0,105,46,'交战',20,fade))+
+    layer(39,184,630,46,'@KillFights',ink(15,0,321,46,'交战地点与日期',20,fade)+ink(340,0,174,46,'对手',20,fade))+
+    right(557,184,92,46,'击杀',20,fade)+
+    layer(39,235,630,531,'@KillTypes',
+        list('VictimRows',0,0,630,525,act('Choose',0,0,630,75,
+            ink(14,3,294,52,'@Title',22,black)+box(16,57,271,4,'95774736')+box(16,57,'@KillBar',4,pine)+
+            center(309,0,92,74,'@Subtitle',20,fade)+center(411,0,105,74,'@Status',20,pine)+
+            right(519,0,91,74,'@Count',26,warm)+bar(5,74,620,rule),'Day'),false,'YgmVictims')+
+        center(15,123,600,68,'尚无击杀记录',28,fade,'@KillsEmpty'))+
+    layer(39,235,630,531,'@KillFights',
+        list('VictimRows',0,0,630,525,act('Choose',0,0,630,75,
+            ink(14,0,320,42,'@Title',21,black)+ink(14,38,320,35,'@Subtitle',18,fade)+
+            ink(340,0,174,74,'@Status',21,pine)+right(519,0,91,74,'@Count',26,warm)+
+            bar(5,74,620,rule),'Day'),false,'YgmKillFights')))
 const dossier=layer(0,0,708,784,'@Dossier',
     src('Card',708,784,
         ink(114,10,317,50,'@DossierName',26,black)+ink(114,57,322,39,'@DossierMeta',18,fade)+
         right(442,18,218,56,'@Headline','@HeadlineSize',warm,'@Titled')+wash('lead',482,74,178,6,'@Titled')+
-        statsBand(127,['累计击杀','高阶斩杀','单场最高'],['@Kills','@EliteCount','@PeakValue'])+
+        statsBand(127,['累计击杀','高阶斩杀','单场最高'],['@Kills','@EliteCount','@PeakValue'],true)+
         map(['册封前','册封后'],(label,i)=>box(41,247+i*54,4,26,i?pine:warm)+ink(59,233+i*54,133,53,label,23)+
             ink(201,233+i*54,80,53,'击杀',19,fade)+ink(284,233+i*54,108,53,i?'@PostKills':'@PreKills',26,i?pine:warm)+
             right(400,233+i*54,260,53,i?'@AfterShare':'@BeforeShare',20,fade))+
@@ -327,6 +351,8 @@ const honors=layer(0,0,708,785,'@HonorsFront',src('Card',708,785,
     ink(43,123,175,52,'当前称号',22,fade)+ink(217,123,442,52,'@Honoree',28,warm)+
     bar(35,186,638,rule)+map(['累计斩敌','其中高阶','单场最高','实际参战','参加守城','累计负伤'],(label,i)=>{
         const x=43+(i%3)*213,y=199+Math.floor(i/3)*61
+        if(!i)return act('KillDetails',x-6,y,198,58,ink(6,0,104,58,'累计击杀',20,pine)+
+            bar(8,43,80,pine)+ink(109,0,87,58,'@Kills',23,warm),'Tan')
         return ink(x,y,106,58,label,20,fade)+ink(x+103,y,105,58,['@Kills','@EliteKills','@PeakValue','@CombatValue','@SiegeValue','@WoundValue'][i],23,pine)
     })+
     ink(43,325,384,39,'连续单场超过 10 杀',20,fade)+right(443,324,218,39,'@StreakText',22,pine)+
@@ -350,7 +376,7 @@ const marchSheet=layer(0,0,708,786,'@MarchSheet',
     layer(154,671,398,49,'@MarchPages',pager(0,0,398,49,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',110))+
     bar(39,724,628,rule)+center(38,727,632,56,'@MarchFoot',19,fade))
 const detail=layer(1066,108,708,864,'@Panel',
-    panelHead+brief+army+enemyRows+officers+fieldPages+dossier+honors+order+callSheet+marchSheet+
+    panelHead+brief+army+enemyRows+officers+fieldPages+killPages+dossier+honors+order+callSheet+marchSheet+
     t(46,139,615,625,'@Body',23,black,'Left','@BookText',textFace,true)+
     layer(36,372,635,205,'@Editing',note(2,0,356,'@EditLabel')+right(403,0,226,46,'@EditCount',21,fade)+
         field(0,57,635,'@EditHeight','@EditText','@EditHint',1,80,'',22))+
@@ -361,7 +387,19 @@ const detail=layer(1066,108,708,864,'@Panel',
     b('MarchBatch',233,802,186,49,'整批撤令','Tan',21,'','@MarchBatchCancel')+
     b('Commit',475,797,201,59,'@CommitLabel','Edict',22,'','@Confirmable')+
     layer(294,799,378,54,'@Paging',pager(0,0,378,54,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',117)))
-const main=layer(0,0,w,h,'@NormalView',tools+filters+heading+groupList+rosterRows+indexFoot+bookPage+profile+noOne+detail)
+const closeSort=(x,y,W,H,vis='')=>act('CloseSort',x,y,W,H,'','Dismiss','',vis)
+const sortMenu=layer(0,0,w,h,'@SortOpen',
+    closeSort(0,0,w,282)+closeSort(0,282,821,468)+closeSort(1039,282,w-1039,468)+
+    closeSort(0,750,w,h-750)+closeSort(821,698,218,52,'@SortRoster')+
+    box(821,228,218,49,'1F4946FF')+center(821,228,187,49,'@SortTitle',21,gold)+
+    map([0,1,2,3,4],i=>box(1007+i*2,256-i*2,18-i*4,2,gold))+
+    map([['@SortRoster',416],['@SortReport',468]],([vis,height])=>layer(816,282,228,485,vis,
+        box(1,4,226,height+3,'070F1199')+box(5,0,218,height,'122726FF')+
+        bar(5,0,218,gold)+bar(5,height-1,218,gold)+vert(5,0,height,'D5AC6777')+vert(222,0,height,'D5AC6777')))+
+    list('SortOptions',821,282,218,468,act('Choose',0,0,218,52,
+        box(2,2,214,48,'235953FF','@Active')+box(3,10,4,32,gold,'@Active')+
+        center(10,0,198,52,'@Title',22,ivory)+bar(20,51,178,'DAB97832')),false,'YgmSortChoices'))
+const main=layer(0,0,w,h,'@NormalView',tools+filters+heading+groupList+rosterRows+indexFoot+bookPage+profile+noOne+detail,{IsEnabled:'@SortClosed'})
 
 // Secondary volumes share the header, paper and tactile selection with the roster.
 const archiveTabs=mast('军中档案')+
@@ -460,7 +498,7 @@ const base=box(0,0,w,h,'192727FF')+wash('silk',0,0,w,h)+wash('ridge',0,0,w,104)+
     bar(20,104,1760,'B18A4D4A')
 const frame=box(0,0,w,1,'C4A369E5')+box(0,h-1,w,1,'C4A369E5')+vert(0,1,h-2,'C4A369E5')+vert(w-1,1,h-2,'C4A369E5')+
     map([0,1,2,3],i=>box(i%2?w-41:6,i>=2?h-7:6,35,1,gold)+box(i%2?w-7:6,i>=2?h-41:6,1,35,gold))
-const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+frame)
+const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+frame+sortMenu)
 const out=tag('Widget',{WidthSizePolicy:'StretchToParent',HeightSizePolicy:'StretchToParent',Sprite:'BlankWhiteSquare_9',Color:'#070D10CD'},sheet)
 function pretty(s) {
     let n=0
@@ -472,6 +510,7 @@ function pretty(s) {
     }).join('\n')+'\n'
 }
 const fills={
+    Dismiss:['00000000','00000000','00000000','00000000'],
     Night:['FBDA9000','EBC28024','ECC78A40','0E171737'],
     Slate:['6FA79535','81B8A859','86BFAB70','0C191BA5'],
     Day:['712C1000','885A251C','885A2539','98744D13'],

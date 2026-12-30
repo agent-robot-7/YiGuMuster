@@ -16,12 +16,29 @@ namespace YiGuMuster
 
         internal static EliteKill Identify(CharacterObject victim)
         {
+            return IdentifyVictim(victim,true);
+        }
+        // A hero has an individual campaign identity and no troop tier, even
+        // when a mod uses a ranked template. LastBlow still needs elites only.
+        internal static EliteKill IdentifyVictim(CharacterObject victim,bool eliteOnly=false)
+        {
             try
             {
+                if(victim==null)return null;
+                if(victim.IsHero)
+                {
+                    if(eliteOnly)return null;
+                    var hero=victim.HeroObject;
+                    if(hero==null)return null;
+                    string id=String.IsNullOrWhiteSpace(hero.StringId)?victim.StringId:hero.StringId;
+                    string label=Intake.Text(hero.Name);
+                    if(String.IsNullOrWhiteSpace(id) || label.Length==0)return null;
+                    return new EliteKill {Id=id,Name=label,Tier=-1};
+                }
                 if(!MusterBehavior.Regular(victim))return null;
                 // Campaign models, including YiGu's, decide the displayed tier.
                 int tier=victim.Tier;
-                if(tier<MinimumTier)return null;
+                if(tier<(eliteOnly?MinimumTier:0))return null;
                 string name=Intake.Text(victim.Name);
                 return new EliteKill {Id=victim.StringId,Name=name.Length==0?victim.StringId:name,Tier=tier};
             }
@@ -40,10 +57,11 @@ namespace YiGuMuster
             list.Add(created);
             return created;
         }
-        internal void Count(List<EliteKill> list,bool estimated)
+        internal void Count(List<EliteKill> elites,ref List<EliteKill> others,bool estimated)
         {
-            if(Tier<MinimumTier || String.IsNullOrWhiteSpace(Id) || String.IsNullOrWhiteSpace(Name))return;
-            var bucket=Bucket(list);
+            if(Tier< -1 || String.IsNullOrWhiteSpace(Id) || String.IsNullOrWhiteSpace(Name))return;
+            if(Tier<MinimumTier && others==null)others=new List<EliteKill>();
+            var bucket=Bucket(Tier>=MinimumTier?elites:others);
             if(estimated)bucket.Estimated++;else bucket.Kills++;
         }
         internal void Accumulate(List<EliteKill> list)
@@ -63,6 +81,7 @@ namespace YiGuMuster
     internal sealed partial class WarRow
     {
         internal readonly List<EliteKill> Elites=new List<EliteKill>();
+        internal List<EliteKill> OtherVictims;
     }
     internal sealed partial class Person
     {

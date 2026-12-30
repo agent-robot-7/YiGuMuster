@@ -96,7 +96,13 @@ namespace YiGuMuster
                 return label+"  ·  "+visible.Count+" 人";
             }
         }
-        [DataSourceProperty] public string SortTitle {get{return InBattle?(scope==UnitScope?"全部将士":"筛选 · "+scopes[scope]):"排序 · "+sorting[sort];}}
+        [DataSourceProperty] public string SortTitle {get{return InBattle?"筛选 · "+(scope==UnitScope?"兵种":scopes[scope]):"排序 · "+sorting[sort];}}
+        private readonly MBBindingList<RosterChoiceVM> sortOptions=new MBBindingList<RosterChoiceVM>();
+        [DataSourceProperty] public MBBindingList<RosterChoiceVM> SortOptions {get{return sortOptions;}}
+        [DataSourceProperty] public bool SortOpen {get;private set;}
+        [DataSourceProperty] public bool SortClosed {get{return !SortOpen;}}
+        [DataSourceProperty] public bool SortRoster {get{return SortOpen && !InBattle;}}
+        [DataSourceProperty] public bool SortReport {get{return SortOpen && InBattle;}}
         [DataSourceProperty] public string GroupPage {get{return RoleList?"1 / 1":Page(groupPage,groups.Count);}}
         [DataSourceProperty] public string SoldierPage {get{return Page(soldierPage,visible.Count);}}
         [DataSourceProperty] public bool HavePreviousGroup {get{return groupPage>0;}}
@@ -216,6 +222,7 @@ namespace YiGuMuster
             foreach(var item in Soldiers) item.Active=item==row;
             Card=new SoldierCardVM(row==null?null:row.Person,row==null?"":row.PortraitId,day,book);
             Card.OpenOrigin=ShowOrigin;
+            Card.OpenKills=ExecuteKillDetails;
             OnPropertyChangedWithValue(Card,"Card");
             Notify("OwnCampLabel","HasOwnCamp","OwnUnit","OwnUnitSize","NoOwnCamp","HasOfficerRecord","NoOfficerRecord");
             Notify("HaveCard","IsEmpty","CommissionLabel","CanCommission","RecordAction","CanOpenRecord");
@@ -234,6 +241,7 @@ namespace YiGuMuster
         }
         internal void Scroll(float x,float y,bool forward)
         {
+            if(SortOpen)return;
             if(ArchiveOpen)
             {
                 if(x<463){if(forward)ExecuteIndexNext();else ExecuteIndexPrev();}
@@ -258,7 +266,33 @@ namespace YiGuMuster
         }
         public void ExecuteClear() {SearchText="";}
         public void ExecuteAll() {if(InBattle){if(scope==UnitScope){scope=0;SortPeople();}ShowBrief();return;}if(GroupPosting)ClearRecallSelection();groupPage=0;group="";ShowGroups();SortPeople();}
-        public void ExecuteSort() {if(InBattle)scope=scope==UnitScope?0:(scope+1)%scopes.Length;else sort=(sort+1)%sorting.Length;SortPeople();}
+        public void ExecuteSort()
+        {
+            if(SortOpen){ExecuteCloseSort();return;}
+            if(!NormalView)return;
+            var labels=InBattle?scopes:sorting;
+            sortOptions.Clear();
+            for(int i=0;i<labels.Length;i++)
+                sortOptions.Add(new RosterChoiceVM(i.ToString(),labels[i],i==(InBattle?scope:sort),ChooseSort));
+            SortOpen=true;
+            Notify("SortOpen","SortClosed","SortRoster","SortReport");
+        }
+        public void ExecuteCloseSort()
+        {
+            if(!SortOpen)return;
+            SortOpen=false;
+            Notify("SortOpen","SortClosed","SortRoster","SortReport");
+        }
+        private void ChooseSort(RosterChoiceVM option)
+        {
+            if(!SortOpen || !sortOptions.Contains(option))return;
+            ExecuteCloseSort();
+            if(option.Active)return;
+            int value=Int32.Parse(option.Key);
+            if(InBattle)scope=value;
+            else sort=value;
+            SortPeople();
+        }
         public void ExecuteGroupBack() {if(HavePreviousGroup){groupPage--;ShowGroups();}}
         public void ExecuteGroupNext() {if(HaveNextGroup){groupPage++;ShowGroups();}}
         public void ExecutePrevious() {if(HavePrevious){soldierPage--;ShowPeople(0);}}

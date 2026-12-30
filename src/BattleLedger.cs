@@ -25,6 +25,7 @@ namespace YiGuMuster
                 Officers.Add(name);
             }
             internal readonly List<EliteKill> Elites=new List<EliteKill>();
+            internal List<EliteKill> OtherVictims;
         }
         private readonly HashSet<Person> present=new HashSet<Person>(), fought=new HashSet<Person>();
         private readonly HashSet<Person> columnInferred=new HashSet<Person>();
@@ -34,14 +35,14 @@ namespace YiGuMuster
             if(!finished && p!=null)present.Add(p);
         }
         internal void ColumnResult(Person p,bool engaged,int kills,List<EliteKill> elites,
-            bool died,bool hurt,bool inferred,string attacker,List<string> officers=null)
+            bool died,bool hurt,bool inferred,string attacker,List<string> officers=null,List<EliteKill> otherVictims=null)
         {
             if(finished || !p.Detached)return;
             present.Add(p);
             if(engaged)fought.Add(p);
             if(kills>0 || officers!=null)
             {
-                var score=new Scores{Live=kills,Officers=officers};
+                var score=new Scores{Live=kills,Officers=officers,OtherVictims=otherVictims};
                 score.Elites.AddRange(elites);
                 totals[p]=score;
             }
@@ -63,7 +64,7 @@ namespace YiGuMuster
             tally.Defeat(officer);
             if(!kill)return;
             if(simulated)tally.Auto++;else tally.Live++;
-            if(victim!=null)victim.Count(tally.Elites,false);
+            if(victim!=null)victim.Count(tally.Elites,ref tally.OtherVictims,false);
         }
         internal void HeroLoss(Person p,bool died)
         {
@@ -179,14 +180,16 @@ namespace YiGuMuster
             if(!totals.TryGetValue(p,out tally)) totals.Add(p,tally=new Scores());
             // The same draw owns both the kill and the hero defeat. Do not
             // transfer a named feat to a different live agent if binding failed.
-            if(officer!=null && (!estimated || agent==null))
+            bool creditOfficer=!estimated || agent==null;
+            if(officer!=null && creditOfficer)
             {
                 tally.Defeat(officer);fought.Add(p);
             }
             if(!kill)return;
             if(estimated) tally.Estimated++; else tally.Live++;
             // A single draw attributes both the kill and its victim's tier.
-            if(victim!=null)victim.Count(tally.Elites,estimated);
+            if(victim!=null && (victim.Tier>=0 || creditOfficer))
+                victim.Count(tally.Elites,ref tally.OtherVictims,estimated);
         }
         // Read the same uncommitted tally that will go into the service record.
         // Never draw a new identity, count a simulation or alter totals on HUD ticks.
@@ -226,6 +229,7 @@ namespace YiGuMuster
                 if(totals.TryGetValue(p,out score))
                 {
                     row.Kills=score.Live+score.Auto; row.Estimated=score.Estimated;
+                    row.OtherVictims=score.OtherVictims;
                     if(row.TotalKills>0)text+=" · 击杀 "+row.TotalKills;
                     if(score.Auto!=0)p.Career.Auto+=score.Auto;
                     if(score.Officers!=null)

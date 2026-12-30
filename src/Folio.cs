@@ -31,7 +31,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool ChartThree {get{return chartMode==2;}}
         [DataSourceProperty] public bool ChartFour {get{return chartMode==3;}}
         [DataSourceProperty] public bool HonorsFront {get{return detail==2 && detailPage==0 && HaveCard;}}
-        [DataSourceProperty] public bool BookText {get{return TextPanel && !FieldPage && !OfficerPage && !MarchSheet && !RecallSheet && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
+        [DataSourceProperty] public bool BookText {get{return TextPanel && !KillPage && !FieldPage && !OfficerPage && !MarchSheet && !RecallSheet && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
         [DataSourceProperty] public bool HasAnnual {get{return years.Count!=0;}}
         [DataSourceProperty] public bool EmptyAnnual {get{return years.Count==0;}}
         [DataSourceProperty] public string SummaryDate {get;private set;}
@@ -65,6 +65,7 @@ namespace YiGuMuster
         {
             BindEnemyPage();
             UpdateOfficers();
+            BindKills();
             BindField();
             Notify("CanFriendBack","FriendBackLabel","BookTitle","ReadingReports","FavoriteList","OrdersList","TeamList","BatchPicking","TeamTools","ShowTeamButton",
                 "IsMarked","IsChosen","NoRecordAction","HonorsFront","BookText","HasSearch");

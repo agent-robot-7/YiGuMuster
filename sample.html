@@ -235,7 +235,13 @@ h2[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline;text-unde
 .enemy i{color:#81561d;font:13px var(--sans);white-space:nowrap}
 .enemy span:last-child{white-space:nowrap;font-size:13px;color:#615e51;font-variant-numeric:tabular-nums}
 button.enemy:hover{background:#f2efdf}
-#personElite{margin-top:20px}
+#personElite,#personKills{margin-top:20px}
+.killMetric{position:relative}
+#totalKills{font:inherit;color:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#totalKills:before{content:"";position:absolute;inset:0}
+#totalKills:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 5px 7px}
+#totalKills[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:2px}
+.killMetric:hover dt{color:var(--rust)}
 #army .elite{padding-top:20px;border-top:1px solid var(--line);margin:24px 0 0}
 #trendModes,.period{display:flex;align-items:center;gap:3px}
 #trendModes{margin:16px 0 12px;gap:8px;flex-wrap:wrap}
@@ -527,7 +533,7 @@ input::placeholder{color:#696c63}
    </dl>
    <section class="record" aria-label="个人战绩">
     <dl>
-     <div><dt>累计击杀</dt><dd id="totalKills"></dd></div>
+     <div class="killMetric"><dt>累计击杀</dt><dd><button id="totalKills" type="button" aria-expanded="false" aria-controls="personKills" title="按敌方兵种查看击杀明细"></button></dd></div>
      <div><dt>高阶斩杀</dt><dd id="eliteKills"></dd></div>
      <div><dt>守城场次</dt><dd id="defenseCount"></dd></div>
     </dl>
@@ -538,6 +544,7 @@ input::placeholder{color:#696c63}
     </dl>
     <div class="sectionHead"><p id="defenses"></p><button type="button" class="link" id="lookUp">查阅此人军报 →</button></div>
    </section>
+   <section class="elite" id="personKills" hidden></section>
    <section class="elite" id="personElite"></section>
    <section class="sect" id="promotion" hidden>
     <h3>晋升路线</h3><ol id="path"></ol>
@@ -668,17 +675,19 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    tag.title=(p.customTitle?"自定义称号 · ":"荣誉 · ")+label;
    container.append(tag);
  }
- // Elite rows are [troop ID, name, tier, confirmed, estimated]. A troop
+ // Victim rows are [troop ID, name, tier, confirmed, estimated]. A troop
  // can change tier during the course of a campaign. Keep both snapshots.
  const enemyKey=e=>e[2]+":"+e[0];
- const enemies=rows=>(rows||[]).map(e=>e[1]+" "+e[2]+"阶").join(" ");
+ const rank=e=>e[2]===-1?"武将":e[2]+" 阶";
+ const enemies=rows=>(rows||[]).map(e=>e[1]+" "+rank(e).replace(" ","")).join(" ");
  const eliteTotals=()=>({types:new Map(),kills:0});
- function addElites(totals,rows){
+ function addVictims(totals,rows,limit=Infinity){
    for(const e of rows||[]){
+     const kills=Math.min(eliteKills(e),limit-totals.kills);
+     if(kills<=0)continue;
      const id=enemyKey(e);
      if(!totals.types.has(id))totals.types.set(id,[e[0],e[1],e[2],0]);
      const type=totals.types.get(id);
-     const kills=eliteKills(e);
      type[3]+=kills;totals.kills+=kills;
    }
    return totals;
@@ -686,20 +695,41 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
  const allElites=eliteTotals();
  for(const p of people){
    p.eliteCount=(p.elites||[]).reduce((n,e)=>n+eliteKills(e),0);
-   addElites(allElites,p.elites);
+   addVictims(allElites,p.elites);
+ }
+ // Only scan the battle history on demand. Officer victories may include
+ // wounded opponents, so only the two victim lists count towards kills.
+ function personalKills(p){
+   const totals=eliteTotals();
+   let remaining=totalKills(p);
+   for(const report of reports){
+     if(remaining<=0)break;
+     const row=report.rows.find(r=>r[0]===p.id);
+     if(!row||!rowKills(row))continue;
+     const count=Math.min(remaining,rowKills(row)),limit=totals.kills+count;
+     remaining-=count;
+     addVictims(totals,row[5],limit);
+     addVictims(totals,row[7],limit);
+   }
+   totals.unknown=totalKills(p)-totals.kills;
+   totals.kills=totalKills(p);
+   return totals;
  }
  function breakdown(id,heading,totals,action,hint){
    const node=el(id),head=entry("div","sectionHead");
    node.textContent="";
-   head.append(entry("h3","",heading+" · 6 阶及以上"));
+   head.append(entry("h3","",heading));
    node.append(head);
    if(!totals){
      node.append(entry("p","guide","旧版军报未记录敌方兵种，无法追溯高阶击杀。"));return;
    }
-   if(!totals.types.size){
+   if(!totals.types.size&&id!=="personKills"){
      node.append(entry("p","guide",id==="warElite"?"本战没有记录到高阶兵击杀。":"目前暂无高阶兵击杀。"));return;
    }
    head.append(entry("span","summaryLine","合计 "+totals.kills+" 杀"));
+   if(totals.unknown)node.append(entry("p","guide","兵种未详 "+totals.unknown+" 杀 · 旧军报或未辨明敌方兵种的战果。"));
+   if(!totals.kills){node.append(entry("p","guide","尚无击杀记录。"));return;}
+   if(!totals.types.size)return;
    const types=Array.from(totals.types.values()).sort((a,b)=>b[3]-a[3]||b[2]-a[2]||collator.compare(a[1],b[1]));
    const list=entry("div","eliteList");
    node.append(entry("p","guide",hint),list);
@@ -707,7 +737,7 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    function more(){
      for(const e of types.slice(from,from+8)){
        const item=entry("button","enemy"),label=entry("span");
-       label.append(entry("b","",e[1]),entry("i","","　"+e[2]+" 阶"));
+       label.append(entry("b","",e[1]),entry("i","","　"+rank(e)));
        item.append(label,entry("span","",e[3]+" 杀 ›"));
        item.type="button";item.onclick=()=>action(e);
        list.append(item);
@@ -860,7 +890,17 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    title.hidden=!title.textContent;
    title.title=p.customTitle?"赐号":"最近获得的荣誉";
    for(const label of titles(p))medals.append(entry("span","",label));
-   breakdown("personElite","个人斩杀",addElites(eliteTotals(),p.elites),e=>openEnemy(e,p),"点击兵种查阅此人的相关军报。");
+   const toggle=el("totalKills"),kills=el("personKills"),elite=el("personElite");
+   kills.hidden=true;elite.hidden=false;
+   kills.textContent="";
+   toggle.setAttribute("aria-expanded","false");
+   toggle.setAttribute("aria-label","累计击杀 "+totalKills(p)+"，按敌方兵种查看明细");
+   toggle.onclick=()=>{
+     if(!kills.childElementCount)breakdown("personKills","击杀明细",personalKills(p),e=>openEnemy(e,p),"点击兵种或武将，查阅此人的相关军报。");
+     kills.hidden=!kills.hidden;elite.hidden=!kills.hidden;
+     toggle.setAttribute("aria-expanded",String(!kills.hidden));
+   };
+   breakdown("personElite","个人斩杀 · 6 阶及以上",addVictims(eliteTotals(),p.elites),e=>openEnemy(e,p),"点击兵种查阅此人的相关军报。");
    el("memo").hidden=!p.memo;
    el("memo").textContent=p.memo?"备注　"+p.memo:"";
    for(const prop of ["peak","combat","wounds"])fill(prop,p[prop]||0);
@@ -952,7 +992,7 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
  if(mayOpen.addEventListener)mayOpen.addEventListener("change",()=>{for(const id of ["ledger","chronicle"])el(id).classList.remove("open");});
  window.addEventListener("beforeprint",()=>appendHistory(events.length));
  // Personal records, battle reports and totals share a single read-only snapshot.
- // A battle row is [service number, unit at the time, confirmed, estimated, flags, optional elite rows].
+ // A battle row is [service number, unit, confirmed, estimated, flags, elites?, officers?, other victims?].
  const bit={fight:1,dead:2,wounded:4,first:8,suggest:16,inferred:32,away:64};
  const has=(r,flag)=>!!(r[4]&bit[flag]);
  const bySoldier=new Set(),years=new Map(),allYears=new Set(),battles=[];
@@ -964,7 +1004,7 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
  function includes(r,s){
    if(s.startsWith("#"))return Number(s.slice(1))===r[0];
    const p=who(r);
-   return key([num(r[0]),rowName(r),r[1],p&&p.customTitle,p&&p.honors,enemies(r[5]),(r[6]||[]).join(" ")].join(" ")).includes(s);
+   return key([num(r[0]),rowName(r),r[1],p&&p.customTitle,p&&p.honors,enemies(r[5]),enemies(r[7]),(r[6]||[]).join(" ")].join(" ")).includes(s);
  }
  const sumFields=["dead","wounded","deployed","escort","kills","eliteKills","known","count"];
  for(const report of reports){
@@ -973,7 +1013,7 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
      kills:0,deployed:0,escort:0,eliteKills:0};
    for(const r of report.rows){
      bySoldier.add(r[0]);
-     if(targets&&r[5])addElites(targets,r[5]);
+     if(targets&&r[5])addVictims(targets,r[5]);
      stats.kills+=rowKills(r);
      if(has(r,"fight"))stats.deployed++;else stats.escort++;
    }
@@ -1053,7 +1093,8 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    pager("wars",matches.length,countPerPage,warsPage);
  }
  let target=null;
- const hitTarget=(row,e)=>(row[5]||[]).some(k=>enemyKey(k)===enemyKey(e));
+ const victimList=(row,e)=>row[e[2]>=6?5:7]||[];
+ const hitTarget=(row,e)=>victimList(row,e).some(k=>enemyKey(k)===enemyKey(e));
  function openEnemy(e,p){
    resetWarFields();
    target=e;
@@ -1070,11 +1111,11 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    const year=el("yearFilter").value,front=el("front").value,terms=termsFor("battleSearch");
    const ids=terms.filter(s=>s.startsWith("#"));
    el("targetFilter").hidden=!target;
-   if(target)fill("targetFilter","斩杀 "+target[1]+" · "+target[2]+" 阶　×");
+   if(target)fill("targetFilter","斩杀 "+target[1]+" · "+rank(target)+"　×");
    matches=reports.filter(r=>{
      if(year&&text(r.year)!==year)return false;
      if(front!=="all"&&(front==="own")!==r.own)return false;
-     if(target&&(!r.eliteKnown||!r.rows.some(row=>hitTarget(row,target)&&ids.every(s=>includes(row,s)))))return false;
+     if(target&&!r.rows.some(row=>hitTarget(row,target)&&ids.every(s=>includes(row,s))))return false;
      if(!terms.length)return true;
      const title=key(r.date+" "+r.title);
      return terms.every(s=>title.includes(s)||r.rows.some(row=>includes(row,s)));
@@ -1134,7 +1175,7 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    metric(metrics,"负伤",report.wounded,"amber");
    fill("warScope",report.own?"参战与随军含本场可匹配的军籍。伤亡为主队统计，含英雄。":"参战、随军和伤亡仅含可核实的在册人员。");
    const targets=dispatches.get(report);
-   breakdown("warElite","本战斩杀",targets,e=>{
+   breakdown("warElite","本战斩杀 · 6 阶及以上",targets,e=>{
      el("role").value="enemy:"+enemyKey(e);
      el("soldierSearch").value="";findFighters();el("role").focus();
    },"只统计在册将士。点击兵种，可在下方查看谁取得了这些战果。");
@@ -1144,8 +1185,10 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    for(const [label,prop] of [["初立战功","first"],["建议册封","suggest"],["阵亡将士","dead"]])
      highlight(label,sorted.filter(r=>has(r,prop)),r=>prop==="dead"&&has(r,"inferred")?"（推定）":"",prop);
    el("role").querySelectorAll('option[data-enemy]').forEach(item=>item.remove());
-   if(targets)for(const e of targets.types.values()){
-     const item=entry("option","","斩杀 "+e[1]+" · "+e[2]+" 阶");
+   const options=targets?Array.from(targets.types.values()):[];
+   if(target&&(!targets||!targets.types.has(enemyKey(target))))options.push(target);
+   for(const e of options){
+     const item=entry("option","","斩杀 "+e[1]+" · "+rank(e));
      item.value="enemy:"+enemyKey(e);item.dataset.enemy="1";el("role").append(item);
    }
    el("role").value=target?"enemy:"+enemyKey(target):"all";
@@ -1162,7 +1205,7 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    fighters=sorted.filter(row=>{
      const match=use==="all"|| (use==="escort"?!has(row,"fight"):
        use==="officers"?(row[6]||[]).length:use==="favorites"?who(row)&&who(row).favorite:use==="elite"?selected.eliteKnown&&row[5]&&row[5].length:
-       use.startsWith("enemy:")?(row[5]||[]).some(e=>"enemy:"+enemyKey(e)===use):has(row,use));
+       use.startsWith("enemy:")?[5,7].some(i=>(row[i]||[]).some(e=>"enemy:"+enemyKey(e)===use)):has(row,use));
      return match&&terms.every(s=>includes(row,s));
    });
    fightersPage=0;
@@ -1187,7 +1230,9 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
      const score=entry("span");score.append(entry("b","",rowKills(row)));
      b.append(name,unit,flags,score);
      if(row[6]&&row[6].length)b.append(entry("small","victims","击败敌将 "+row[6].join("、")));
-     if(selected.eliteKnown&&row[5])b.append(entry("small","victims",row[5].map(e=>e[1]+"（"+e[2]+" 阶）"+eliteKills(e)+" 杀").join("　·　")));
+     for(const list of [selected.eliteKnown&&row[5],row[7]]){
+       if(list)b.append(entry("small","victims",list.map(e=>e[1]+"（"+rank(e)+"）"+eliteKills(e)+" 杀").join("　·　")));
+     }
      b.onclick=()=>inspect(p,true);
      rows.append(b);
    }
@@ -1367,7 +1412,7 @@ const data={"title":"陈昭","date":"建安九年八月初六","sample":true,"pe
    const eliteText=allElites.types.size?"其中 6 阶及以上 "+allElites.kills+" 人。":"";
    fill("killSummary","在册将士共斩敌 "+sum("totalKills")+" 人。"+eliteText+"主队、驻军与分队人数含伤员，已册封者单列。");
    showTrend();
-   breakdown("armyElite","全军斩杀",allElites,e=>openEnemy(e),"汇总全册战绩，含其他部队。点击兵种查阅相关军报。");
+   breakdown("armyElite","全军斩杀 · 6 阶及以上",allElites,e=>openEnemy(e),"汇总全册战绩，含其他部队。点击兵种查阅相关军报。");
    for(const [label,field,unit] of [["斩敌最多","totalKills","杀"],["高阶斩杀","eliteCount","杀"],["单场最高","peak","杀"],["参战最多","combat","场"],["守城最多","defenses","场"],["在册最久","days","天"]]){
      const best=people.reduce((top,p)=>p[field]>0&&(!top||p[field]>top[field]||(p[field]===top[field]&&p.id<top.id))?p:top,null);
      const row=entry("button","leader");

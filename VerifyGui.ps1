@@ -91,7 +91,7 @@ foreach($e in $all){
     # A trend line extends into the next column. Measure it in plot coordinates below.
     if(($e.PositionXOffset -like '@*' -or $e.PositionYOffset -like '@*' -or $e.Rotation -like '@*') -and
        $e.SelectSingleNode("ancestor::ItemTemplate/parent::*[@DataSource='{Points}']")){continue}
-    $maxWidth=if($e.SuggestedWidth -in '@FatalWidth','@InjuryWidth'){200}elseif($e.SuggestedWidth -eq '@ForceWidth'){600}elseif($e.SuggestedWidth -eq '@MeterWidth'){764}else{[double]$e.SuggestedWidth}
+    $maxWidth=if($e.SuggestedWidth -in '@FatalWidth','@InjuryWidth'){200}elseif($e.SuggestedWidth -eq '@ForceWidth'){600}elseif($e.SuggestedWidth -eq '@KillBar'){271}elseif($e.SuggestedWidth -eq '@MeterWidth'){764}else{[double]$e.SuggestedWidth}
     $states=if('@EditHeight' -in $e.SuggestedHeight,$parent.SuggestedHeight){@{EditHeight=68},@{EditHeight=132}}
         elseif($e.SuggestedHeight -like '@History*' -or $parent.SuggestedHeight -like '@History*'){$historyStates}
         else{@{}}

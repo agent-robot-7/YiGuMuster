@@ -67,8 +67,8 @@ internal static partial class Scenarios
         vm.ExecuteGroupBack();
         vm.ExecuteAll();
         Check(vm.Card.Person.No==id && vm.Groups[0].Active,"restore all");
-        vm.ExecuteSort();Check(vm.SortTitle.Contains("击杀"),"rank sort");
-        vm.ExecuteSort();Check(vm.SortTitle.Contains("资历"),"days sort");
+        vm.ExecuteSort();vm.SortOptions[1].ExecuteChoose();Check(vm.SortTitle.Contains("击杀"),"rank sort");
+        vm.ExecuteSort();vm.SortOptions[2].ExecuteChoose();Check(vm.SortTitle.Contains("资历"),"days sort");
         vm.Sections[2].ExecuteChoose();
         Check(vm.ListHeader.Contains("421 人")&&vm.Soldiers.All(row=>row.Person.Wounded),"injured filter");
         vm.Sections[6].ExecuteChoose();

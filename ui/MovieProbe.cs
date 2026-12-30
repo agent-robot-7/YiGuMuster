@@ -161,6 +161,13 @@ internal class MovieProbe
         Expect(Math.Abs(soldiers.GetChild(7).GlobalPosition.Y-soldiers.GetChild(0).GlobalPosition.Y-525*ui.Scale)<2,"eight rows correctly arranged");
         click("下页");Expect(soldiers.ChildCount==4 && !shows("白马先锋"),"next page");
         click("上页");Expect(shows("已收藏"),"return page");
+        click("累计击杀");Expect(vm.KillTypes && shows("虎豹骑") && shows("共 43 杀") && shows("兵种未详"),"personal victim types");
+        click("虎豹骑");Expect(vm.KillFights && shows("共 3 杀") && shows("虎牢关 · 守城战"),"victim battles");
+        click("返回汇总");Expect(vm.KillTypes && shows("虎豹骑"),"return to victim types");
+        click("查看军籍");Expect(vm.ShowCard,"back to soldier");
+        click("排序 · 军籍");Expect(vm.SortRoster && shows("单场最高") && shows("高阶击杀"),"sort menu");
+        click("单场最高");Expect(vm.SortClosed && shows("排序 · 单场最高"),"pick any sort");
+        click("排序 · 单场最高");click("军籍");Expect(vm.SortClosed && shows("排序 · 军籍"),"restore military order");
         click("类别");click("弓箭手");Expect(vm.GroupRole&&vm.GroupFiltered&&shows("弩骑兵")&&vm.Groups.Count==10,"nine branches");
         click("阶数");click("6 阶");Expect(vm.GroupRank&&vm.GroupFiltered,"rank");
         click("文化");click("幽州");Expect(vm.GroupCulture&&vm.GroupFiltered,"culture");
@@ -189,6 +196,7 @@ internal class MovieProbe
         click("备注");Expect(Math.Abs(edit.Size.Y-132*ui.Scale)<2 && shows(vm.EditCount),"larger memo editor");
         click("取消");
         click("荣誉与晋升");Expect(vm.HonorsFront && shows("老兵荣誉") && !shows("赐号"),"honors");
+        click("累计击杀");click("返回荣誉");Expect(vm.HonorsFront,"return to honors");
         click("下一页");Expect(vm.BookText && !shows("老兵荣誉"),"routes");
         click("查看军籍");Expect(vm.ShowCard,"return");
         click("军报");Expect(vm.Brief && shows("13") && shows("胜利") && shows("虎豹骑×3"),"battle");
@@ -199,6 +207,9 @@ internal class MovieProbe
         click("返回军报");Expect(vm.Brief,"back to report");
         click("击败敌将 2");Expect(vm.OfficerPage && shows("张辽") && shows("徐晃"),"officer report");
         click("返回军报");Expect(vm.Brief,"officer report back");
+        click("筛选 · 全部");Expect(vm.SortReport && shows("击败敌将"),"report filter menu");
+        click("击败敌将");Expect(vm.SortClosed && shows("筛选 · 击败敌将") && vm.Card.Person==officer,"filter officer feats directly");
+        click("筛选 · 击败敌将");click("全部");click("军报摘要");Expect(vm.Brief,"return all soldiers");
         click("阵亡名单");Expect(vm.Brief && vm.IsEmpty && shows("全部将士"),"empty battle losses");
         click("全部将士");Expect(vm.Brief && !vm.IsEmpty && shows("阵亡名单"),"restore participants");
         click("高阶明细");Expect(vm.EnemyTable && shows("虎豹骑"),"elite ledger");

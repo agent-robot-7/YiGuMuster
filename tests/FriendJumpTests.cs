@@ -72,7 +72,7 @@ internal static partial class Scenarios
         vm.ExecuteFriendBack();
         Check(vm.AtCamp&&vm.Stripes.Last().Person==member.Person,"company roster restored");
         vm.ExecuteArchiveBack();
-        vm.ExecuteReports();vm.ExecuteSort();vm.Soldiers[0].ExecuteChoose();
+        vm.ExecuteReports();vm.ExecuteSort();vm.SortOptions[1].ExecuteChoose();vm.Soldiers[0].ExecuteChoose();
         var before=vm.Card.Person;string scope=vm.SortTitle;
         vm.ExecuteComrades();vm.ArchiveRows[0].ExecuteFriend1();vm.ExecuteFriendBack();
         vm.ExecuteArchiveBack();

@@ -37,7 +37,7 @@ namespace YiGuMuster
             get{return (buffer??"").Trim().Length+" / "+(detail==7?8:detail==3?6:80)+" 字";}
         }
         [DataSourceProperty] public string CommitLabel {get{return detail==32?"确认下令":detail==33?"撤销此令":detail==34?"确认整批撤令":RecallSheet?"确认下令":detail==12?"下达调令":detail==13?"撤销调令":detail==6?"确认清空":"保存修改";}}
-        [DataSourceProperty] public string BackLabel {get{return detail==32?"重选部队":detail==34?"返回此令":MarchSheet?"返回名册":detail==13?"保留调令":detail==8 || detail==35 || FieldPage?"返回军报":detail==37?"同伴战历":detail==9?"全军统计":Confirmable?"取消":HaveCard?"查看军籍":"返回名册";}}
+        [DataSourceProperty] public string BackLabel {get{return KillPage?KillBack:detail==32?"重选部队":detail==34?"返回此令":MarchSheet?"返回名册":detail==13?"保留调令":detail==8 || detail==35 || FieldPage?"返回军报":detail==37?"同伴战历":detail==9?"全军统计":Confirmable?"取消":HaveCard?"查看军籍":"返回名册";}}
         [DataSourceProperty] public string EditText
         {
             get{return FontText.Visible(buffer);}
@@ -86,6 +86,7 @@ namespace YiGuMuster
         }
         private void SetDetail(int kind)
         {
+            ExecuteCloseSort();
             if(kind!=30){reviewedPosting=null;reviewedSite=null;}
             detail=kind;detailPage=0;
             NotifyRecall();NotifyMarch();
@@ -104,6 +105,7 @@ namespace YiGuMuster
         }
         internal bool DismissDetail()
         {
+            if(SortOpen){ExecuteCloseSort();return true;}
             if(ArchiveOpen){ExecuteArchiveBack();return true;}
             if(GraphOpen){ExecuteGraphBack();return true;}
             if(!Panel && picking31){ExecuteMarchPick();return true;}
@@ -112,6 +114,7 @@ namespace YiGuMuster
         }
         public void ExecuteBack()
         {
+            if(KillPage && ReturnFromKills())return;
             if(detail==32 && sending31!=null){ShowMarchDestinations(PlanMarch(sending31));return;}
             if(detail==34 && subject31!=null && subject31.OnMarch){ReadMarch(subject31,false);return;}
             if(detail==8 || detail==35 || FieldPage){ShowBrief();Tip("点姓名查看军籍  ·  军报按时间倒序");return;}

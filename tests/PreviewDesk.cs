@@ -38,6 +38,16 @@ internal static partial class Scenarios
         memorial.OnFinalize();
         var vm=new RosterVM(b,313,"建安九年八月初六","陈昭",x=>{},(k,n)=>"");
         views["home"]=CaptureDesk(vm);
+        vm.ExecuteSort();
+        Check(vm.SortOpen && vm.SortOptions.Count==8 && vm.SortOptions.Single(x=>x.Active).Title=="军籍","open ordering menu without cycling");
+        views["sort-menu"]=CaptureDesk(vm);
+        var current=vm.Card.Person;
+        vm.Scroll(590,460,true);
+        Check(vm.DismissDetail() && !vm.SortOpen && vm.Card.Person==current && vm.ShowCard,"wheel and escape keep selection");
+        vm.ExecuteSort();vm.SortOptions[7].ExecuteChoose();
+        Check(!vm.SortOpen && vm.SortTitle.Contains("高阶击杀"),"one click for last metric");
+        vm.ExecuteSort();vm.SortOptions[0].ExecuteChoose();
+        Check(vm.SortTitle.Contains("军籍"),"restore first option");
         vm.Sections[5].ExecuteChoose();
         views["layout"]=CaptureDesk(vm);
         vm.Card.ExecuteOlder();views["older"]=CaptureDesk(vm);vm.Card.ExecuteNewer();
@@ -49,6 +59,11 @@ internal static partial class Scenarios
         vm.ExecuteBack();
         vm.ExecuteReports();
         views["dispatch"]=CaptureDesk(vm);
+        vm.ExecuteSort();
+        Check(vm.SortReport && vm.SortOptions.Count==9 && vm.SortOptions[8].Title=="击败敌将","battle menu has nine filters");
+        views["filter-menu"]=CaptureDesk(vm);
+        vm.SortOptions[0].ExecuteChoose();
+        Check(!vm.SortOpen && vm.Brief,"choosing same filter keeps report");
         vm.ExecuteBattleElite();
         views["elite"]=CaptureDesk(vm);
         vm.Sections[0].ExecuteChoose();
@@ -103,6 +118,8 @@ internal static partial class Scenarios
         PostingPreview32(views);
         OfficerPreview321(views);
         FieldPreview330(views);
+        VictimCombatTests();
+        VictimPreview340(views);
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(sample),"preview.json"),new JavaScriptSerializer{MaxJsonLength=16000000}.Serialize(views));
     }
 }

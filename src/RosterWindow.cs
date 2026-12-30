@@ -76,6 +76,7 @@ namespace YiGuMuster
                 var input=layer.Input;
                 if(input.IsHotKeyReleased("Exit"))return model.DismissDetail();
                 if(toggle && !layer.IsFocusedOnInput())return false;
+                if(model.SortOpen)return true;
                 if(model.Editing && !model.ArchiveOpen)return true;
                 float wheel=input.GetDeltaMouseScroll();
                 if(model.GraphOpen)

@@ -1,5 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Brushes>
+  <Brush Name="YGM28.Dismiss">
+    <Layers>
+      <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#00000000" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Base" Color="#00000000" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Base" Color="#00000000" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Base" Color="#00000000" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Base" Color="#00000000" />
+      </Style>
+      <Style Name="Selected">
+        <BrushLayer Name="Base" Color="#00000000" />
+      </Style>
+    </Styles>
+  </Brush>
   <Brush Name="YGM28.Night">
     <Layers>
       <BrushLayer Name="Base" Sprite="BlankWhiteSquare_9" Color="#FBDA9000" />

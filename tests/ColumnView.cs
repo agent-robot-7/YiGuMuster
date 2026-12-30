@@ -64,7 +64,7 @@ internal static partial class Scenarios
         Check(vm.GroupColumn && vm.ColumnTabs && !vm.BatchPicking && !vm.RecallTools && !vm.TroopTabs &&
             vm.Groups.Count==3 && !vm.CanSelect && !vm.CanCommission && !vm.ShowTeamButton,"transfer tab excludes party actions");
         vm.Groups.Single(x=>x.Title==label).ExecuteChoose();
-        vm.ExecuteSort();
+        vm.ExecuteSort();vm.SortOptions[1].ExecuteChoose();
         Check(vm.ListHeader.Contains("9 人") && vm.Card.NumberLine.Contains(label) && vm.Soldiers.Count==8 && vm.HaveNext &&
             vm.Card.HistoryRows.Any(x=>x.HistoryTag=="调防") && vm.Card.HistoryRows.Any(x=>x.HistoryTag=="伤愈"),"group by captain with history");
             Check(vm.Soldiers.Single(x=>x.Person.Wounded).Status=="负伤·赵云所部","wounded status legible in column");

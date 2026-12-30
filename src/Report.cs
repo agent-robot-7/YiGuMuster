@@ -110,15 +110,22 @@ namespace YiGuMuster
                         (row.Recommended?16:0)|(row.Inferred?32:0)|(row.Away?64:0);
                     json.Append('[').Append(row.No).Append(',').Append(Quote(row.Unit)).Append(',')
                         .Append(row.Kills).Append(',').Append(row.Estimated).Append(',').Append(flags);
+                    bool hasOthers=row.OtherVictims!=null && row.OtherVictims.Count>0;
                     if(row.Elites.Count>0)
                     {
                         json.Append(',');
                         EliteRows(json,row.Elites);
                     }
+                    else if(row.Officers.Length!=0 || hasOthers)json.Append(",null");
                     if(row.Officers.Length!=0)
                     {
-                        if(row.Elites.Count==0)json.Append(",null");
                         json.Append(",[").Append(String.Join(",",Array.ConvertAll(row.Officers,Quote))).Append(']');
+                    }
+                    else if(hasOthers)json.Append(",null");
+                    if(hasOthers)
+                    {
+                        json.Append(',');
+                        EliteRows(json,row.OtherVictims);
                     }
                     json.Append(']');
                 }

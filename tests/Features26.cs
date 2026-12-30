@@ -74,13 +74,13 @@ internal static partial class Scenarios
         Check(vm.Body.Contains("7 阶") && vm.Body.Contains("虎豹骑") && !vm.Body.Contains("估算") && vm.Body.Contains("× 23") && vm.MorePages,"report per type");
         vm.ExecuteDetailNext();Check(vm.Body.Contains(p.Name),"battle personal credit");
         vm.ExecuteBack();Check(vm.Brief,"return to battle");
-        for(int i=0;i<7;i++)vm.ExecuteSort();
+        vm.ExecuteSort();vm.SortOptions[7].ExecuteChoose();
         Check(vm.Soldiers.Count==1 && vm.Soldiers[0].Count=="高阶 23","report filter by elite credit");
         vm.SearchText="虎豹骑";Check(vm.GroupHeader.Contains("22 场"),"search killed troop");vm.ExecuteClear();
         vm.OpenReport(book.Reports[0]);Check(vm.Body.Contains("未记录"),"legacy summary");
         vm.ExecuteBattleElite();Check(vm.Body.Contains("未记录"),"legacy details");
         vm.Sections[0].ExecuteChoose();
-        for(int i=0;i<7;i++)vm.ExecuteSort();
+        vm.ExecuteSort();vm.SortOptions[7].ExecuteChoose();
         Check(vm.Card.Person==p && vm.Soldiers[0].Count=="高阶 506","elite ranking");
         vm.ExecutePersonalElite();Check(vm.Body.Contains("506") && vm.MorePages,"career ledger");
         vm.ExecuteDetailNext();Check(vm.Body.Contains("第23日") && vm.Body.Contains("虎豹骑"),"individual by battle");

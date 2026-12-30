@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
 
 namespace YiGuMuster
 {
@@ -310,7 +310,7 @@ namespace YiGuMuster
             }
             catch(Exception e) { Warn(e); }
         }
-        private bool badMarchOrders,badPostings,badOfficers,badFieldRecords;
+        private bool badMarchOrders,badPostings,badOfficers,badFieldRecords,badVictims;
         public override void SyncData(IDataStore data)
         {
             const string prefix="yg_muster_1_";
@@ -339,6 +339,8 @@ namespace YiGuMuster
                     }
                     try {OfficerStorage.Load(data,book);}
                     catch(Exception e){badOfficers=true;Debug.Print("[YiGuMuster] Officer load: "+e);}
+                    try {VictimStorage.Load(data,book);}
+                    catch(Exception e){badVictims=true;Debug.Print("[YiGuMuster] Victim load: "+e);}
                     try {FieldStorage.Load(data,book);}
                     catch(Exception e){badFieldRecords=true;Debug.Print("[YiGuMuster] Field load: "+e);}
                 }
@@ -380,6 +382,12 @@ namespace YiGuMuster
                     {
                         Debug.Print("[YiGuMuster] Officer save: "+ex);
                         Message("军报的敌将明细保存异常，个人战历仍保留记录。请另存新档。",Colors.Yellow);
+                    }
+                    try{VictimStorage.Save(data,book);}
+                    catch(Exception ex)
+                    {
+                        Debug.Print("[YiGuMuster] Victim save: "+ex);
+                        Message("个人击杀明细保存异常，击杀总数仍保留。请另存新档。",Colors.Yellow);
                     }
                     try{FieldStorage.Save(data,book);}
                     catch(Exception ex)
@@ -474,6 +482,7 @@ namespace YiGuMuster
                     if(badMarchOrders)Message("分队调令读取失败，未执行调遣。军籍保留，请核对后重新下令。",Colors.Yellow);
                     if(badPostings)Message("调防批次读取失败，原驻军列入未分批。军籍和调令另行保留。",Colors.Yellow);
                     if(badOfficers)Message("军报的敌将明细未能读入，仍可查看个人战历。",Colors.Yellow);
+                    if(badVictims)Message("部分击杀明细未能读入，军籍与击杀总数仍保留。请另存新档。",Colors.Yellow);
                     if(badFieldRecords)Message("军报的交战双方资料未能读入，军籍与战绩仍可查看。",Colors.Yellow);
                     Message("大地图按字母 O 或 F8 查看军中名册。",Colors.Cyan);
                     if(!IncidentsReady || !TavernReady)

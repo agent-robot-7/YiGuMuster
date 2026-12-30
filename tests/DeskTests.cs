@@ -110,7 +110,7 @@ internal static partial class Scenarios
         Check(MusterBehavior.MarkFounders(book,"某年","汉")==24 && MusterBehavior.MarkFounders(book,"某年","汉")==0 && p.Founder,"founding recognition idempotent");
         for(int i=0;i<7;i++)
         {
-            vm.ExecuteSort();
+            vm.ExecuteSort();vm.SortOptions[i+1].ExecuteChoose();
             if(i>=3 && i<6)Check(vm.Card.Person==p,"sort "+vm.SortTitle);
             if(i==6)Check(vm.SortTitle.Contains("高阶") && vm.Soldiers.All(x=>x.Count=="高阶 0"),"elite sort no duplicate confirmation column");
         }
@@ -144,8 +144,8 @@ internal static partial class Scenarios
         Check(vm.HavePreviousGroup && vm.Brief && vm.Body.Contains("今日1"),"old reports page");
         vm.SearchText="北海";Check(vm.Groups.Count==1 && vm.Soldiers.Count==3 && vm.Body.Contains("北海"),"battle search");
         vm.SearchText="孙南风";Check(vm.Soldiers.Count==1&&vm.Card.Person==p,"battle participant search");
-        vm.ExecuteClear();vm.ExecuteSort();Check(vm.Soldiers.Count==2,"exclude escorts from fought");
-        vm.ExecuteSort();Check(vm.Soldiers.Count==1&&vm.Card.Person.No==2,"first blood");
+        vm.ExecuteClear();vm.ExecuteSort();vm.SortOptions[1].ExecuteChoose();Check(vm.Soldiers.Count==2,"exclude escorts from fought");
+        vm.ExecuteSort();vm.SortOptions[2].ExecuteChoose();Check(vm.Soldiers.Count==1&&vm.Card.Person.No==2,"first blood");
         vm.ExecuteStats();Check(vm.Stats && vm.Annual.Count==4 && vm.MorePages &&
             vm.Annual.All(y=>y.FatalWidth<=200 && y.InjuryWidth<=200),"annual casualty overview");
         vm.ExecuteDetailNext();vm.ExecuteDetailNext();Check(vm.Annual.Count==2 && !vm.MorePages,"all years");

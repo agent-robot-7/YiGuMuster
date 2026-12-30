@@ -22,6 +22,7 @@ namespace YiGuMuster
             internal int Kills;
             internal List<string> Officers;
             internal readonly List<EliteKill> Elites=new List<EliteKill>();
+            internal List<EliteKill> OtherVictims;
         }
         private sealed class Stack
         {
@@ -126,7 +127,7 @@ namespace YiGuMuster
             if(kill)
             {
                 slot.Kills++;
-                if(victim!=null)victim.Count(slot.Elites,false);
+                if(victim!=null)victim.Count(slot.Elites,ref slot.OtherVictims,false);
             }
             return slot.Member;
         }
@@ -178,7 +179,7 @@ namespace YiGuMuster
                     origin(p);
                     ledger.ColumnResult(p,seat.Fought,seat.Kills,seat.Elites,
                         seat.Outcome==RosterTroopState.Killed,seat.Outcome==RosterTroopState.WoundedInThisBattle,
-                        seat.Inferred,seat.Attacker,seat.Officers);
+                        seat.Inferred,seat.Attacker,seat.Officers,seat.OtherVictims);
                 }
             }
         }

@@ -21,6 +21,7 @@ namespace YiGuMuster
             internal readonly Dictionary<PartyBase,BattleContext> Sides=new Dictionary<PartyBase,BattleContext>();
             internal readonly Dictionary<PartyBase,MapEventParty> Parties=new Dictionary<PartyBase,MapEventParty>();
             internal readonly Dictionary<PartyBase,ColumnBattle> Columns=new Dictionary<PartyBase,ColumnBattle>();
+            internal PrisonWatch Prison;
             internal readonly Dictionary<Person,PartyBase> Origins=new Dictionary<Person,PartyBase>();
             internal bool Live,Simulated,Done,Deployed;
         }
@@ -125,6 +126,8 @@ namespace YiGuMuster
                     if(members!=null && members.Count!=0 && f.Parties.TryGetValue(party,out entry))
                     {
                         f.Columns.Add(party,new ColumnBattle(members,entry,Guid.NewGuid().GetHashCode()));
+                        if(f.Prison==null)f.Prison=new PrisonWatch();
+                        f.Prison.Observe(battle,party,members);
                         columnWatches.Remove(party.MobileParty);
                         columnWatches.Add(party.MobileParty,new ColumnWatch{Battle=battle});
                     }
@@ -152,7 +155,16 @@ namespace YiGuMuster
         private void Added(PartyBase party)
         {
             if(!live||failed||party==null)return;
-            try { if(party.MapEvent!=null && Relevant(party))Join(party.MapEvent,party); }
+            try
+            {
+                var battle=party.MapEvent;
+                if(battle==null)return;
+                if(Relevant(party))Join(battle,party);
+                // An untracked reinforcement can carry the same troop type or
+                // receive prisoners. Include it in both before/after totals.
+                Fight f;
+                if(fights.TryGetValue(battle,out f) && f.Prison!=null && !f.Done)f.Prison.Observe(battle);
+            }
             catch(Exception e){Warn(e);}
         }
         internal void BeginMission(MapEvent battle)
@@ -314,7 +326,12 @@ namespace YiGuMuster
             {
                 bool casualties=(battle.AttackerSide!=null&&battle.AttackerSide.TroopCasualties>0)||
                                 (battle.DefenderSide!=null&&battle.DefenderSide.TroopCasualties>0);
-                if(!casualties&&!f.Simulated&&!f.Live&&!f.Ledger.Contact)return;
+                if(!casualties&&!f.Simulated&&!f.Live&&!f.Ledger.Contact)
+                {
+                    if(f.Prison!=null && battle.DefeatedSide!=TaleWorlds.Core.BattleSideEnum.None)
+                        f.Prison.Finish(battle,book,clock==null?Today:roll.Day,clock==null?Date:clock());
+                    return;
+                }
                 var titles=new Dictionary<PartyBase,string>();
                 foreach(var pair in f.Sides)
                 {
@@ -378,12 +395,13 @@ namespace YiGuMuster
                         catch(Exception error){Debug.Print("[YiGuMuster] Column participants: "+error);}
                     }
                 }
-                f.Ledger.Commit(roll,clock==null?Date:clock(),title,delegate(Person p){
+                string date=clock==null?Date:clock();
+                f.Ledger.Commit(roll,date,title,delegate(Person p){
                     PartyBase origin;
                     string text;
                     return f.Origins.TryGetValue(p,out origin)&&titles.TryGetValue(origin,out text)?text:null;
                 },details);
-                if(f.Columns.Count!=0)AfterColumnBattle(battle);
+                if(f.Prison!=null)f.Prison.Finish(battle,book,details.Report.Day,date);
                 if(own)RecordAnnalBattle(battle,details.Report,f.Live);
             }
             finally
@@ -395,7 +413,7 @@ namespace YiGuMuster
                     if(mobile!=null && columnWatches.TryGetValue(mobile,out watch) && watch.Battle==battle)
                         columnWatches.Remove(mobile);
                 }
-                f.Columns.Clear();f.Sides.Clear();f.Origins.Clear();f.Parties.Clear();f.Ledger=null;
+                f.Prison=null;f.Columns.Clear();f.Sides.Clear();f.Origins.Clear();f.Parties.Clear();f.Ledger=null;
                 if(own && reconcile)Capture(true);
             }
         }

@@ -23,7 +23,7 @@ namespace YiGuMuster
             if(!transfer.Column)transfer.Owner=Owner(Settlement.Find(transfer.Id));
             pendingTransfer=transfer;
             dirty=true;
-            try { Capture(true); }
+            try { Capture(true); if(!transfer.Column)RememberGuard(Settlement.Find(transfer.Id)); }
             catch(Exception e) { pendingTransfer=null; Warn(e); }
         }
         private void CheckPosts()
@@ -55,6 +55,7 @@ namespace YiGuMuster
                         }
                     }
                     book.CheckPost(id,Owner(site),stock,now);
+                    RememberGuard(site);
                 }
             }
             catch(Exception e) { Warn(e); }

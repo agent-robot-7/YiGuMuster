@@ -60,8 +60,17 @@ internal static partial class Scenarios
             {
                 Check(TransferHooks.Install(h),"install garrison hooks");
                 Check(CombatHooks.Install(h),"install simulated combat hooks");
-                Check(ColumnEvents.Install(h),"install promotion and prisoner observers");
+                Check(ColumnEvents.Install(h),"install promotion observer");
+                Check(MusterBehavior.InstallDisbandWatch(h),"install fortification merge observer");
                 CheckCommitGate(h);
+                var observed=h.GetPatchedMethods().ToArray();
+                foreach(var blocked in new[]{"CaptureDefeatedPartyMembers","ApplyEscapeChanceToExceededPrisoners",
+                    "LeaveTroopsToGarrison","TakeTroopsFromGarrison","ApplyInternal"})
+                    Check(!observed.Any(x=>x.Name==blocked),"no competing listener on "+blocked);
+                var merge=observed.Single(x=>x.Name=="MergeDisbandPartyToFortification");
+                var info=Harmony.GetPatchInfo(merge);
+                Check(info.Prefixes.Count(x=>x.owner==id)==1 && info.Postfixes.Count(x=>x.owner==id)==1,
+                    "fort merge exactly once");
                 for(int i=0;i<targets.Length;i++)
                 {
                     var p=Harmony.GetPatchInfo(targets[i]);

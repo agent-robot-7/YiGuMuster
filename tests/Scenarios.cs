@@ -189,6 +189,8 @@ internal static partial class Scenarios
         CheckColumnBattles();
         CheckColumnService(a,b);
         CheckMarch(a,b);
+        CheckPrisonWatch();
+        CheckGarrisonLinks(a,b);
         CheckSelectAll29(a,b);
         CheckFriendJumps29();
         CheckElite();

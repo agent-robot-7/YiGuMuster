@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.1.1.0")]
 
 namespace YiGuMuster
 {
@@ -42,6 +42,7 @@ namespace YiGuMuster
                 current.IncidentsReady=IncidentIntake.Install(hooks);
                 current.TavernReady=Tavern.Install(hooks);
                 current.ColumnEventsReady=ColumnEvents.Install(hooks);
+                current.DisbandReady=MusterBehavior.InstallDisbandWatch(hooks);
             }
             catch(Exception e) { Debug.Print("[YiGuMuster] Initialization: "+e); }
         }
@@ -111,6 +112,7 @@ namespace YiGuMuster
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this,ProcessRecalls);
             RegisterCareers();
             RegisterBattles();
+            RegisterGarrisonWatch();
             RegisterAnnals();
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,ObserveAnnals);
             CampaignEvents.KingdomCreatedEvent.AddNonSerializedListener(this,RecognizeFounders);
@@ -136,6 +138,7 @@ namespace YiGuMuster
             InformationManager.DisplayMessageInternal+=NoteArrivals;
             StartCareers();
             StartAnnals();
+            RememberGuards();
             ResumeBattles();
             try { ParadeDialog.Register(starter); }
             catch(Exception e) { Debug.Print("[YiGuMuster] Parade conversation: "+e); }
@@ -438,7 +441,8 @@ namespace YiGuMuster
                 WarReport dispatch=reports.Poll(book,autoReady);
                 if(!welcome)
                 {
-                    if(!ColumnEventsReady)Message("分队晋升或俘虏记录未完全启用，请检查游戏版本。",Colors.Yellow);
+                    if(!ColumnEventsReady)Message("分队晋升记录未完全启用，请检查游戏版本。",Colors.Yellow);
+                    if(!DisbandReady)Message("分队解散后并入驻军的记录未启用，请检查游戏版本。",Colors.Yellow);
                     if(badMarchOrders)Message("分队调令读取失败，未执行调遣。军籍保留，请核对后重新下令。",Colors.Yellow);
                     Message("大地图按字母 O 或 F8 查看军中名册。",Colors.Cyan);
                     if(!IncidentsReady || !TavernReady)

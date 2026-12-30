@@ -191,6 +191,7 @@ internal static partial class Scenarios
         CheckMarch(a,b);
         CheckPrisonWatch();
         CheckGarrisonLinks(a,b);
+        CheckPostBatches(a,b);
         CheckSelectAll29(a,b);
         CheckFriendJumps29();
         CheckElite();

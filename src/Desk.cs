@@ -86,6 +86,7 @@ namespace YiGuMuster
         }
         private void SetDetail(int kind)
         {
+            if(kind!=30){reviewedPosting=null;reviewedSite=null;}
             detail=kind;detailPage=0;
             NotifyRecall();NotifyMarch();
             UpdateFolio();
@@ -117,7 +118,7 @@ namespace YiGuMuster
             if(detail==9){ExecuteStats();return;}
             if(!HaveCard && (Brief || detail==1)){SwitchSection(6);return;}
             SetDetail(0);
-            Tip(InBattle?"点「军报摘要」返回战果，选中士兵可直接申请册封。":DefaultTip);
+            Tip(GroupPosting?PostingHelp():InBattle?"点「军报摘要」返回战果，选中士兵可直接申请册封。":DefaultTip);
         }
         public void ExecuteDetailPrev(){if(PriorPages){detailPage--;UpdatePage();}}
         public void ExecuteDetailNext(){if(MorePages){detailPage++;UpdatePage();}}
@@ -144,7 +145,7 @@ namespace YiGuMuster
             Filter();
             Tip(ColumnTabs?"仅列从主队调出的在册将士  ·  点主将查看麾下军籍":
                 AwayReports?"仅列主队未参战的军报  ·  搜主将或军籍号查战历":
-                RecallTools?"全选包含当前筛选的所有页，点「调回」核对归期。":batch||section==9?"战斗 Ctrl + B 集合  ·  只调已上场的健康主队士兵":InBattle?
+                RecallTools?(GroupPosting?PostingHelp():PostHelp):batch||section==9?"战斗 Ctrl + B 集合  ·  只调已上场的健康主队士兵":InBattle?
                 "点姓名查看军籍  ·  军报按时间倒序":section==12?"左栏选兵种，点姓名看军籍。点营名可回到本营。":DefaultTip);
         }
         public void ExecuteFavorites(){SwitchSection(8);}
@@ -207,9 +208,16 @@ namespace YiGuMuster
             var unit27=book.CorpsOf(p);
             if(r==null && unit27!=null && sort!=3)sub=unit27.Name+" · "+p.Unit;
             string state=r==null?StateOf(p):Outcome(r);
+            if(RecallTools && p.Posting!=null && !p.Wounded && (ByPost && group!="" || GroupPosting && group==""))
+                state="第"+p.Posting.Id+"批";
             if(r==null && p.Detached && p.Wounded)state="负伤·"+ColumnLabel(p);
             if(r==null && p.Ordered)state=OrderStatus(p);
             if(r==null && p.OnMarch)state=p.Marching.Wait.Length>0?"暂缓调遣":p.Marching.Due<=ReadHour()?"待交接":March.Span(p.Marching.Due-ReadHour())+"后调动";
+            if(GroupPosting && group!="")
+            {
+                if(p.OnMarch)state="调遣中";
+                else if(p.Wounded && !p.Ordered)state="负伤";
+            }
             string count=r==null?Metric(p):r.TotalKills+" 杀";
             if(r!=null && scope==7)
             {

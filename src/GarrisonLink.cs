@@ -117,6 +117,7 @@ namespace YiGuMuster
                     else Columns.Remove(link.ColumnId);
                 }
                 var dest=link.Taking?Column(link.ColumnId):At(link.Site);
+                PostBatch posting=null;
                 foreach(var p in moved)
                 {
                     if(p.Ordered)p.Note(now.Date,"撤销调令 · 已随"+link.ColumnName+"离开驻地");
@@ -131,7 +132,7 @@ namespace YiGuMuster
                     {
                         p.ClearColumn();p.ClearOrder();
                         p.Post=link.Site;p.PostOwner=link.Owner;p.PostName=link.SiteName;
-                        p.Note(now.Date,"调防"+link.SiteName+" · "+link.ColumnName+
+                        EnlistPost(ref posting,p,now.Date,link.ColumnName,link.ColumnName+
                             (link.Disband?"解散，编入驻军":"留兵驻守")+" · "+p.Unit);
                     }
                     p.Squad=false;

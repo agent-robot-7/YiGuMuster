@@ -132,8 +132,9 @@ internal class MovieProbe
         report.Rows.Add(new WarRow{No=friend.No,Unit=friend.Unit,Fought=true});
         Expect(book.CreateCorps("同甘营","建安三年二月初一",book.All)==null,"prepare company");
         UnitFacet.Provider=_=>new UnitFacet{Category="弓箭手",Tier=6,CultureId="you",CultureName="幽州"};
+        var posting=new PostBatch{Id=6,Count=9,Date="建安三年二月下旬",From="主队"};
         for(int i=13;i<=23;i++)
-            book.Register(new Person{No=i,Name="林"+i,Unit="弓手",Kind="offer",Post="luoyang",PostName="洛阳",PostOwner="own",Joined="建安三年",Initial="弓手",Bio="兵",Origin="中原",Source="应募"});
+            book.Register(new Person{No=i,Name="林"+i,Unit="弓手",Kind="offer",Post="luoyang",PostName="洛阳",PostOwner="own",Posting=i<=21?posting:null,Joined="建安三年",Initial="弓手",Bio="兵",Origin="中原",Source="应募"});
         book.Register(new Person{No=24,Name="陈原",Unit="弓手",Kind="offer",ColumnId="zhao",ColumnName="赵云所部",
             ColumnLeader="leader",Joined="建安三年",Initial="弓手",Bio="兵",Origin="中原",Source="应募"});
         var columnReport=new WarReport{Own=false,Day=1,Date="建安三年二月初六",Title="赵云所部 · 宛城 · 野战进攻 · 胜利 · 自动战斗"};
@@ -217,7 +218,11 @@ internal class MovieProbe
         click("现役成员");Expect(vm.CanFriendBack && vm.ListHeader.Contains("12 人") && shows("建营"),"browse active members");
         click("返回部曲");Expect(vm.AtCamp,"return to company");
         click("返回名册");vm.ReadHour=()=>700;vm.PlanRecall=p=>RecallPlan.Route(150,700);
-        click("驻军 11");click("全选");Expect(vm.CanCallGroup && shows("调回 11 人"),"garrison select all");
+        click("驻军 11");click("批次");click("洛阳 · 9 人");
+        Expect(vm.GroupPosting && vm.CanRecallHere && shows("整批调回") && vm.HaveNext,"garrison posting across pages");
+        click("整批调回");Expect(vm.PostingPreview && shows("调回第6批") && vm.CallReady=="9 人","posting preview");
+        click("取消");Expect(!book.Orders().Any() && vm.CanRecallHere,"posting cancel");
+        click("驻地");click("全选");Expect(vm.CanCallGroup && shows("调回 11 人"),"garrison select all");
         click("调回 11 人");Expect(vm.RecallSheet&&shows("预计 2 天后归队")&&shows("确认下令"),"preview bulk recall");
         click("取消");Expect(!book.Orders().Any(),"cancel bulk recall");
         click("调回 11 人");click("确认下令");Expect(book.Orders().Count()==11&&shows("调令 11"),"issue bulk orders");

@@ -70,7 +70,7 @@ namespace YiGuMuster
         [DataSourceProperty] public SoldierCardVM Card {get;private set;}
         [DataSourceProperty] public string Owner {get;private set;}
         [DataSourceProperty] public string Date {get{return (date??"").Replace(" ","");}}
-        [DataSourceProperty] public string SearchHint {get{return ColumnTabs?"搜主将、姓名、兵种或军籍号":InBattle?"搜战场、日期、姓名、兵种或击杀者":"搜姓名、兵种、备注、来源或称号";}}
+        [DataSourceProperty] public string SearchHint {get{return RecallTools?"搜驻地、姓名、兵种或军籍号":ColumnTabs?"搜主将、姓名、兵种或军籍号":InBattle?"搜战场、日期、姓名、兵种或击杀者":"搜姓名、兵种、备注、来源或称号";}}
         [DataSourceProperty] public string SearchText
         {
             get {return FontText.Visible(search);}
@@ -90,6 +90,7 @@ namespace YiGuMuster
                     group==""?(ColumnTabs?"全部分队":section==12?"现役成员":tabs[section]):groups.First(g=>g.Key==group).Title;
                 if(section==12&&rosterCamp!=null)
                     label=group==""?Clip(rosterCamp.Name,8):Clip(label,12);
+                if(GroupPosting)label=PostingHeading();
                 if(label.Length>12)label=Clip(label,12);
                 return label+"  ·  "+visible.Count+" 人";
             }
@@ -170,6 +171,7 @@ namespace YiGuMuster
         private void ChooseGroup(RosterChoiceVM row)
         {
             if(InBattle){SelectReport(Int32.Parse(row.Key));return;}
+            if(GroupPosting && row.Key!=group)ClearRecallSelection();
             group=row.Key;
             Notify("GroupFiltered");
             foreach(var item in Groups) item.Active=item.Key==group;
@@ -185,7 +187,7 @@ namespace YiGuMuster
                     item.Subtitle,image,item.Mark));
             }
             Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered");
-            Notify("PostTab31","ColumnTabs","GroupColumn","AwayReports","ShowReportSwitch","ShowBatchButton","ReportSwitchLabel");
+            Notify("PostTab31","GroupPosting","ColumnTabs","GroupColumn","AwayReports","ShowReportSwitch","ShowBatchButton","ReportSwitchLabel");
             Notify("GroupHeader","ColumnName","ColumnCount","GroupPage","GroupPaged","HavePreviousGroup","HaveNextGroup");
         }
         private void SortPeople()
@@ -215,6 +217,7 @@ namespace YiGuMuster
             Notify("OwnCampLabel","HasOwnCamp","OwnUnit","OwnUnitSize","NoOwnCamp");
             Notify("HaveCard","IsEmpty","CommissionLabel","CanCommission","RecordAction","CanOpenRecord");
             UpdateTools();
+            if(GroupPosting)Tip(PostingHelp());
         }
         internal void Move(int delta)
         {
@@ -251,7 +254,7 @@ namespace YiGuMuster
             }
         }
         public void ExecuteClear() {SearchText="";}
-        public void ExecuteAll() {if(InBattle){ShowBrief();return;}groupPage=0;group="";ShowGroups();SortPeople();}
+        public void ExecuteAll() {if(InBattle){ShowBrief();return;}if(GroupPosting)ClearRecallSelection();groupPage=0;group="";ShowGroups();SortPeople();}
         public void ExecuteSort() {if(InBattle)scope=(scope+1)%scopes.Length;else sort=(sort+1)%sorting.Length;SortPeople();}
         public void ExecuteGroupBack() {if(HavePreviousGroup){groupPage--;ShowGroups();}}
         public void ExecuteGroupNext() {if(HaveNextGroup){groupPage++;ShowGroups();}}

@@ -89,12 +89,13 @@ function choiceMug(x,y,wide) {
 function groupTabs(source,first){
     const modes=['Role','Rank','Name','Culture']
     if(first)modes.unshift(first)
-    const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'@PostTab31',Column:'主将'}
-    const width=first?70:88
+    if(source==='@RecallTools')modes.splice(1,0,'Posting')
+    const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'@PostTab31',Column:'主将',Posting:'批次'}
+    const width=Math.floor(352/modes.length)
     return layer(28,228,352,51,source,map(modes,(mode,i)=>
-        b('Group'+mode,i*width,0,width,50,label[mode],'Night',21,'','','@Group'+mode)))
+        b('Group'+mode,i*width,0,width,50,label[mode],'Night',width<70?20:21,'','','@Group'+mode)))
 }
-const heading=groupTabs('@TroopTabs')+groupTabs('@StationTabs','Post')+groupTabs('@ColumnTabs','Column')+
+const heading=groupTabs('@TroopTabs')+groupTabs('@RecallTools','Post')+groupTabs('@OrdersList','Post')+groupTabs('@ColumnTabs','Column')+
     layer(28,226,352,52,'@ReportTabs',title(7,0,74,52,'@ColumnName',27,ivory)+t(85,2,124,50,'@ColumnCount',20,mist)+b('All',225,3,124,46,'@AllLabel','Night',20))+
     t(418,227,406,51,'@ListHeader',25,ivory)+b('Sort',839,228,198,49,'@SortTitle','Night',21)+
     bar(32,281,346,'E3BE7B88')+bar(403,281,636,'E3BE7B88')+vert(390,236,698)
@@ -130,7 +131,7 @@ const indexFoot=layer(29,890,238,50,'@GroupPaged',pager(0,0,238,50,'GroupBack','
         b('RecallPage',0,0,91,50,'选本页','Night',19,'@ShowCard')+
         b('SelectAll',92,0,90,50,'@SelectAllLabel','Slate',20,'@CanSelectAll')+
         b('ClearCalls',183,0,76,50,'清空','Night',19,'@ShowCard')+
-        b('CallGroup',260,0,176,50,'@RecallCallText','Jade',20,'@CanCallGroup'))+
+        b('CallGroup',260,0,176,50,'@RecallCallText','Jade',20,'@CanRecallHere'))+
     bar(32,946,1009)+t(38,948,1006,44,'@Footer',19,mist)
 const bookPage=box(1066,108,708,864,parchment)+wash('scroll',1066,108,708,864)
 const profileHead=wash('portrait',24,10,209,178)+mug(20,8,218,180,'@HasPortrait',true)+
@@ -228,6 +229,7 @@ const callSheet=layer(0,0,708,784,'@RecallSheet',
         box(0,16,4,22,pine,'@Active')+ink(12,0,192,53,'@Title',22)+center(205,0,109,53,'@Count',21,pine)+
         ink(327,0,300,53,'@Subtitle',20,black)+bar(5,53,617,'9577474F')),false,'',{DoNotAcceptEvents:true})+
     layer(153,650,398,49,'@RoutePaging',pager(0,0,398,49,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',110))+
+    center(36,650,636,49,'@PostingSummary',20,pine,'@PostingPreview')+
     bar(39,710,628,rule)+center(36,718,636,54,'到期前留守原驻地。主队满员时，等待空位再归队。',20,fade))
 const order=layer(0,0,708,778,'@OrderPanel',
     ink(46,130,331,49,'@CalledName',32)+right(389,130,271,49,'@CalledNumber',21,fade)+

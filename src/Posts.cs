@@ -31,6 +31,7 @@ namespace YiGuMuster
         private static void Unpost(Person p)
         {
             p.ClearOrder();
+            p.Posting=null;
             p.Post=""; p.PostName=""; p.PostOwner="";
         }
         private static void EndPosting(Person p,Roll now,string reason)
@@ -142,6 +143,7 @@ namespace YiGuMuster
         }
         private void FinishTransfer(Transfer t,Roll main,Dictionary<string,int> outgoing,int transferLimit)
         {
+            PostBatch posting=null;
             foreach(var pair in outgoing)
             {
                 var soldiers=Members(pair.Key);
@@ -175,7 +177,7 @@ namespace YiGuMuster
                     {
                         p.Post=t.Id; p.PostName=t.Name; p.PostOwner=t.Owner??"";
                         At(t.Id).Add(p);
-                        p.Note(main.Date,"调防"+t.Name+" · "+p.Unit);
+                        EnlistPost(ref posting,p,main.Date,"主队",p.Unit);
                     }
                 }
             }

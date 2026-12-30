@@ -21,7 +21,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool HasSearch {get{return !String.IsNullOrEmpty(search);}}
         [DataSourceProperty] public bool GroupPaged {get{return !RoleList && groups.Count>PageSize;}}
         [DataSourceProperty] public string ColumnName {get{return InBattle?"军报":GroupCaption;}}
-        [DataSourceProperty] public string ColumnCount {get{return InBattle?groups.Count+" 场":(groups.Count-1)+(GroupColumn?" 支":ByPost?" 处":GroupName?" 种":" 类");}}
+        [DataSourceProperty] public string ColumnCount {get{return InBattle?groups.Count+" 场":(groups.Count-1)+(GroupColumn?" 支":GroupPosting?" 组":ByPost?" 处":GroupName?" 种":" 类");}}
         [DataSourceProperty] public bool PeoplePaged {get{return HaveNext || HavePrevious;}}
         [DataSourceProperty] public bool IsMarked {get{return ShowCard && Card.Person.Favorite;}}
         [DataSourceProperty] public bool IsChosen {get{return ShowCard && !Card.Person.Detached && Card.Person.Squad;}}

@@ -13,13 +13,14 @@ namespace YiGuMuster
         private sealed class OrderLine
         {
             internal Person Person;
+            internal PostBatch Posting;
             internal string Post,Owner,Reason;
             internal int Days;
             internal long Hour;
             internal bool Ready {get{return Reason.Length==0;}}
             internal bool Same(OrderLine x)
             {
-                return x!=null && x.Person==Person && x.Post==Post && x.Owner==Owner &&
+                return x!=null && x.Person==Person && x.Post==Post && x.Owner==Owner && x.Posting==Posting &&
                     x.Days==Days && x.Reason==Reason;
             }
         }
@@ -33,18 +34,19 @@ namespace YiGuMuster
         [DataSourceProperty] public bool RecallSheet {get{return detail==30;}}
         [DataSourceProperty] public bool RoutePaging {get{return RecallSheet&&routes.Count>RouteCount;}}
         [DataSourceProperty] public bool CanCallGroup {get{return RecallTools&&ShowCard&&recallPicked.Count>0;}}
-        [DataSourceProperty] public string RecallCallText {get{return recallPicked.Count==0?"批量调回":"调回 "+recallPicked.Count+" 人";}}
+        [DataSourceProperty] public string RecallCallText {get{return WholePosting?"整批调回":recallPicked.Count==0?"批量调回":"调回 "+recallPicked.Count+" 人";}}
         [DataSourceProperty] public string CallTotal {get{return quote.Count+" 人";}}
         [DataSourceProperty] public string CallReady {get{return quote.Count(x=>x.Ready)+" 人";}}
         [DataSourceProperty] public string CallBlocked {get{return quote.Count(x=>!x.Ready)+" 人";}}
         private void NotifyRecall()
         {
             Notify("RecallTools","SquadButton","RecallSheet","RoutePaging","CanCallGroup","RecallCallText",
-                "CallTotal","CallReady","CallBlocked","RecordAction");
+                "CallTotal","CallReady","CallBlocked","RecordAction","PostingPreview","PostingSummary","CanRecallHere");
         }
         private void ClearRecallSelection()
         {
             recallPicked.Clear();recallPicking=false;quote.Clear();routes.Clear();shownRoutes.Clear();
+            reviewedPosting=null;reviewedSite=null;
         }
         private void NarrowSelection()
         {
@@ -79,12 +81,12 @@ namespace YiGuMuster
             var lines=new List<OrderLine>();
             var distances=new Dictionary<string,RecallPlan>();
             bool native=PlanRecall==(Func<Person,RecallPlan>)MusterBehavior.QuoteRecall;
-            foreach(var p in recallPicked.OrderBy(x=>x.No))
+            foreach(var p in RecallCandidates().OrderBy(x=>x.No))
             {
                 var plan=!book.AtPost(p)?RecallPlan.Refused("已离开驻地"):
                     (p.Ordered||p.OnMarch)?RecallPlan.Refused("已有调令"):
                     native?MusterBehavior.QuoteForGroup(p,distances):PlanRecall(p);
-                lines.Add(new OrderLine{Person=p,Post=p.Post,Owner=p.PostOwner,Days=plan.Days,Hour=plan.Hour,Reason=plan.Error??""});
+                lines.Add(new OrderLine{Person=p,Posting=p.Posting,Post=p.Post,Owner=p.PostOwner,Days=plan.Days,Hour=plan.Hour,Reason=plan.Error??""});
             }
             return lines;
         }
@@ -104,20 +106,28 @@ namespace YiGuMuster
                 routes.Add(new RosterChoiceVM("",Clip(Place(g.First().Person),8),ok,null,
                     ok?"预计 "+g.Key.Days+" 天后归队":Clip(g.Key.Reason,15),"","","",g.Count()+" 人"));
             }
-            OpenDetail(30,"批量调回驻军","令",Enumerable.Repeat("",(routes.Count+RouteCount-1)/RouteCount));
+            string title=reviewedPosting==null?"批量调回驻军":"调回第"+reviewedPosting.Id+"批";
+            OpenDetail(30,title,"令",Enumerable.Repeat("",(routes.Count+RouteCount-1)/RouteCount));
             ShowRoutes();
             Tip(quote.Any(x=>x.Ready)?"仅向可调人员下令，暂不可调者留守原驻地。":"所选驻军暂不可调动，请核对驻地与战况。");
         }
         public void ExecuteCallGroup()
         {
-            if(!CanCallGroup)return;
-            ShowQuote(QuoteSelection());
+            if(!CanRecallHere)return;
+            reviewedPosting=WholePosting?SelectedPosting:null;
+            reviewedSite=reviewedPosting==null?null:visible[0].Post;
+            var next=QuoteSelection();
+            if(next.Count==0){RefreshGroups(true);Tip("本批已无驻军。");return;}
+            ShowQuote(next);
         }
         private void CommitGroup()
         {
             if(!RecallTools || !RecallSheet || !quote.Any(x=>x.Ready))return;
             var current=QuoteSelection();
-            if(current.Count==0){ExecuteBack();return;}
+            if(current.Count==0 || (reviewedPosting==null && quote.Any(x=>x.Person.Posting!=x.Posting)))
+            {
+                ClearRecallSelection();RefreshGroups(true);Tip("调防批次已变，请重新选择。本次未下令。");return;
+            }
             if(current.Count!=quote.Count || !current.Zip(quote,(x,y)=>x.Same(y)).All(ok=>ok))
             {
                 ShowQuote(current);Tip("驻地、归期或可调人数已变，请重新核对。本次未下令。");return;
@@ -127,7 +137,7 @@ namespace YiGuMuster
             {
                 SetRecallOrder(line.Person,line.Hour,line.Days);sent++;
             }
-            ClearRecallSelection();Redraw(false);Notify("OrderLabel");
+            ClearRecallSelection();RefreshGroups(true);Notify("OrderLabel");
             Tip("已下达 "+sent+" 份调令，略过 "+(current.Count-sent)+" 人。可在「调令」中查看归期。");
         }
         private void SetRecallOrder(Person p,long hour,int days)

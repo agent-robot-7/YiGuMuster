@@ -12,6 +12,7 @@ namespace YiGuMuster
         {
             get
             {
+                if(RecallTools && recallPicked.Count>0)return "批量调回";
                 if(HaveCard && Card.Person.Stationed)return Card.Person.Ordered?"查看调令":"调回部队";
                 return CompanionCard?"同伴战历":CommissionLabel;
             }
@@ -22,6 +23,7 @@ namespace YiGuMuster
         public void ExecuteRecord()
         {
             if(!ShowCard)return;
+            if(CanCallGroup){ExecuteCallGroup();return;}
             if(Card.Person.Stationed){ExecuteRecall();return;}
             if(!CompanionCard){ExecuteCommission();return;}
             var p=Card.Person;

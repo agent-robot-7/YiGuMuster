@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("2.9.1.0")]
+[assembly: AssemblyVersion("2.9.3.0")]
 
 namespace YiGuMuster
 {
@@ -351,11 +351,29 @@ namespace YiGuMuster
             return !shift && (f8 || !ctrl);
         }
 
+        // SaveTick needs MapState.OnTick, which our modal pause suppresses.
+        // Run even when MapSave owns the input focus and the map is idle.
+        internal bool YieldForSave(SaveHandler handler)
+        {
+            if(handler==null || !handler.IsSaving) return false;
+            if(window!=null)
+            {
+                var interrupted=window.AutoReport;
+                window.Dispose();
+                window=null;
+                reports.Defer(interrupted);
+            }
+            delay=.5f;
+            return true;
+        }
+
         internal void Frame(float dt)
         {
             if(!live) return;
             try
             {
+                var campaign=Campaign.Current;
+                if(campaign!=null && YieldForSave(campaign.SaveHandler)) return;
                 bool key=Mission.Current==null && MusterKeyPressed();
                 if(window!=null)
                 {
@@ -414,6 +432,11 @@ namespace YiGuMuster
                 {
                     if(dispatch!=null){CheckPosts();RefreshCareers();ObserveAnnals();}
                     string leader=Hero.MainHero.Name.ToString();
+                    if(YieldForSave(Campaign.Current.SaveHandler))
+                    {
+                        reports.Defer(dispatch);
+                        return;
+                    }
                     window=RosterWindow.Open(map,book,Today,Date,leader,dispatch);
                     if(window==null)
                     {

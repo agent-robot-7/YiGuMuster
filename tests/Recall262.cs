@@ -3,6 +3,51 @@ using YiGuMuster;
 
 internal static partial class Scenarios
 {
+    private static void CheckManyOrders()
+    {
+        var book=new Book(292);
+        for(int i=1;i<=21;i++)
+        {
+            var p=BindingSoldier(i);p.Exit="";p.Name="林"+i;
+            if(i<21){p.Post=i<13?"a":"b";p.PostName=i<13?"洛阳":"许昌";p.PostOwner="owner";}
+            else p.Squad=true;
+            if(i==1)p.DueHour=1200;
+            p.Wounded=i==8;
+            book.Register(p);
+        }
+        var vm=new RosterVM(book,52,"今日","主公",_=>{},(kind,no)=>"");
+        vm.ReadHour=()=>1000;vm.PlanRecall=p=>RecallPlan.Route(p.Post=="a"?10:110,1000);
+        vm.Sections[1].ExecuteChoose();
+        Check(vm.RecallTools&&vm.CanSelectAll&&!vm.TeamTools,"direct garrison selection");
+        vm.ExecuteRecallPage();
+        Check(vm.RecallCallText=="调回 8 人","select garrison page");
+        vm.ExecuteSelectAll();vm.ExecuteNext();
+        Check(vm.Soldiers.All(x=>x.SelectedTroop) && vm.RecallCallText=="调回 19 人" && !vm.CanSelectAll,"all posts across three pages except pending");
+        var omit=vm.Soldiers[3].Person;vm.Soldiers[3].ExecuteChoose();
+        Check(vm.RecallCallText=="调回 18 人" && !vm.Soldiers[3].SelectedTroop,"individual removal");
+        vm.ExecuteCallGroup();
+        Check(vm.RecallSheet && vm.CallReady=="18 人" && vm.RecallRoutes.Count==2 && book.Orders().Count()==1,"preview is read-only");
+        vm.ExecuteBack();vm.ExecuteClearCalls();
+        Check(!vm.CanCallGroup && book.All.Single(p=>p.Squad).No==21,"cancel leaves team alone");
+        vm.Groups.Single(x=>x.Title=="许昌").ExecuteChoose();
+        vm.ExecuteSelectAll();Check(vm.RecallCallText=="调回 8 人","filter by post");
+        vm.SearchText="#0013";Check(vm.RecallCallText=="调回 1 人","no hidden selection when narrowing");
+        vm.ExecuteClear();vm.ExecuteAll();vm.ExecuteSelectAll();
+        vm.ExecuteCallGroup();vm.PlanRecall=p=>p.Post=="a"?RecallPlan.Route(200,1000):RecallPlan.Refused("驻地正在交战或被围");
+        vm.ExecuteCommit();
+        Check(vm.RecallSheet&&vm.CallBlocked=="8 人"&&vm.CallReady=="11 人"&&book.Orders().Count()==1,"reapprove changed route or eligibility");
+        vm.ExecuteCommit();vm.ExecuteCommit();
+        Check(book.Orders().Count()==12 && book.All[0].DueHour==1200 && book.All.Where(p=>p.No>=2&&p.No<=12).All(p=>p.DueHour==1072&&p.History.Count==1&&p.Stationed) &&
+            book.All.Single(p=>p.Squad).No==21 && book.All[7].Wounded && !vm.Confirmable,"issue once including wounded, no instant move");
+        vm.ExecuteSelectAll();vm.ExecuteCallGroup();vm.ExecuteCommit();
+        Check(!vm.Confirmable && vm.CallBlocked=="8 人" && book.Orders().Count()==12,"all refused");
+        vm.ExecuteBack();vm.PlanRecall=p=>RecallPlan.Route((p.No-12)*96,1000);vm.ExecuteCallGroup();
+        Check(vm.RoutePaging && vm.RecallRoutes.Count==7,"route list paging");vm.ExecuteDetailNext();
+        Check(vm.RecallRoutes.Count==1 && vm.RecallRoutes[0].Subtitle.Contains("8 天"),"last route");
+        vm.ExecuteCommit();
+        Check(book.Orders().Count()==20 && book.All[19].DueHour==1192 && ViaSave(book).Orders().Count()==20,"per-route ETA and save round trip");
+        vm.OnFinalize();
+    }
     private static Roll RecallStock(UnitKind a,int count,int wounded,UnitKind b,int other)
     {
         var roll=Stock(a,count,wounded);
@@ -12,6 +57,7 @@ internal static partial class Scenarios
 
     private static void CheckRecall262(UnitKind a,UnitKind b)
     {
+        CheckManyOrders();
         var book=new Book(262);
         book.Reconcile(Stock(a,8,2));
         book.Reconcile(Stock(a,2),Move("洛阳",Stock(a,0),Stock(a,6,2)));

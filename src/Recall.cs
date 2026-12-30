@@ -150,9 +150,7 @@ namespace YiGuMuster
                 var plan=PlanRecall(p);
                 if(plan.Error.Length>0){Blocked(plan.Error);return;}
                 if(plan.Days!=proposedDays){SetDetail(0);ExecuteRecall();Tip("距离发生变化，请核对新的归队时间。");return;}
-                p.DueHour=plan.Hour+24L*plan.Days;
-                p.WaitReason="";
-                p.Note(date,"调回主队 · 从"+Place(p)+"奉调 · 预计 "+plan.Days+" 天");
+                SetRecallOrder(p,plan.Hour,plan.Days);
             }
             subject=null;
             Redraw(section==11);

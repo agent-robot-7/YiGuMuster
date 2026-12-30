@@ -134,6 +134,7 @@ internal static partial class Scenarios
         Check(q.Poll(book,false)==null,"blocked report waits");
         var newest=q.Poll(book,true);
         Check(newest==book.Reports.Last()&&q.Poll(book,true)==null,"exactly once");
+        CheckSaveHandoff(book,newest);
         vm.OpenReport(newest);
         Check(vm.Brief&&vm.Body.Contains("孙南风") && vm.Body.Contains("负伤") && vm.Soldiers.Count==3 && vm.HaveNextGroup,"battle summary");
         Check(vm.Soldiers.First().Person.No==1 && vm.Soldiers.First().Subtitle==a.Label && vm.Soldiers.First().Count=="90 杀" && vm.Soldiers[1].Person==p && vm.Soldiers[1].Subtitle==b.Label,"historical unit and unified ranking");

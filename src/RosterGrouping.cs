@@ -1,4 +1,5 @@
 using System;
+using YiGuTroops;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -54,15 +55,11 @@ namespace YiGuMuster
             var f=Facet(p);
             return GroupRole?f.Category:GroupRank?(f.Tier<0?"阶数未详":f.Tier+" 阶"):f.CultureName;
         }
-        private static int CategoryOrder(string key)
-        {
-            switch(key){case "步兵":return 0;case "弓弩手":return 1;case "骑兵":return 2;
-                case "骑射兵":return 3;case "散兵":return 4;default:return 5;}
-        }
+        [DataSourceProperty] public bool RoleList {get{return !InBattle&&GroupRole;}}
+        [DataSourceProperty] public bool StandardList {get{return !RoleList;}}
         private string GroupMark(Person p,string title)
         {
             if(GroupRank&&Facet(p).Tier>=0)return Facet(p).Tier.ToString();
-            if(GroupRole)return title=="骑射兵"?"骑射":title=="弓弩手"?"弓弩":title.Substring(0,1);
             return title.Substring(0,Math.Min(2,title.Length));
         }
         private void CollectGroups(string prior,RosterChoiceVM priorRow)
@@ -71,9 +68,22 @@ namespace YiGuMuster
             groups.Add(new RosterChoiceVM("","全部"+GroupCaption,prior=="",ChooseGroup,
                 GroupInfo(source.Count,source.Count(p=>p.Wounded&&(p.Active||p.Stationed||p.Career!=null))),"","全"));
             var sets=source.GroupBy(GroupOf).ToList();
+            if(RoleList)
+            {
+                var present=sets.ToDictionary(g=>g.Key);
+                foreach(string label in Branches.Names)
+                {
+                    IGrouping<string,Person> batch;
+                    string info=present.TryGetValue(label,out batch)?
+                        GroupInfo(batch.Count(),batch.Count(x=>x.Wounded&&(x.Active||x.Stationed||x.Career!=null))):"0 人";
+                    groups.Add(new RosterChoiceVM(label,label,label==prior,ChooseGroup,info,"",label.Substring(0,2)));
+                }
+                group=groups.Any(g=>g.Key==prior)?prior:"";groupPage=0;
+                return;
+            }
             var labels=sets.ToDictionary(g=>g.Key,g=>LabelOf(g.First()),StringComparer.Ordinal);
             var comparer=StringComparer.Create(CultureInfo.GetCultureInfo("zh-CN"),false);
-            var sorted=sets.OrderBy(g=>GroupRank?-Facet(g.First()).Tier:GroupRole?CategoryOrder(g.Key):
+            var sorted=sets.OrderBy(g=>GroupRank?-Facet(g.First()).Tier:
                 ByPost?-g.Count():g.Key=="~unlisted~"?1:0)
                 .ThenBy(g=>labels[g.Key],comparer).ThenBy(g=>g.Key,StringComparer.Ordinal);
             var duplicates=new HashSet<string>(labels.Values.GroupBy(label=>label).Where(g=>g.Count()>1).Select(g=>g.Key));

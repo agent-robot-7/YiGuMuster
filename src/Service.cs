@@ -12,6 +12,10 @@ namespace YiGuMuster
         private WarReport last;
         private WarReport pending;
         internal void Reset(Book b){last=b.Reports.LastOrDefault();pending=null;}
+        internal void Defer(WarReport report)
+        {
+            if(report!=null && report.Own && pending==null) pending=report;
+        }
         internal WarReport Poll(Book b,bool ready)
         {
             if(b.MuteReports){ Reset(b);return null; }

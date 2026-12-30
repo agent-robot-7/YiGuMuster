@@ -16,10 +16,10 @@ namespace YiGuMuster
         [DataSourceProperty] public bool FavoriteList {get{return section==8;}}
         [DataSourceProperty] public bool OrdersList {get{return section==11;}}
         [DataSourceProperty] public bool TeamList {get{return section==9;}}
-        [DataSourceProperty] public bool BatchPicking {get{return batch;}}
-        [DataSourceProperty] public bool TeamTools {get{return batch || section==9;}}
+        [DataSourceProperty] public bool BatchPicking {get{return RecallTools?recallPicking:batch;}}
+        [DataSourceProperty] public bool TeamTools {get{return !RecallTools && (batch || section==9);}}
         [DataSourceProperty] public bool HasSearch {get{return !String.IsNullOrEmpty(search);}}
-        [DataSourceProperty] public bool GroupPaged {get{return groups.Count>PageSize;}}
+        [DataSourceProperty] public bool GroupPaged {get{return !RoleList && groups.Count>PageSize;}}
         [DataSourceProperty] public string ColumnName {get{return InBattle?"军报":GroupCaption;}}
         [DataSourceProperty] public string ColumnCount {get{return InBattle?groups.Count+" 场":(groups.Count-1)+(ByPost?" 处":GroupName?" 种":" 类");}}
         [DataSourceProperty] public bool PeoplePaged {get{return HaveNext || HavePrevious;}}
@@ -31,7 +31,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool ChartThree {get{return chartMode==2;}}
         [DataSourceProperty] public bool ChartFour {get{return chartMode==3;}}
         [DataSourceProperty] public bool HonorsFront {get{return detail==2 && detailPage==0 && HaveCard;}}
-        [DataSourceProperty] public bool BookText {get{return TextPanel && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
+        [DataSourceProperty] public bool BookText {get{return TextPanel && !RecallSheet && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
         [DataSourceProperty] public bool HasAnnual {get{return years.Count!=0;}}
         [DataSourceProperty] public bool EmptyAnnual {get{return years.Count==0;}}
         [DataSourceProperty] public string SummaryDate {get;private set;}

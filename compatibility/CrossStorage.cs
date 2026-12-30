@@ -139,7 +139,7 @@ internal static class CrossStorage
             module=Assembly.LoadFrom(dll);
             bool old=stage=="old-create" || stage=="old-rewrite";
             string version=module.GetName().Version.ToString();
-            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0"):version=="2.9.1.0"),"wrong DLL");
+            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0"):version=="2.9.3.0"),"wrong DLL");
             foreach(bool pending in new[]{false,true})
             {
                 string prefix=Path.Combine(dir,pending?"recall-":"plain-");

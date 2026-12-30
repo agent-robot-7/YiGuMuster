@@ -41,7 +41,8 @@ namespace YiGuMuster
             return null;
         }
 
-        internal static RecallPlan QuoteRecall(Person p)
+        internal static RecallPlan QuoteRecall(Person p){return QuoteForGroup(p,null);}
+        internal static RecallPlan QuoteForGroup(Person p,System.Collections.Generic.Dictionary<string,RecallPlan> distances)
         {
             var owner=Live;
             if(owner==null || !owner.live || owner.failed || owner.recallsPaused || !owner.book.AtPost(p))
@@ -52,10 +53,14 @@ namespace YiGuMuster
                 var main=MobileParty.MainParty;
                 var reason=RecallGate(p,site,main,false);
                 if(reason!=null)return RecallPlan.Refused(reason);
+                RecallPlan cached;
+                if(distances!=null && distances.TryGetValue(p.Post,out cached))return cached;
                 float ratio;
                 float distance=main.CurrentSettlement==site?0f:
                     Campaign.Current.Models.MapDistanceModel.GetDistance(main,site,false,MobileParty.NavigationType.Default,out ratio);
-                return RecallPlan.Route(distance,RecallHour());
+                var result=RecallPlan.Route(distance,RecallHour());
+                if(distances!=null)distances[p.Post]=result;
+                return result;
             }
             catch(Exception ex)
             {

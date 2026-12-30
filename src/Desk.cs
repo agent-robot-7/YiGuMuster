@@ -21,8 +21,8 @@ namespace YiGuMuster
         [DataSourceProperty] public bool Editing {get{return detail==3 || detail==4 || detail==7;}}
         [DataSourceProperty] public bool Stats {get{return detail==5;}}
         [DataSourceProperty] public bool Brief {get{return detail==1 && currentReport!=null;}}
-        [DataSourceProperty] public bool Confirmable {get{return Editing || detail==6 || detail==12 || detail==13;}}
-        [DataSourceProperty] public bool Paging {get{return Panel && !Confirmable && pages.Count>1;}}
+        [DataSourceProperty] public bool Confirmable {get{return Editing || detail==6 || detail==12 || detail==13 || (RecallSheet && quote.Any(x=>x.Ready));}}
+        [DataSourceProperty] public bool Paging {get{return Panel && !RecallSheet && !Confirmable && pages.Count>1;}}
         [DataSourceProperty] public bool MorePages {get{return detailPage+1<pages.Count;}}
         [DataSourceProperty] public bool PriorPages {get{return detailPage>0;}}
         [DataSourceProperty] public string DetailTitle {get;private set;}
@@ -36,7 +36,7 @@ namespace YiGuMuster
         {
             get{return (buffer??"").Trim().Length+" / "+(detail==7?8:detail==3?6:80)+" 字";}
         }
-        [DataSourceProperty] public string CommitLabel {get{return detail==12?"下达调令":detail==13?"撤销调令":detail==6?"确认清空":"保存修改";}}
+        [DataSourceProperty] public string CommitLabel {get{return RecallSheet?"确认下令":detail==12?"下达调令":detail==13?"撤销调令":detail==6?"确认清空":"保存修改";}}
         [DataSourceProperty] public string BackLabel {get{return detail==13?"保留调令":detail==8?"返回军报":detail==9?"全军统计":Confirmable?"取消":HaveCard?"查看军籍":"返回名册";}}
         [DataSourceProperty] public string EditText
         {
@@ -53,18 +53,18 @@ namespace YiGuMuster
         [DataSourceProperty] public string FavoriteLabel {get{return ShowCard && Card.Person.Favorite?"已收藏":"收藏";}}
         [DataSourceProperty] public string SquadLabel {get{return ShowCard && Card.Person.Squad?"移出自选":"编入自选";}}
         [DataSourceProperty] public string AllLabel {get{return InBattle?"军报摘要":"看全部";}}
-        [DataSourceProperty] public string BatchLabel {get{return batch?"结束选兵":"批量选兵";}}
+        [DataSourceProperty] public string BatchLabel {get{return RecallTools?(recallPicking?"退出多选":"逐人选择"):batch?"结束选兵":"批量选兵";}}
         [DataSourceProperty] public string TeamLabel {get{return "自选队 "+book.All.Count(p=>p.Squad);}}
         [DataSourceProperty] public bool CanRename {get{return HaveCard && Card.Person.Exit!=Commission.Granted;}}
         [DataSourceProperty] public bool AllowName {get{return ShowCard && CanRename;}}
-        [DataSourceProperty] public bool CanSelect {get{return ShowCard && (Card.Person.Squad || Card.Person.Active);}}
+        [DataSourceProperty] public bool CanSelect {get{return !RecallTools && ShowCard && (Card.Person.Squad || Card.Person.Active);}}
         [DataSourceProperty] public bool CanSelectAll
         {
-            get{return batch && !InBattle && !Confirmable && visible!=null && visible.Any(p=>p.Active && !p.Squad);}
+            get{return RecallTools?ShowCard && visible!=null && visible.Any(p=>p.Stationed&&!p.Ordered&&!recallPicked.Contains(p)):batch && !InBattle && !Confirmable && visible!=null && visible.Any(p=>p.Active && !p.Squad);}
         }
         [DataSourceProperty] public string SelectAllLabel
         {
-            get{return visible!=null && visible.Any(p=>p.Active) && !visible.Any(p=>p.Active && !p.Squad)?"已全选":"全选";}
+            get{return RecallTools?(recallPicked.Count>0 && !visible.Any(p=>p.Stationed&&!p.Ordered&&!recallPicked.Contains(p))?"已全选":"全选"):visible!=null && visible.Any(p=>p.Active) && !visible.Any(p=>p.Active && !p.Squad)?"已全选":"全选";}
         }
         [DataSourceProperty] public string BonusLabel {get{return "老兵加成  "+(book.VeteranBonus?"开":"关");}}
         [DataSourceProperty] public string AutoLabel {get{return "战后弹报  "+(book.MuteReports?"关":"开");}}
@@ -80,12 +80,14 @@ namespace YiGuMuster
         private void Tip(string text){Footer=FontText.Visible(text);Notify("Footer");}
         private void UpdateTools()
         {
+            NotifyRecall();
             Notify("IsMarked","IsChosen","NoRecordAction","TeamTools","BatchPicking","CanSelectAll","SelectAllLabel");
             Notify("ShowCard","Blank","FavoriteLabel","SquadLabel","BatchLabel","CanRename","AllowName","CanSelect","TeamLabel","BackLabel");
         }
         private void SetDetail(int kind)
         {
             detail=kind;detailPage=0;
+            NotifyRecall();
             UpdateFolio();
             if(kind==0){pages.Clear();EditText="";}
             Notify("CanSelect","CanSelectAll","SelectAllLabel","AllowName","FavoriteLabel","SquadLabel");
@@ -119,11 +121,13 @@ namespace YiGuMuster
         private void UpdatePage()
         {
             if(Stats)AnnualRows();
+            if(RecallSheet)ShowRoutes();
             UpdateFolio();
             Notify("Body","DetailPage","MorePages","PriorPages");
         }
         private void SwitchSection(int target)
         {
+            if(section==1 || target==1){ClearRecallSelection();batch=false;}
             bool changedMode=section>=8 || target>=8;
             if(target!=12)rosterCamp=null;
             section=target;sort=section==5?1:0;scope=0;
@@ -133,13 +137,20 @@ namespace YiGuMuster
             if(!InBattle){currentReport=null;rows.Clear();}
             Notify("Caption","BookTitle","AllLabel","SearchHint","BatchLabel");
             Filter();
-            Tip(batch||section==9?"战斗 Ctrl + B 集合  ·  只调已上场的健康主队士兵":InBattle?
+            Tip(RecallTools?"全选包含当前筛选的所有页，点「调回」核对归期。":batch||section==9?"战斗 Ctrl + B 集合  ·  只调已上场的健康主队士兵":InBattle?
                 "点姓名查看军籍  ·  军报按时间倒序":section==12?"左栏选兵种，点姓名看军籍。点营名可回到本营。":DefaultTip);
         }
         public void ExecuteFavorites(){SwitchSection(8);}
         public void ExecuteTeam(){SwitchSection(9);}
         public void ExecuteBatch()
         {
+            if(RecallTools)
+            {
+                if(Confirmable)return;
+                if(recallPicking)ClearRecallSelection();else recallPicking=true;
+                Redraw(false);
+                Tip(recallPicking?"点姓名逐人选择，或点全选勾选筛选范围内的所有页。":"已退出多选，原有调令不变。");return;
+            }
             // Keep the current group and search. A report or the team itself
             // is a separate view, so start those two pickers from the party.
             if(!batch && (InBattle || section==9))SwitchSection(0);
@@ -195,12 +206,13 @@ namespace YiGuMuster
                 count="高阶 "+r.Elites.Sum(e=>(long)e.TotalKills);
             }
             return new RosterChoiceVM(p.Number,title,false,PickSoldier,Clip(sub,12),art.Portrait(p.Kind,p.No),
-                p.Name.Substring(0,1),Clip(state,8),count,p);
+                p.Name.Substring(0,1),Clip(state,8),count,p){MarkedForRecall=RecallTools?(bool?)recallPicked.Contains(p):null};
         }
         private void PickSoldier(RosterChoiceVM row)
         {
             ChoosePerson(row);
-            if(batch)ExecuteSquad();
+            if(RecallTools && recallPicking)ToggleRecallPerson(row.Person);
+            else if(batch)ExecuteSquad();
             else if(InBattle)Tip("点「军报摘要」返回战果  ·  右页列出当前军籍");
         }
         private void Redraw(bool membership)
@@ -231,6 +243,7 @@ namespace YiGuMuster
         public void ExecuteSelectAll()
         {
             if(!CanSelectAll)return;
+            if(RecallTools){MarkForRecall(visible);return;}
             // visible is already constrained by section, text search and group.
             // Soldiers contains only the currently displayed page.
             AddToTeam(visible,"全选");
@@ -250,6 +263,7 @@ namespace YiGuMuster
         }
         public void ExecuteClearTeam()
         {
+            if(RecallTools){ExecuteClearCalls();return;}
             if(!book.All.Any(p=>p.Squad)){Tip("自选队为空。");return;}
             OpenDetail(6,"清空自选名单","令",new[]{TeamLabel+" 人\n\n清空所有页面的编组标记。士兵仍留在原部队，军籍及战功保留。"});
         }
@@ -283,6 +297,7 @@ namespace YiGuMuster
         }
         public void ExecuteCommit()
         {
+            if(RecallSheet){CommitGroup();return;}
             if(detail==12 || detail==13){CommitRecall();return;}
             if(detail==6)
             {

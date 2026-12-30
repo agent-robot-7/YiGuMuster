@@ -92,10 +92,10 @@ namespace YiGuMuster
             }
         }
         [DataSourceProperty] public string SortTitle {get{return InBattle?"筛选 · "+scopes[scope]:"排序 · "+sorting[sort];}}
-        [DataSourceProperty] public string GroupPage {get{return Page(groupPage,groups.Count);}}
+        [DataSourceProperty] public string GroupPage {get{return RoleList?"1 / 1":Page(groupPage,groups.Count);}}
         [DataSourceProperty] public string SoldierPage {get{return Page(soldierPage,visible.Count);}}
         [DataSourceProperty] public bool HavePreviousGroup {get{return groupPage>0;}}
-        [DataSourceProperty] public bool HaveNextGroup {get{return groupPage<Last(groups.Count);}}
+        [DataSourceProperty] public bool HaveNextGroup {get{return !RoleList && groupPage<Last(groups.Count);}}
         [DataSourceProperty] public bool HavePrevious {get{return soldierPage>0;}}
         [DataSourceProperty] public bool HaveNext {get{return soldierPage<Last(visible.Count);}}
         [DataSourceProperty] public bool HaveCard {get{return Card!=null&&Card.Person!=null;}}
@@ -173,20 +173,20 @@ namespace YiGuMuster
         private void ShowGroups()
         {
             Groups.Clear();
-            foreach(var item in groups.Skip(groupPage*PageSize).Take(PageSize))
+            foreach(var item in groups.Skip(groupPage*PageSize).Take(RoleList?groups.Count:PageSize))
             {
                 string image=!GroupName||InBattle||item.Key=="~unlisted~"?"":art.Portrait(item.Key,0);
                 Groups.Add(new RosterChoiceVM(item.Key,item.Title,item.Key==group,ChooseGroup,
                     item.Subtitle,image,item.Mark));
             }
-            Notify("TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered");
+            Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered");
             Notify("GroupHeader","ColumnName","ColumnCount","GroupPage","GroupPaged","HavePreviousGroup","HaveNextGroup");
         }
         private void SortPeople()
         {
             var view=source.Where(p=>InBattle || group==""||GroupOf(p)==group);
             visible=InBattle?SortBattle(view).ToList():OrderByMetric(view).ToList();
-            soldierPage=0;
+            NarrowSelection();soldierPage=0;
             ShowPeople(0);
         }
         private void ShowPeople(int at)

@@ -131,7 +131,9 @@ internal class MovieProbe
         friend.Name="刘安";
         report.Rows.Add(new WarRow{No=friend.No,Unit=friend.Unit,Fought=true});
         Expect(book.CreateCorps("同甘营","建安三年二月初一",book.All)==null,"prepare company");
-        UnitFacet.Provider=_=>new UnitFacet{Category="弓弩手",Tier=6,CultureId="you",CultureName="幽州"};
+        UnitFacet.Provider=_=>new UnitFacet{Category="弓箭手",Tier=6,CultureId="you",CultureName="幽州"};
+        for(int i=13;i<=23;i++)
+            book.Register(new Person{No=i,Name="林"+i,Unit="弓手",Kind="offer",Post="luoyang",PostName="洛阳",PostOwner="own",Joined="建安三年",Initial="弓手",Bio="兵",Origin="中原",Source="应募"});
         var vm=new RosterVM(book,10,"建安三年三月初二","陈昭",x=>{},(k,n)=>"");
         vm.PlainArt=!atlas.IsLoaded;
         var movie=GauntletMovie.Load(ui,factory,"YiGuMusterRoster",vm,true,false);
@@ -153,7 +155,7 @@ internal class MovieProbe
         Expect(Math.Abs(soldiers.GetChild(7).GlobalPosition.Y-soldiers.GetChild(0).GlobalPosition.Y-525*ui.Scale)<2,"eight rows correctly arranged");
         click("下页");Expect(soldiers.ChildCount==4 && !shows("白马先锋"),"next page");
         click("上页");Expect(shows("已收藏"),"return page");
-        click("类别");click("弓弩手");Expect(vm.GroupRole&&vm.GroupFiltered,"role");
+        click("类别");click("弓箭手");Expect(vm.GroupRole&&vm.GroupFiltered&&shows("弩骑兵")&&vm.Groups.Count==10,"nine branches");
         click("阶数");click("6 阶");Expect(vm.GroupRank&&vm.GroupFiltered,"rank");
         click("文化");click("幽州");Expect(vm.GroupCulture&&vm.GroupFiltered,"culture");
         click("批量选兵");click("全选");
@@ -207,6 +209,11 @@ internal class MovieProbe
         click(vm.OwnCampLabel);Expect(vm.AtCamp,"open own company");
         click("现役成员");Expect(vm.CanFriendBack && vm.ListHeader.Contains("12 人") && shows("建营"),"browse active members");
         click("返回部曲");Expect(vm.AtCamp,"return to company");
+        click("返回名册");vm.ReadHour=()=>700;vm.PlanRecall=p=>RecallPlan.Route(150,700);
+        click("驻军 11");click("全选");Expect(vm.CanCallGroup && shows("调回 11 人"),"garrison select all");
+        click("调回 11 人");Expect(vm.RecallSheet&&shows("预计 2 天后归队")&&shows("确认下令"),"preview bulk recall");
+        click("取消");Expect(!book.Orders().Any(),"cancel bulk recall");
+        click("调回 11 人");click("确认下令");Expect(book.Orders().Count()==11&&shows("调令 11"),"issue bulk orders");
         Console.WriteLine("PASS GauntletMovie troop tabs, all pages, comrade links, company navigation, history tags, record, honors, report, trends, 4 archives.");
         movie.Release();vm.OnFinalize();
         if(atlas.IsLoaded)atlas.Unload();

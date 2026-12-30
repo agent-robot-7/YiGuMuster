@@ -57,7 +57,8 @@ namespace YiGuMuster
         [DataSourceProperty] public float FatalWidth {get; internal set;}
         [DataSourceProperty] public float InjuryWidth {get; internal set;}
         [DataSourceProperty] public bool Pinned {get{return Person!=null && Person.Favorite;}}
-        [DataSourceProperty] public bool SelectedTroop {get{return Person!=null && Person.Squad;}}
+        internal bool? MarkedForRecall;
+        [DataSourceProperty] public bool SelectedTroop {get{return MarkedForRecall??(Person!=null && Person.Squad);}}
         [DataSourceProperty] public string Title {get; private set;}
         [DataSourceProperty] public string NameLine {get{return Person==null?"":FontText.Visible(Person.Name);}}
         [DataSourceProperty] public string BannerTitle {get{return Person==null?"":FontText.Visible(Person.DisplayTitle);}}

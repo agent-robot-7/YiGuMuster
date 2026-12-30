@@ -96,9 +96,12 @@ const heading=groupTabs(false)+groupTabs(true)+
     layer(28,226,352,52,'@ReportTabs',title(7,0,74,52,'@ColumnName',27,ivory)+t(85,2,124,50,'@ColumnCount',20,mist)+b('All',225,3,124,46,'@AllLabel','Night',20))+
     t(418,227,406,51,'@ListHeader',25,ivory)+b('Sort',839,228,198,49,'@SortTitle','Night',21)+
     bar(32,281,346,'E3BE7B88')+bar(403,281,636,'E3BE7B88')+vert(390,236,698)
-const groupList=list('Groups',28,286,352,600,act('Choose',0,0,352,75,
+const groupList=layer(28,286,352,600,'@StandardList',list('Groups',0,0,352,600,act('Choose',0,0,352,75,
     bar(11,74,331,'C6DEC61D')+active(352,75)+choiceMug(8,2,84)+
-    t(106,4,241,36,'@GroupTitle','@RowSize',ivory)+t(106,40,241,30,'@GroupLine',19,mist)),false,'YgmGroups')
+    t(106,4,241,36,'@GroupTitle','@RowSize',ivory)+t(106,40,241,30,'@GroupLine',19,mist)),false,'YgmGroups'))+
+    layer(28,286,352,600,'@RoleList',list('Groups',0,0,352,600,act('Choose',0,0,352,60,
+        bar(11,59,331,'C6DEC61D')+active(352,60)+
+        t(20,0,134,59,'@GroupTitle',23,ivory)+right(154,0,184,59,'@GroupLine',19,mist)),false,'YgmBranches'))
 const rosterRows=list('Soldiers',400,286,644,600,act('Choose',0,0,644,75,
     bar(14,74,619,'C6DEC61D')+active(644,75)+choiceMug(10,2,89)+
     t(116,4,155,36,'@NameLine','@CommanderSize',ivory)+t(276,5,186,35,'@BannerTitle',21,gold)+
@@ -113,7 +116,12 @@ const indexFoot=layer(29,890,238,50,'@GroupPaged',pager(0,0,238,50,'GroupBack','
     layer(608,890,314,50,'@TeamTools',b('PageAdd',0,0,112,50,'编入本页','Night',20)+
         b('SelectAll',113,0,84,50,'@SelectAllLabel','Slate',20,'@CanSelectAll','@BatchPicking')+
         b('ClearTeam',198,0,116,50,'清空自选','Night',20))+
-    b('Squad',922,890,122,50,'@SquadLabel','Slate',20,'@CanSelect','@ShowCard','@IsChosen')+
+    b('Squad',922,890,122,50,'@SquadLabel','Slate',20,'@CanSelect','@SquadButton','@IsChosen')+
+    layer(608,890,436,50,'@RecallTools',
+        b('RecallPage',0,0,91,50,'选本页','Night',19,'@ShowCard')+
+        b('SelectAll',92,0,90,50,'@SelectAllLabel','Slate',20,'@CanSelectAll')+
+        b('ClearCalls',183,0,76,50,'清空','Night',19,'@ShowCard')+
+        b('CallGroup',260,0,176,50,'@RecallCallText','Jade',20,'@CanCallGroup'))+
     bar(32,946,1009)+t(38,948,1006,44,'@Footer',19,mist)
 const bookPage=box(1066,108,708,864,parchment)+wash('scroll',1066,108,708,864)
 const profileHead=wash('portrait',24,10,209,178)+mug(20,8,218,180,'@HasPortrait',true)+
@@ -203,6 +211,15 @@ const enemyRows=layer(0,0,708,785,'@EnemyTable',
         ink(12,0,394,57,'@Title',23,black,'Left','@OneLine')+ink(12,0,165,57,'@Title',22,black,'Left','@HasSubline')+
         ink(180,0,233,57,'@Subtitle',21,pine,'Left','@HasSubline')+
         center(422,0,86,57,'@Status',20,fade)+right(512,0,100,57,'@Count',24,warm)+bar(0,57,625,'98764146')),false,'',{DoNotAcceptEvents:true}))
+const callSheet=layer(0,0,708,784,'@RecallSheet',
+    statsBand(123,['已选择','可调回','暂不调动'],['@CallTotal','@CallReady','@CallBlocked'])+
+    ink(49,218,205,45,'驻地',20,fade)+center(258,218,96,45,'人数',20,fade)+
+    ink(366,218,300,45,'预计归期或留守原因',20,fade)+bar(39,263,628,rule)+
+    list('RecallRoutes',39,265,630,378,widget(0,0,630,54,{},
+        box(0,16,4,22,pine,'@Active')+ink(12,0,192,53,'@Title',22)+center(205,0,109,53,'@Count',21,pine)+
+        ink(327,0,300,53,'@Subtitle',20,black)+bar(5,53,617,'9577474F')),false,'',{DoNotAcceptEvents:true})+
+    layer(153,650,398,49,'@RoutePaging',pager(0,0,398,49,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',110))+
+    bar(39,710,628,rule)+center(36,718,636,54,'到期前留守原驻地。主队满员时，等待空位再归队。',20,fade))
 const order=layer(0,0,708,778,'@OrderPanel',
     ink(46,130,331,49,'@CalledName',32)+right(389,130,271,49,'@CalledNumber',21,fade)+
     ink(46,181,425,43,'@CalledUnit',24,pine)+right(473,181,187,43,'@CalledState',20,fade)+
@@ -242,7 +259,7 @@ const honors=layer(0,0,708,785,'@HonorsFront',src('Card',708,785,
     bar(35,379,638,rule)+awardsBlock(388)+bar(35,607,638,rule)+note(38,617,371,'行伍备注')+
     t(45,671,618,108,'@MemoText',21,black,'Left','',textFace,true)))
 const detail=layer(1066,108,708,864,'@Panel',
-    panelHead+brief+army+enemyRows+dossier+honors+order+
+    panelHead+brief+army+enemyRows+dossier+honors+order+callSheet+
     t(46,139,615,625,'@Body',23,black,'Left','@BookText',textFace,true)+
     layer(36,372,635,205,'@Editing',note(2,0,356,'@EditLabel')+right(403,0,226,46,'@EditCount',21,fade)+
         field(0,57,635,'@EditHeight','@EditText','@EditHint',1,80,'',22))+

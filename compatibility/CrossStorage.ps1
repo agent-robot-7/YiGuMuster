@@ -29,4 +29,4 @@ foreach($stage in 'old-create','new-upgrade','new-check','old-rewrite','new-afte
     if($LASTEXITCODE){throw "cross version test failed: $stage"}
 }
 $prior=[Reflection.AssemblyName]::GetAssemblyName($OldDll).Version.ToString()
-Write-Output "PASS $prior -> 2.9.1 -> $prior -> 2.9.1. All archives preserved. Synthetic fixtures in $run"
+Write-Output "PASS $prior -> 2.9.3 -> $prior -> 2.9.3. All archives preserved. Synthetic fixtures in $run"

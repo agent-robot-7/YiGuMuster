@@ -58,8 +58,14 @@ internal static partial class Scenarios
         views["dossier"]=CaptureDesk(vm);
         vm.Sections[1].ExecuteChoose();
         vm.ReadHour=()=>7512;
-        vm.PlanRecall=p=>RecallPlan.Route(210,7512);
+        vm.PlanRecall=p=>RecallPlan.Route(p.PostName=="襄阳"?85:210,7512);
         views["garrison"]=CaptureDesk(vm);
+        vm.ExecuteSelectAll();
+        views["garrison-all"]=CaptureDesk(vm);
+        vm.ExecuteCallGroup();
+        Check(vm.RecallSheet && vm.Confirmable,"garrison group approval sheet");
+        views["garrison-recall"]=CaptureDesk(vm);
+        vm.ExecuteBack();vm.ExecuteClearCalls();
         vm.ExecuteRecord();
         views["recall"]=CaptureDesk(vm);
         vm.ExecuteBack();

@@ -19,6 +19,7 @@ namespace YiGuMuster
         private GauntletMovieIdentifier movie;
         private RosterVM model;
         private bool paused,closeRequested,disposed;
+        internal WarReport AutoReport {get;private set;}
         internal Person Nominee {get;private set;}
         private RosterWindow(MapState state)
         {
@@ -34,7 +35,11 @@ namespace YiGuMuster
                 if(!UIResourceManager.WidgetFactory.IsCustomType(MovieName)) return null;
                 view.model=new RosterVM(book,day,date,name,view.Request,RosterArt.Render);
                 view.model.PlainArt=!FolioArt.Load();
-                if(dispatch!=null)view.model.OpenReport(dispatch);
+                if(dispatch!=null)
+                {
+                    view.model.OpenReport(dispatch);
+                    view.AutoReport=dispatch;
+                }
                 view.layer=new GauntletLayer(MovieName,4450,false){IsFocusLayer=true};
                 var layer=view.layer;
                 layer.Input.RegisterHotKeyCategory(HotKeyManager.GetCategory("GenericPanelGameKeyCategory"));
@@ -121,6 +126,7 @@ namespace YiGuMuster
         {
             if(disposed) return;
             disposed=true;
+            if(paused)Release(()=>manager.UnregisterActiveStateDisableRequest(this));
             if(layer!=null)
             {
                 Release(()=>layer.InputRestrictions.ResetInputRestrictions());
@@ -128,7 +134,6 @@ namespace YiGuMuster
                 if(movie!=null)Release(()=>layer.ReleaseMovie(movie));
                 Release(()=>{if(host.HasLayer(layer))host.RemoveLayer(layer);});
             }
-            if(paused)Release(()=>manager.UnregisterActiveStateDisableRequest(this));
             if(model!=null)Release(model.OnFinalize);
         }
     }

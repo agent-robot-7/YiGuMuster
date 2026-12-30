@@ -14,13 +14,13 @@ internal static partial class Scenarios
             roll.Get(new UnitKind{Id=id,Label=kind}).Count=number;
             records.Add(id,new UnitFacet{Category=role,Tier=tier,CultureId=culture,CultureName=culture});
         };
-        add("xiliang","西凉铁骑","骑兵",6,"雍凉",11);
-        add("hubao","虎豹骑","骑兵",7,"兖州",7);
-        add("yong","幽州义勇","步兵",2,"幽州",4);
-        add("baima","白马义从","骑射兵",7,"幽州",9);
-        add("qing","青州弓手","弓弩手",4,"青州",5);
-        add("a","汉材官","步兵",3,"兖州",4);
-        add("b","汉材官","步兵",3,"幽州",3);
+        add("xiliang","西凉铁骑","长杆骑兵",6,"雍凉",11);
+        add("hubao","虎豹骑","长杆骑兵",7,"兖州",7);
+        add("yong","幽州义勇","单手步兵",2,"幽州",4);
+        add("baima","白马义从","弓骑兵",7,"幽州",9);
+        add("qing","青州弓手","弓箭手",4,"青州",5);
+        add("a","汉材官","单手步兵",3,"兖州",4);
+        add("b","汉材官","单手步兵",3,"幽州",3);
         book.Reconcile(roll);
         foreach(var p in book.All)
         {
@@ -41,8 +41,8 @@ internal static partial class Scenarios
             vm.Groups.Single(x=>x.Key=="a").ExecuteChoose();
             Check(vm.Soldiers.Count==4&&vm.Soldiers.All(x=>x.Person.Kind=="a"),"ID-based name group");
             vm.ExecuteGroupRole();
-            Check(vm.GroupRole&&vm.Groups.Count==5&&vm.Groups[1].Title=="步兵","four native troop roles");
-            vm.Groups.Single(x=>x.Title=="骑兵").ExecuteChoose();
+            Check(vm.GroupRole&&vm.Groups.Count==10&&!vm.GroupPaged&&vm.Groups.Skip(1).Select(x=>x.Title).SequenceEqual(YiGuTroops.Branches.Names),"all nine training types");
+            vm.Groups.Single(x=>x.Title=="长杆骑兵").ExecuteChoose();
             Check(vm.ListHeader.Contains("18 人")&&vm.Soldiers.All(x=>x.Person.Kind=="xiliang"||x.Person.Kind=="hubao"),"role combines matching troops");
             vm.ExecuteBatch();
             views["by-role"]=CaptureDesk(vm);
@@ -122,18 +122,28 @@ internal static partial class Scenarios
             vm=new RosterVM(book,305,"建安十年六月十二","陈昭",_=>{},(id,no)=>"");
             vm.Sections[1].ExecuteChoose();
             Check(vm.StationTabs&&vm.GroupPost&&vm.Groups.Count==3,"garrison default is still settlement");
-            vm.ExecuteGroupRole();Check(vm.GroupRole&&vm.Groups.Count==2,"switch garrison to native role");
+            vm.ExecuteGroupRole();Check(vm.GroupRole&&vm.Groups.Count==10,"switch garrison to native role");
             vm.ExecuteGroupPost();Check(vm.Groups.Any(x=>x.Title=="许昌"),"restore garrison location");
             vm.Sections[0].ExecuteChoose();Check(vm.GroupName&&vm.TroopTabs,"garrison grouping does not change party filter");
             vm.ExecuteReports();vm.ExecuteGroupRole();
             Check(vm.ReportTabs&&!vm.TroopTabs&&!vm.StationTabs&&vm.GroupName,"battle list keeps distinct controls");
             vm.OnFinalize();
+            records["a"].CultureName="卡拉德";
+            records["b"].CultureId="neutral_culture";
+            records["b"].CultureName="中立";
+            vm=new RosterVM(book,305,"今日","陈昭",_=>{},(id,no)=>"");
+            vm.ExecuteGroupCulture();
+            vm.Groups.Single(g=>g.Title=="其他").ExecuteChoose();
+            Check(vm.Soldiers.Count==7 && vm.Groups.Last().Title=="其他" && !vm.Groups.Any(g=>g.Title.Contains("卡拉德")),"merge neutral ID and localized fallback");
+            vm.OnFinalize();
+            records["a"].CultureId=records["a"].CultureName="兖州";
+            records["b"].CultureId=records["b"].CultureName="幽州";
             records.Remove("yong");
             records["b"].Tier=0;
             vm=new RosterVM(book,305,"今日","陈昭",_=>{},(id,no)=>"");
             vm.ExecuteGroupRank();
             Check(vm.Groups.Last().Title=="阶数未详"&&vm.Groups.Any(g=>g.Title=="0 阶"),"unresolved tier distinct from tier zero");
-            vm.ExecuteGroupCulture();vm.Groups.Single(g=>g.Title=="文化未详").ExecuteChoose();
+            vm.ExecuteGroupCulture();vm.Groups.Single(g=>g.Title=="其他").ExecuteChoose();
             Check(vm.Soldiers.Count==4&&vm.Soldiers.All(x=>x.Person.Kind=="yong"),"missing metadata never drops soldiers");
             vm.OnFinalize();
         }

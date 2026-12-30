@@ -16,6 +16,7 @@ namespace YiGuMuster
         private RosterGrouping grouping=RosterGrouping.Name,postGrouping=RosterGrouping.Post;
         private bool PostedSection {get{return section==1||section==11;}}
         private RosterGrouping Division {get{return ColumnTabs?columnGrouping:PostedSection?postGrouping:grouping;}}
+        [DataSourceProperty] public string PostTab31 {get{return section==11 && book.Marching.Count>0?"原队":"驻地";}}
         private bool ByPost {get{return Division==RosterGrouping.Post;}}
         [DataSourceProperty] public bool TroopTabs {get{return !InBattle&&!PostedSection&&!ColumnTabs;}}
         [DataSourceProperty] public bool StationTabs {get{return !InBattle&&PostedSection;}}
@@ -28,7 +29,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool GroupFiltered {get{return !InBattle&&group!="";}}
         private string GroupCaption
         {
-            get {return GroupColumn?"分队":ByPost?"驻地":GroupRole?"类别":GroupRank?"阶数":GroupCulture?"文化":"兵种";}
+            get {return GroupColumn?"分队":ByPost?PostTab31:GroupRole?"类别":GroupRank?"阶数":GroupCulture?"文化":"兵种";}
         }
 
         private UnitFacet Facet(Person p)
@@ -43,7 +44,7 @@ namespace YiGuMuster
         {
             if(GroupName)return KeyOrUnknown(p.Kind);
             if(GroupColumn)return KeyOrUnknown(p.ColumnId);
-            if(ByPost)return KeyOrUnknown(p.Post);
+            if(ByPost)return section==11?March.Location(p):KeyOrUnknown(p.Post);
             var f=Facet(p);
             if(GroupRole)return f.Category;
             if(GroupRank)return f.Tier.ToString(CultureInfo.InvariantCulture);
@@ -53,7 +54,7 @@ namespace YiGuMuster
         {
             if(GroupName)return String.IsNullOrEmpty(p.Unit)?"兵种未详":p.Unit;
             if(GroupColumn)return ColumnLabel(p);
-            if(ByPost)return Place(p);
+            if(ByPost)return section==11&&!p.Stationed?March.Origin(p):Place(p);
             var f=Facet(p);
             return GroupRole?f.Category:GroupRank?(f.Tier<0?"阶数未详":f.Tier+" 阶"):f.CultureName;
         }

@@ -89,7 +89,7 @@ function choiceMug(x,y,wide) {
 function groupTabs(source,first){
     const modes=['Role','Rank','Name','Culture']
     if(first)modes.unshift(first)
-    const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'驻地',Column:'主将'}
+    const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'@PostTab31',Column:'主将'}
     const width=first?70:88
     return layer(28,228,352,51,source,map(modes,(mode,i)=>
         b('Group'+mode,i*width,0,width,50,label[mode],'Night',21,'','','@Group'+mode)))
@@ -119,6 +119,13 @@ const indexFoot=layer(29,890,238,50,'@GroupPaged',pager(0,0,238,50,'GroupBack','
         b('SelectAll',113,0,84,50,'@SelectAllLabel','Slate',20,'@CanSelectAll','@BatchPicking')+
         b('ClearTeam',198,0,116,50,'清空自选','Night',20))+
     b('Squad',922,890,122,50,'@SquadLabel','Slate',20,'@CanSelect','@ShowTeamButton','@IsChosen')+
+    layer(608,890,313,50,'@MarchTools',
+        b('MarchPick',0,0,150,50,'点名调遣','Slate',20,'@HaveCard')+
+        b('MarchShortcut',154,0,157,50,'@MarchShortcut','Night',20,'@HaveCard'))+
+    layer(608,890,436,50,'@Picking31',
+        b('MarchPick',0,0,84,50,'退出','Night',20)+b('MarchAll',85,0,90,50,'全选','Slate',20)+
+        b('MarchClear',176,0,80,50,'清空','Night',20)+
+        b('MarchSend',257,0,179,50,'@MarchSendLabel','Jade',20,'@MarchSendable'))+
     layer(608,890,436,50,'@RecallTools',
         b('RecallPage',0,0,91,50,'选本页','Night',19,'@ShowCard')+
         b('SelectAll',92,0,90,50,'@SelectAllLabel','Slate',20,'@CanSelectAll')+
@@ -260,12 +267,30 @@ const honors=layer(0,0,708,785,'@HonorsFront',src('Card',708,785,
     ink(43,325,384,39,'连续单场超过 10 杀',20,fade)+right(443,324,218,39,'@StreakText',22,pine)+
     bar(35,379,638,rule)+awardsBlock(388)+bar(35,607,638,rule)+note(38,617,371,'行伍备注')+
     t(45,671,618,108,'@MemoText',21,black,'Left','',textFace,true)))
+const marchSheet=layer(0,0,708,786,'@MarchSheet',
+    box(36,126,636,69,'AB804412')+box(36,126,4,69,pine)+
+    ink(53,126,342,69,'@MarchHead',24,pine)+right(400,126,258,69,'@MarchSub',19,fade)+
+    layer(38,213,632,456,'@MarchTargets',
+        list('MarchRows',0,0,632,456,act('Choose',0,0,632,76,
+            ink(14,1,326,40,'@Title',25,black)+ink(14,40,326,32,'@Subtitle',18,fade)+
+            right(335,1,280,34,'@Count',20,fade)+
+            ink(322,35,293,38,'@Status',21,pine,'Right','@Active')+
+            ink(322,35,293,38,'@Status',20,warm,'Right','@MarchBlocked')+
+            bar(6,75,619,'9577475F'),'Day')))+
+    layer(38,213,632,456,'@MarchReview',
+        list('MarchRows',0,0,632,456,widget(0,0,632,76,{},
+            ink(14,0,240,41,'@Title',24,black)+ink(14,40,380,33,'@RankLine',19,fade)+
+            right(337,0,278,40,'@Count',21,pine)+right(402,40,213,33,'@Status',19,warm)+
+            bar(6,75,619,'9577475F')),false,'',{DoNotAcceptEvents:true}))+
+    layer(154,671,398,49,'@MarchPages',pager(0,0,398,49,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',110))+
+    bar(39,724,628,rule)+center(38,727,632,56,'@MarchFoot',19,fade))
 const detail=layer(1066,108,708,864,'@Panel',
-    panelHead+brief+army+enemyRows+dossier+honors+order+callSheet+
+    panelHead+brief+army+enemyRows+dossier+honors+order+callSheet+marchSheet+
     t(46,139,615,625,'@Body',23,black,'Left','@BookText',textFace,true)+
     layer(36,372,635,205,'@Editing',note(2,0,356,'@EditLabel')+right(403,0,226,46,'@EditCount',21,fade)+
         field(0,57,635,'@EditHeight','@EditText','@EditHint',1,80,'',22))+
     bar(34,791,640,rule)+b('Back',35,802,162,49,'@BackLabel','Tan',21)+
+    b('MarchBatch',233,802,186,49,'整批撤令','Tan',21,'','@MarchBatchCancel')+
     b('Commit',475,797,201,59,'@CommitLabel','Edict',22,'','@Confirmable')+
     layer(294,799,378,54,'@Paging',pager(0,0,378,54,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',117)))
 const main=layer(0,0,w,h,'@NormalView',tools+filters+heading+groupList+rosterRows+indexFoot+bookPage+profile+noOne+detail)

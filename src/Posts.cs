@@ -120,16 +120,18 @@ namespace YiGuMuster
             // Priority affects only which existing identities fill the slots
             // confirmed by the native transfer, never their number or status.
             var selected=list.Where(p=>p.Kind==g.Kind.Id && p.Wounded==wounded)
-                .OrderBy(p=>p.Ordered?p.DueHour:long.MaxValue).ThenBy(p=>p.No).Take(n).ToList();
+                .OrderBy(p=>p.Ordered?p.DueHour:long.MaxValue).ThenBy(p=>ManualRank(p,null))
+                .ThenBy(p=>p.OnMarch?p.Marching.Due:long.MaxValue).ThenBy(p=>p.No).Take(n).ToList();
             var taken=new HashSet<Person>(selected);
             list.RemoveAll(taken.Contains);
             if(list.Count==0) (t.Column?Columns:Posts).Remove(t.Id);
             foreach(var p in selected)
             {
+                bool early=ManualMarch(p,null,main.Date);
                 if(t.Column)p.ClearColumn();
                 else Unpost(p);
                 Members(p.Kind).Add(p);
-                p.Note(main.Date,"从"+t.Name+"调回主队 · "+p.Unit);
+                if(!early)p.Note(main.Date,"从"+t.Name+"调回主队 · "+p.Unit);
             }
             for(int i=selected.Count;i<n;i++)
             {
@@ -146,7 +148,10 @@ namespace YiGuMuster
                 int hurt=Math.Max(0,Number(t.After,pair.Key,true)-Number(t.Before,pair.Key,true));
                 // Prefer transferring newcomers out, preserving veterans in
                 // the field. Match wound status before comparing serial numbers.
-                var ordered=soldiers.OrderBy(p=>t.Column && p.No>transferLimit).ThenByDescending(p=>p.No);
+                var ordered=soldiers.OrderBy(p=>t.Column && p.No>transferLimit)
+                    .ThenBy(p=>ManualRank(p,t))
+                    .ThenBy(p=>p.OnMarch?p.Marching.Due:long.MaxValue)
+                    .ThenBy(p=>p.OnMarch?p.No:-p.No);
                 var picked=new HashSet<Person>(ordered.Where(p=>p.Wounded).Take(Math.Min(hurt,pair.Value)));
                 foreach(var p in ordered.Where(p=>!p.Wounded)
                     .Take(pair.Value-picked.Count)) picked.Add(p);
@@ -158,12 +163,13 @@ namespace YiGuMuster
                 soldiers.RemoveAll(picked.Contains);
                 foreach(var p in picked.OrderBy(p=>p.No))
                 {
+                    bool early=ManualMarch(p,t,main.Date);
                     if(t.Column)
                     {
                         p.ColumnId=t.Id;p.ColumnLeader=t.Owner;p.ColumnName=t.Name;
                         p.Squad=false;
                         Column(t.Id).Add(p);
-                        p.Note(main.Date,"调入"+t.Name+" · "+p.Unit);
+                        if(!early)p.Note(main.Date,"调入"+t.Name+" · "+p.Unit);
                     }
                     else
                     {

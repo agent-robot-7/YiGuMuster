@@ -18,6 +18,11 @@ namespace YiGuMuster
             {
                 string id,name,owner;
                 List<Person> list;
+                if(book.Marching.Count>0)
+                {
+                    int revoked=book.LeaderRelief("c/"+party.StringId,party.LeaderHero.StringId,Date);
+                    if(revoked>0)Message("分队换将，已撤销 "+revoked+" 份调令。",TaleWorlds.Library.Colors.Yellow);
+                }
                 if(!TryColumn(party,out id,out name,out owner) || !book.Columns.TryGetValue(id,out list))return;
                 foreach(var p in list)
                 {

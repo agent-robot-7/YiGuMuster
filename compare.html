@@ -67,7 +67,7 @@ a{color:var(--gold);text-underline-offset:5px}
 </head>
 <body>
 <header><div class="title"><i aria-hidden="true">军</i><h1>士兵名册</h1><p>界面对照</p></div>
-<div class="modes" aria-label="显示版本"><button id="before">2.7.2 旧版</button><button id="compare">拖动对比</button><button id="after">3.0.0 新版</button></div></header>
+<div class="modes" aria-label="显示版本"><button id="before">2.7.2 旧版</button><button id="compare">拖动对比</button><button id="after">3.1.0 新版</button></div></header>
 <main>
 <div class="menu">
 <nav id="shortcut" aria-label="常用页面"></nav>
@@ -77,7 +77,7 @@ a{color:var(--gold);text-underline-offset:5px}
 <img id="modern" alt="新版预览">
 <div id="mask" class="mask" hidden><img id="legacy" alt="旧版预览"></div>
 <input id="position" hidden aria-label="旧版占比" type="range" min="0" max="100" value="50" step=".25">
-<div id="cut" hidden></div><span id="old" hidden>2.7.2</span><span id="now" hidden>3.0.0</span>
+<div id="cut" hidden></div><span id="old" hidden>2.7.2</span><span id="now" hidden>3.1.0</span>
 </div></div>
 <div id="hint" hidden>左为旧版，右为新版。拖动分界线可对照同一页的排版。</div>
 </main>
@@ -90,7 +90,7 @@ a{color:var(--gold);text-underline-offset:5px}
 const sections={
  "2.9 新增":{"garrison-all":"驻军 · 跨页全选","garrison-recall":"驻军 · 批量调回","history-tags":"军籍与战历 · 每页五条","history-expanded":"展开战历 · 每页八条","camp-home":"部曲营 · 现役入口","camp-roster":"本营将士","by-role":"按自建兵九类划分","by-rank":"按阶数划分","by-name":"按名称划分","by-culture":"按文化划分","select-all":"批量全选","friend-record":"同袍军籍与返回"},
  "名册":{"layout":"战绩排行","home":"在队将士","older":"过往履历","honors":"老兵荣誉","title":"赐号","batch":"批量选兵","search":"搜索","clear-team":"清空自选队","empty":"空名册"},
- "军报与统计":{"dispatch":"战后军报","columns":"分队名册","column-report":"别部军报","battle-fallen":"阵亡名单","last-blow":"致命一击","elite":"高阶斩杀","elite-person":"高阶斩杀明细","statistics":"全军统计","trends":"战绩曲线","two-series":"伤亡曲线","no-years":"暂无统计","no-reports":"暂无军报","no-points":"暂无战绩"},
+ "军报与统计":{"dispatch":"战后军报","columns":"分队名册","march-targets":"选择接收部队","march-review":"核对调遣名单","march-order":"分队调令","march-cancel":"整批撤令","column-report":"别部军报","battle-fallen":"阵亡名单","last-blow":"致命一击","elite":"高阶斩杀","elite-person":"高阶斩杀明细","statistics":"全军统计","trends":"战绩曲线","two-series":"伤亡曲线","no-years":"暂无统计","no-reports":"暂无军报","no-points":"暂无战绩"},
  "同伴与驻地":{"companion":"已册封","dossier":"同伴战历","awards":"全部荣誉","garrison":"驻军","recall":"调回部队","orders":"调令","orderDetail":"调令详情"},
  "入伍":{"incidentCard":"路遇招募","incident":"事件始末","tavern":"酒馆招募"},
  "军中档案":{"comrades":"同袍录","companions-rank":"共战名次","shared":"同袍共战","index-last":"同袍末页","shrine":"英烈祠","memorial":"英烈生平","tribute":"碑文与小传","corps":"部曲","corps-history":"部曲战史","members":"部曲成员","camp-confirm":"变更番号","annals":"编年史","details":"编年详文","annals-filter":"军职纪事","annals-empty":"查无纪事"},
@@ -126,7 +126,7 @@ function show(id) {
  key=ids.includes(id)?id:'by-role'
  $('pick').value=key
  $('modern').src=file(key)
- $('modern').alt='3.0.0 '+flat[key]
+ $('modern').alt='3.1.0 '+flat[key]
  if(previous.has(key)){
    $('legacy').src=file(key,true)
    $('legacy').alt='2.7.2 '+flat[key]

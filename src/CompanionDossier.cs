@@ -7,12 +7,14 @@ namespace YiGuMuster
         private bool CompanionCard {get{return HaveCard && Card.Person.Exit==Commission.Granted;}}
         [DataSourceProperty] public bool Dossier {get{return detail==11 && CompanionCard;}}
         [DataSourceProperty] public bool RegularPanel {get{return Panel && !Dossier;}}
-        [DataSourceProperty] public bool CanOpenRecord {get{return CanCommission || CompanionCard || (HaveCard && Card.Person.Stationed);}}
+        [DataSourceProperty] public bool CanOpenRecord {get{return CanCommission || CompanionCard || (HaveCard && (Card.Person.Stationed || Card.Person.Detached || Card.Person.OnMarch));}}
         [DataSourceProperty] public string RecordAction
         {
             get
             {
                 if(RecallTools && recallPicked.Count>0)return "批量调回";
+                if(HaveCard && Card.Person.OnMarch)return "查看调令";
+                if(HaveCard && Card.Person.Detached)return "调回主队";
                 if(HaveCard && Card.Person.Stationed)return Card.Person.Ordered?"查看调令":"调回部队";
                 return CompanionCard?"同伴战历":CommissionLabel;
             }
@@ -24,6 +26,8 @@ namespace YiGuMuster
         {
             if(!ShowCard)return;
             if(CanCallGroup){ExecuteCallGroup();return;}
+            if(Card.Person.OnMarch){ReadMarch(Card.Person,false);return;}
+            if(Card.Person.Detached){StartMarch(new System.Collections.Generic.List<Person>{Card.Person},true);return;}
             if(Card.Person.Stationed){ExecuteRecall();return;}
             if(!CompanionCard){ExecuteCommission();return;}
             var p=Card.Person;

@@ -97,14 +97,17 @@ namespace YiGuMuster
         // while a party screen, battle, interaction or previous transfer owns it.
         private void ProcessRecalls()
         {
-            if(!live || failed || processingOrders || recallsPaused || book.Posts.Count==0 ||
+            if(!live || failed || processingOrders || recallsPaused || (book.Posts.Count==0 && book.Marching.Count==0) ||
                 window!=null || currentBattle!=null || pendingTransfer!=null || Mission.Current!=null)return;
             processingOrders=true;
             try
             {
                 long now=RecallHour();
                 var due=book.Orders().Where(p=>p.DueHour<=now).OrderBy(p=>p.DueHour).ThenBy(p=>p.No).ToList();
-                if(due.Count==0)return;
+                // Do not reconcile every garrison and field party each hour of a long journey.
+                if(due.Count==0 && !book.Marching.Any(p=>!p.OnMarch || p.Marching.Due<=now ||
+                    now%24==0))return;
+                if(Campaign.Current==null || (Campaign.Current.SaveHandler!=null && Campaign.Current.SaveHandler.IsSaving))return;
                 var main=MobileParty.MainParty;
                 if(main==null || main.MapEvent!=null || Game.Current==null || Game.Current.GameStateManager==null)return;
                 var states=Game.Current.GameStateManager;
@@ -136,6 +139,7 @@ namespace YiGuMuster
                     Capture(true);
                     Message(first+(arrivals>1?" 等 "+arrivals+" 人":"")+" 已奉调归队。",Colors.Cyan);
                 }
+                if(book.Marching.Count>0)ProcessMarches(now);
             }
             catch(Exception ex){Warn(ex);}
             finally {processingOrders=false;}

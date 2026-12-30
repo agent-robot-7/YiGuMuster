@@ -62,7 +62,7 @@ namespace YiGuMuster
     internal static class Commission
     {
         internal const string Granted="已册封";
-        internal static bool Eligible(Person p) {return p!=null && p.Active && !p.Wounded;}
+        internal static bool Eligible(Person p) {return p!=null && p.Active && !p.Wounded && !p.OnMarch;}
         internal static string Label(Person p)
         {
             if(p==null)return "请选择士兵";

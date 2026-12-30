@@ -26,6 +26,7 @@ internal static partial class Scenarios
         var views=new Dictionary<string,object>();
         CheckFallenList(views);
         CheckColumnViews(views);
+        CheckMarchView(views);
         var memorial=new RosterVM(b,313,"建安九年八月初六","陈昭",x=>{},(k,n)=>"");
         memorial.ExecuteReports();
         var dead=b.All.First(p=>LastBlow.Of(p).StartsWith("虎豹骑",StringComparison.Ordinal));

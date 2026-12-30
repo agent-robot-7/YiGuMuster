@@ -224,6 +224,16 @@ internal class MovieProbe
         click("分队 1");Expect(vm.ColumnTabs && vm.GroupColumn && shows("陈原") && !shows("编入自选"),"open assigned soldiers");
         click("阶数");Expect(vm.GroupRank && vm.ColumnTabs,"independent party grouping");
         click("主将");Expect(vm.GroupColumn && vm.Groups.Count==2 && shows("赵云所部"),"group by captain");
+        vm.PlanMarch=people=>{
+            var plan=new MarchPlan{To=March.Main,Name="主队",Hour=700};
+            plan.People.AddRange(people);plan.Travel["c/zhao"]=48;plan.Capacity(12,40,0);
+            return new List<MarchPlan>{plan};
+        };
+        click("点名调遣");click("全选");click("调遣 1 人");
+        Expect(vm.MarchTargets && shows("选择接收部队"),"pick field destination");
+        click("主队");Expect(vm.MarchReview && shows("确认下令"),"review actual march rows");
+        click("确认下令");Expect(book.Marching.Count==1 && shows("查看调令"),"issue named order");
+        click("查看调令");click("撤销此令");Expect(book.Marching.Count==0 && shows("调回主队"),"cancel and restore");
         click("别部军报");Expect(vm.AwayReports && vm.Brief && vm.Groups.Count==1 && shows("胜利"),"remote report filter");
         click("全部军报");Expect(!vm.AwayReports && vm.Brief && vm.Groups.Count==2,"restore all reports");
         Console.WriteLine("PASS GauntletMovie troop tabs, all pages, comrade links, company navigation, history tags, record, honors, report, trends, 4 archives.");

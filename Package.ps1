@@ -14,7 +14,7 @@ $base=@('SubModule.xml','GUI/Prefabs/YiGuMusterRoster.xml','GUI/Brushes/YiGuMust
         'GUI/YiGuMusterFolioSpriteData.xml','GUI/Folio/ui_ygm_folio28_1.png')|ForEach-Object {"$module/$_"}
 $docs=@('LICENSE.md','使用说明.md','compare.html','sample.html','origins.html')
 $pictures=@(Get-ChildItem -LiteralPath "$root/previews" -Filter '*.webp' -File|Sort-Object Name|ForEach-Object {"previews/$($_.Name)"})
-if($pictures.Count -ne 98){throw "Expected 98 previews in $root/previews"}
+if($pictures.Count -ne 102){throw "Expected 102 previews in $root/previews"}
 $sourceFiles=@('Build.ps1','Test.ps1','Verify.ps1','VerifyGui.ps1','VerifyFolio.ps1','Probe.ps1','Package.ps1',
 'compatibility/CrossStorage.cs','compatibility/CrossStorage.ps1',
 'ui/Layout.mjs','ui/Preview.ps1','ui/Review.cjs','ui/EncodeProofs.cjs','ui/Report.html','ui/MakeArt.ps1','ui/Ink.cs','ui/MovieProbe.cs')

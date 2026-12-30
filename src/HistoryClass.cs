@@ -72,7 +72,7 @@ namespace YiGuMuster
                     (Opens(head,"从") && head.EndsWith("驻军调入",StringComparison.Ordinal)))
                 Tag(HistoryKind.Origin,"入伍");
             else if(Opens(head,"参与组建","组建","开营","建营"))Tag(HistoryKind.Camp,"建营");
-            else if(Opens(head,"调防","编入","调离","调入") ||
+            else if(Opens(head,"调防","编入","调离","调入","调遣抵达") ||
                     (Opens(head,"从") && head.Contains("调入")))Tag(HistoryKind.Camp,"调防");
             else if(Opens(head,"调回主队","奉调","撤销调令","调令") ||
                     (Opens(head,"从") && head.EndsWith("调回主队",StringComparison.Ordinal)))Tag(HistoryKind.Camp,"调令");

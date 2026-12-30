@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 namespace YiGuMuster
 {
@@ -291,6 +291,7 @@ namespace YiGuMuster
             roll.Day=Today;
             roll.Date=Date;
             ReconcileWithRescues(roll,pendingTransfer);
+            if(book.Marching.Count!=0)book.AuditMarches(roll.Date);
             pendingTransfer=null;
             roll=new Roll();
             previous=roster;
@@ -306,6 +307,7 @@ namespace YiGuMuster
             }
             catch(Exception e) { Warn(e); }
         }
+        private bool badMarchOrders;
         public override void SyncData(IDataStore data)
         {
             const string prefix="yg_muster_1_";
@@ -322,14 +324,20 @@ namespace YiGuMuster
                 }
                 try { book=Storage.Unpack(preserved); }
                 catch(Exception e) { failed=true; Debug.Print("[YiGuMuster] Load: "+e); }
+                if(!failed)
+                {
+                    try {MarchStorage.Load(data,book);}
+                    catch(Exception e){badMarchOrders=true;Debug.Print("[YiGuMuster] Dispatch load: "+e);}
+                }
                 return;
             }
             if(data.IsSaving)
             {
                 BeforeSave();
+                bool stored=false;
                 if(!failed)
                 {
-                    try { preserved=Storage.Pack(book); }
+                    try { preserved=Storage.Pack(book);stored=true; }
                     catch(Exception e)
                     {
                         Debug.Print("[YiGuMuster] Pack: "+e);
@@ -340,6 +348,15 @@ namespace YiGuMuster
                 int count=parts.Length;
                 data.SyncData(prefix+"count",ref count);
                 for(int i=0;i<count;i++) data.SyncData(prefix+i,ref parts[i]);
+                if(stored)
+                {
+                    try{MarchStorage.Save(data,MarchStorage.Pack(book));}
+                    catch(Exception ex)
+                    {
+                        Debug.Print("[YiGuMuster] Dispatch save: "+ex);
+                        Message("分队调令保存异常，请另存新档并检查调令。士兵仍在原部队。",Colors.Yellow);
+                    }
+                }
             }
         }
 
@@ -422,6 +439,7 @@ namespace YiGuMuster
                 if(!welcome)
                 {
                     if(!ColumnEventsReady)Message("分队晋升或俘虏记录未完全启用，请检查游戏版本。",Colors.Yellow);
+                    if(badMarchOrders)Message("分队调令读取失败，未执行调遣。军籍保留，请核对后重新下令。",Colors.Yellow);
                     Message("大地图按字母 O 或 F8 查看军中名册。",Colors.Cyan);
                     if(!IncidentsReady || !TavernReady)
                         Message((!IncidentsReady && !TavernReady?"行路事件和酒馆":!IncidentsReady?"行路事件":"酒馆")+

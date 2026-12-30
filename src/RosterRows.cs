@@ -58,6 +58,7 @@ namespace YiGuMuster
         [DataSourceProperty] public float InjuryWidth {get; internal set;}
         [DataSourceProperty] public bool Pinned {get{return Person!=null && Person.Favorite;}}
         internal bool? MarkedForRecall;
+        [DataSourceProperty] public bool MarchBlocked {get{return !Active;}}
         [DataSourceProperty] public bool SelectedTroop {get{return MarkedForRecall??(Person!=null && !Person.Detached && Person.Squad);}}
         [DataSourceProperty] public int SectionSize {get{return Title.Length<=7?21:Title.Length<=8?19:17;}}
         [DataSourceProperty] public string Title {get; private set;}

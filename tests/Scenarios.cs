@@ -188,6 +188,7 @@ internal static partial class Scenarios
         CheckColumnHooks();
         CheckColumnBattles();
         CheckColumnService(a,b);
+        CheckMarch(a,b);
         CheckSelectAll29(a,b);
         CheckFriendJumps29();
         CheckElite();

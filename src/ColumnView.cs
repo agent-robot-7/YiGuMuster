@@ -12,9 +12,9 @@ namespace YiGuMuster
         [DataSourceProperty] public bool GroupColumn {get{return Division==RosterGrouping.Column;}}
         [DataSourceProperty] public bool AwayReports {get{return section==AwaySection;}}
         [DataSourceProperty] public bool ShowReportSwitch {get{return ColumnTabs || AwayReports;}}
-        [DataSourceProperty] public bool ShowBatchButton {get{return !ShowReportSwitch;}}
+        [DataSourceProperty] public bool ShowBatchButton {get{return !ShowReportSwitch && !picking31;}}
         [DataSourceProperty] public string ReportSwitchLabel {get{return AwayReports?"全部军报":"别部军报";}}
-        [DataSourceProperty] public bool ShowTeamButton {get{return SquadButton && !Card.Person.Detached && !AwayReports;}}
+        [DataSourceProperty] public bool ShowTeamButton {get{return !picking31 && SquadButton && !Card.Person.Detached && !AwayReports;}}
         [DataSourceProperty] public string ArmyColumns {get;private set;}
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> SectionTabs {get;private set;}
 

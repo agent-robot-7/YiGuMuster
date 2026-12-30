@@ -94,8 +94,8 @@ namespace YiGuMuster
             {
                 if(troop.IsHero)return "仅限普通士兵";
                 source=new Stack(from,troop);destination=new Stack(to,troop);
-                if((wounded?source.Wounded:source.Count-source.Wounded)<=0)return "驻军人数或伤情已变化";
-                if(destination.Total==Int32.MaxValue || destination.Count==Int32.MaxValue)return "主队人数已满";
+                if((wounded?source.Wounded:source.Count-source.Wounded)<=0)return "原队人数或伤情已变化";
+                if(destination.Total==Int32.MaxValue || destination.Count==Int32.MaxValue)return "接收方人数已满";
                 // Native left-to-right TransferTroop takes up to one main-party
                 // upgrade's worth, never a proportional share. Keep all the XP
                 // on the last member, otherwise the depleted stack would drop it.

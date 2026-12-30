@@ -50,12 +50,12 @@ namespace YiGuMuster
         {
             if(!RecallTools || recallPicked.Count==0)return;
             recallPicked.IntersectWith(visible);
-            recallPicked.RemoveWhere(p=>!p.Stationed || p.Ordered);
+            recallPicked.RemoveWhere(p=>!p.Stationed || p.Ordered || p.OnMarch);
         }
         private void ToggleRecallPerson(Person p)
         {
             if(!RecallTools || !recallPicking || !book.AtPost(p))return;
-            if(p.Ordered){Tip("此人已有调令，不重复下令。");return;}
+            if(p.Ordered || p.OnMarch){Tip("此人已有调令，不重复下令。");return;}
             if(!recallPicked.Remove(p))recallPicked.Add(p);
             Redraw(false);
             Tip("已选 "+recallPicked.Count+" 人，点姓名可增减。确认后才会下达调令。");
@@ -64,7 +64,7 @@ namespace YiGuMuster
         {
             if(!RecallTools || !ShowCard)return;
             recallPicking=true;
-            foreach(var p in candidates)if(p.Stationed&&!p.Ordered)recallPicked.Add(p);
+            foreach(var p in candidates)if(p.Stationed&&!p.Ordered&&!p.OnMarch)recallPicked.Add(p);
             Redraw(false);
             Tip("已选 "+recallPicked.Count+" 人，略过已有调令者。点姓名可增减，缩小范围会取消范围外勾选。");
         }
@@ -82,7 +82,7 @@ namespace YiGuMuster
             foreach(var p in recallPicked.OrderBy(x=>x.No))
             {
                 var plan=!book.AtPost(p)?RecallPlan.Refused("已离开驻地"):
-                    p.Ordered?RecallPlan.Refused("已有调令"):
+                    (p.Ordered||p.OnMarch)?RecallPlan.Refused("已有调令"):
                     native?MusterBehavior.QuoteForGroup(p,distances):PlanRecall(p);
                 lines.Add(new OrderLine{Person=p,Post=p.Post,Owner=p.PostOwner,Days=plan.Days,Hour=plan.Hour,Reason=plan.Error??""});
             }

@@ -8,7 +8,7 @@ namespace YiGuMuster
     public sealed partial class RosterVM:ViewModel
     {
         internal const int PageSize=8;
-        private static readonly string[] tabs={"在队","驻军","负伤","阵亡","离队","战绩排行","全册","已册封","收藏","自选队","战后军报","待调回"};
+        private static readonly string[] tabs={"在队","驻军","负伤","阵亡","离队","战绩排行","全册","已册封","收藏","自选队","战后军报","待调遣"};
         private static readonly string[] sorting={"军籍","击杀","资历","入伍时间","参战","负伤","单场最高","高阶击杀"};
         private readonly Book book;
         private readonly RosterArt art;
@@ -45,7 +45,7 @@ namespace YiGuMuster
                 case 7:return p.Exit==Commission.Granted;
                 case 8:return p.Favorite;
                 case 9:return p.Squad && !p.Detached;
-                case 11:return p.Ordered;
+                case 11:return p.Ordered || p.OnMarch;
                 case ColumnSection:return p.Detached;
                 default:return true;
             }
@@ -57,7 +57,7 @@ namespace YiGuMuster
             int number;
             if(q.StartsWith("#",StringComparison.Ordinal)&&Int32.TryParse(q.Substring(1),out number))
                 return p.No==number;
-            return Contains(p.Name,q)||Contains(p.Number,q)||Contains(p.Unit,q)||Contains(p.Origin,q)||
+            return (p.OnMarch && Contains(p.Marching.Route,q))||Contains(p.Name,q)||Contains(p.Number,q)||Contains(p.Unit,q)||Contains(p.Origin,q)||
                 Contains(p.Initial,q)||Contains(p.Post,q)||Contains(p.Bio,q)||Contains(p.Source,q)||
                 Contains(p.Memo,q)||Contains(p.CustomTitle,q)||Contains(p.Honors,q)||p.Elites.Any(e=>Contains(e.Name,q))||
                 Contains(StateOf(p),q)||Contains(p.Joined,q)||p.History.Any(h=>Contains(KillText.Clean(h),q))||
@@ -114,7 +114,7 @@ namespace YiGuMuster
         }
         [DataSourceProperty] public string Footer {get;private set;}
         [DataSourceProperty] public string EmptyHint {get{return ColumnTabs && search.Trim().Length==0?"暂无外派将士。将主队士兵交给家族分队后，可在此查看军籍。":InBattle && scope==3 && currentReport!=null?
-            (currentReport.Dead==0?"本场无人阵亡。":"本场阵亡 "+currentReport.Dead+" 人，暂无可核对的个人军籍。"):search.Trim().Length>0?"没有匹配结果，试试清空搜索或切换到全册。":section==12?"本营暂无现役成员。":section==11?"暂无待执行调令。请在「驻军」选人，再点「调回部队」。":"此栏暂时没有登记的士兵。";}}
+            (currentReport.Dead==0?"本场无人阵亡。":"本场阵亡 "+currentReport.Dead+" 人，暂无可核对的个人军籍。"):search.Trim().Length>0?"没有匹配结果，试试清空搜索或切换到全册。":section==12?"本营暂无现役成员。":section==11?"暂无待执行调令。可在「在队」「分队」点名调遣或召回驻军。":"此栏暂时没有登记的士兵。";}}
 
         internal RosterVM(Book b,int today,string when,string leader,Action<bool> close,Func<string,int,string> portrait)
         {
@@ -185,7 +185,7 @@ namespace YiGuMuster
                     item.Subtitle,image,item.Mark));
             }
             Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered");
-            Notify("ColumnTabs","GroupColumn","AwayReports","ShowReportSwitch","ShowBatchButton","ReportSwitchLabel");
+            Notify("PostTab31","ColumnTabs","GroupColumn","AwayReports","ShowReportSwitch","ShowBatchButton","ReportSwitchLabel");
             Notify("GroupHeader","ColumnName","ColumnCount","GroupPage","GroupPaged","HavePreviousGroup","HaveNextGroup");
         }
         private void SortPeople()

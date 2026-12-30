@@ -139,7 +139,7 @@ internal static class CrossStorage
             module=Assembly.LoadFrom(dll);
             bool old=stage=="old-create" || stage=="old-rewrite";
             string version=module.GetName().Version.ToString();
-            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0" || version=="2.9.4.0"):version=="3.0.0.0"),"wrong DLL");
+            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0" || version=="2.9.4.0" || version=="3.0.0.0"):version=="3.1.0.0"),"wrong DLL");
             foreach(bool pending in new[]{false,true})
             {
                 string prefix=Path.Combine(dir,pending?"recall-":"plain-");
@@ -164,7 +164,12 @@ internal static class CrossStorage
                     case "old-rewrite":
                         b=Load(second);Verify(b,pending,true,true,true);Save(back,b);
                         b=Load(prefix+"field.fixture");
-                        Assert((string)Get(List(b,"All")[2],"Post")=="~ygm3:field/field_test","old reader kept posting");
+                        var field=List(b,"All")[2];
+                        if(version=="3.0.0.0")
+                            Assert((bool)Prop(field,"Detached") && (string)Get(field,"ColumnId")=="field_test" &&
+                                (string)Get(field,"ColumnName")=="张辽所部" && (string)Get(field,"ColumnLeader")=="leader_test" &&
+                                (string)Get(field,"Post")=="","3.0 decoded posting");
+                        else Assert((string)Get(field,"Post")=="~ygm3:field/field_test","older reader kept posting");
                         Save(prefix+"field-old.fixture",b);break;
                     case "new-after-downgrade":
                         b=Load(back);Verify(b,pending,true,true,true);

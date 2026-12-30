@@ -92,7 +92,7 @@ namespace YiGuMuster
         internal Func<long> ReadHour=MusterBehavior.RecallHour;
         private Person subject;
         private int proposedDays;
-        [DataSourceProperty] public string OrderLabel {get{return "调令 "+book.Orders().Count();}}
+        [DataSourceProperty] public string OrderLabel {get{return "调令 "+(book.Orders().Count()+book.Marching.Count(p=>p.OnMarch));}}
         [DataSourceProperty] public bool OrderPanel {get{return detail==12 || detail==13;}}
         [DataSourceProperty] public bool TextPanel {get{return RegularPanel && !OrderPanel;}}
         [DataSourceProperty] public string OriginLabel {get{return subject==null?"":Clip(Place(subject),7);}}
@@ -105,7 +105,7 @@ namespace YiGuMuster
         public void ExecuteOrders()
         {
             SwitchSection(11);
-            Tip("点选待调士兵，查看调令或撤销。新调令可在「驻军」中下达。");
+            Tip("点选姓名后点「查看调令」，可查进度、撤销个人调令或整批撤令。");
         }
         private string OrderStatus(Person p)
         {
@@ -127,6 +127,7 @@ namespace YiGuMuster
         public void ExecuteRecall()
         {
             if(!ShowCard || GraphOpen || !book.AtPost(Card.Person))return;
+            if(Card.Person.OnMarch){ReadMarch(Card.Person,false);return;}
             var p=subject=Card.Person;
             if(p.Ordered)
             {
@@ -159,7 +160,7 @@ namespace YiGuMuster
         }
         private bool ShowValidOrder()
         {
-            return subject!=null && Card.Person==subject && book.AtPost(subject) && subject.Ordered==(detail==13);
+            return subject!=null && Card.Person==subject && book.AtPost(subject) && !subject.OnMarch && subject.Ordered==(detail==13);
         }
     }
 }

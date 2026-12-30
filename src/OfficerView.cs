@@ -10,19 +10,9 @@ namespace YiGuMuster
         private const int OfficerPageSize=7;
         private readonly MBBindingList<RosterChoiceVM> shownOfficers=new MBBindingList<RosterChoiceVM>();
         private readonly List<RosterChoiceVM> officerList=new List<RosterChoiceVM>();
-        private HashSet<int> officerRoster;
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> OfficerRows {get{return shownOfficers;}}
         [DataSourceProperty] public bool OfficerPage {get{return detail==35 || detail==36 || detail==37;}}
-        [DataSourceProperty] public bool HasOfficerRecord
-        {
-            get
-            {
-                if(!HaveCard)return false;
-                if(officerRoster==null)officerRoster=new HashSet<int>(book.Reports.SelectMany(r=>r.Rows)
-                    .Where(x=>x.Officers.Length!=0).Select(x=>x.No));
-                return officerRoster.Contains(Card.Person.No);
-            }
-        }
+        [DataSourceProperty] public bool HasOfficerRecord {get{return HaveCard && Card.Person.OfficerVictory;}}
         [DataSourceProperty] public bool NoOfficerRecord {get{return !HasOfficerRecord;}}
         [DataSourceProperty] public string OfficerButton {get;private set;}
         [DataSourceProperty] public bool BattleOfficers {get{return Brief && currentReport!=null && !String.IsNullOrEmpty(OfficerButton);}}

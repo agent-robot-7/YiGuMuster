@@ -113,7 +113,7 @@ const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x
 assert.equal(opts.length,86)
 assert(opts.includes("dispatch-sides") && opts.includes("dispatch-rivals") && opts.includes("officer-battle") && opts.includes("posting") && opts.includes("posting-return"))
 assert(opts.includes("history-expanded") && opts.includes("kill-fights") && opts.includes("kill-legacy") && opts.includes("sort-menu") && opts.includes("filter-menu"))
-assert.equal(await page.locator('#pick').inputValue(),'incidentCard')
+assert.equal(await page.locator('#pick').inputValue(),'officer-card')
 let old=0
 for(const value of opts){
     await page.selectOption('#pick',value)

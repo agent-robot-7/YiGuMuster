@@ -116,6 +116,7 @@ internal class MovieProbe
         book.Reconcile(roll);
         var officer=book.All.Last();
         officer.Name="曹且";officer.Kills=41;officer.EstimatedKills=2;officer.CustomTitle="白马先锋";officer.Favorite=true;
+        officer.OfficerVictory=true;
         officer.Note("建安三年二月初一","随军 · 洛阳");
         officer.Note("建安三年二月初二","参战 · 野战进攻 · 胜利");
         officer.Note("建安三年二月初三","负伤 · 野战");
@@ -195,7 +196,7 @@ internal class MovieProbe
         click("取消");Expect(shows("白马先锋"),"preserve title");
         click("备注");Expect(Math.Abs(edit.Size.Y-132*ui.Scale)<2 && shows(vm.EditCount),"larger memo editor");
         click("取消");
-        click("荣誉与晋升");Expect(vm.HonorsFront && shows("老兵荣誉") && !shows("赐号"),"honors");
+        click("荣誉与晋升");Expect(vm.HonorsFront && shows("老兵荣誉") && shows("折将先锋") && !shows("赐号"),"honors");
         click("累计击杀");click("返回荣誉");Expect(vm.HonorsFront,"return to honors");
         click("下一页");Expect(vm.BookText && !shows("老兵荣誉"),"routes");
         click("查看军籍");Expect(vm.ShowCard,"return");

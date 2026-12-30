@@ -250,7 +250,7 @@ namespace YiGuMuster
                     if(!row.Dead)dead.Remove(p);
                     if(!row.Wounded)injured.Remove(p);
                 }
-                bool earns=row.Fought || row.TotalKills>0;
+                bool earns=row.Fought || row.TotalKills>0 || row.Officers.Length!=0;
                 string prior=earns?p.Honors:"";
                 foreach(var victim in row.Elites)victim.Accumulate(p.Elites);
                 row.Credit(p,details.Defending!=null && details.Defending(p));

@@ -92,7 +92,8 @@ namespace YiGuMuster
                         if(j<=previous || j>=battle.Rows.Count)throw new InvalidDataException("Officer row");
                         previous=j;
                         var row=battle.Rows[j];
-                        if(r.ReadInt32()!=row.No)throw new InvalidDataException("Officer credit");
+                        if(r.ReadInt32()!=row.No || row.No<1 || row.No>book.All.Count ||
+                            book.All[row.No-1].No!=row.No)throw new InvalidDataException("Officer credit");
                         int n=r.ReadInt32();
                         if(n<=0 || n>65536)throw new InvalidDataException("Officer count");
                         var names=new string[n];
@@ -107,7 +108,13 @@ namespace YiGuMuster
                 if(r.ReadString()!="EndOfficers321" || zip.ReadByte()!=-1)
                     throw new InvalidDataException("Incomplete officer index");
             }
-            foreach(var pair in pending)pair.Key.Officers=pair.Value;
+            // Grant historical victories only after validating the entire index.
+            // No new history lines or guessed dates for soldiers from older saves.
+            foreach(var pair in pending)
+            {
+                pair.Key.Officers=pair.Value;
+                book.All[pair.Key.No-1].OfficerVictory=true;
+            }
         }
     }
 }

@@ -89,7 +89,9 @@ internal static partial class Scenarios
         vm.ExecuteBack();Check(vm.Stats,"return to stats");
         p.Kills=1000;p.CombatCount=100;p.Peak=30;p.Wounds=10;p.Defenses=30;p.Founder=true;
         for(int i=0;i<4;i++)p.Elites.Add(new EliteKill{Id="u"+i,Name="甲士",Tier=6,Kills=1});
-        Check(p.Badges.Count==16 && p.DisplayTitle=="千人斩" && MusterBehavior.Bonus(p)==5,"sixteen honors with cap");
+        Check(p.Badges.Count==16 && p.DisplayTitle=="千人斩" && MusterBehavior.Bonus(p)==5,"sixteen honors without officer credit");
+        p.OfficerVictory=true;
+        Check(p.Badges.Count==17 && p.DisplayTitle=="千人斩" && MusterBehavior.Bonus(p)==5,"seventeen honors keep bonus cap");
         vm.OnFinalize();
     }
 }

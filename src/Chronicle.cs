@@ -9,6 +9,8 @@ namespace YiGuMuster
     internal sealed partial class Person
     {
         internal bool Favorite, Squad, Founder;
+        // Derived from the officer index on load, never added to the v5 save layout.
+        internal bool OfficerVictory;
         internal string Memo="";
         internal int Peak, CombatCount, Defenses, Wounds, Streak;
 
@@ -28,6 +30,7 @@ namespace YiGuMuster
                 if(elite>=10)titles.Add("摧锋锐士");
                 if(Defenses>=10)titles.Add("铁壁卫士");
                 if(Wounds>=10)titles.Add("九死一生");
+                if(OfficerVictory)titles.Add("折将先锋");
                 if(Elites.Where(e=>e.TotalKills>0).Select(e=>e.Id).Distinct().Count()>=5)titles.Add("破军骁将");
                 if(CombatCount>=100)titles.Add("百战老卒");
                 if(TotalKills>=100)titles.Add("百人斩");
@@ -61,6 +64,7 @@ namespace YiGuMuster
         internal bool Fought, Dead, Wounded, First, Recommended, Inferred, Away;
         internal void Credit(Person person,bool defense)
         {
+            if(Officers.Length!=0)person.OfficerVictory=true;
             First=TotalKills>0 && person.TotalKills==0;
             person.Kills+=Kills;
             person.EstimatedKills+=Estimated;

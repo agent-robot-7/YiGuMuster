@@ -59,6 +59,7 @@ internal static partial class Scenarios
                 if(i==0 && idx==0)
                 {
                     row.Officers=new[]{"关羽","张飞"};
+                    p.OfficerVictory=true;
                     row.Elites.Add(new EliteKill{Id="test",Name="白毦军",Tier=7,Kills=2});
                     row.Elites[0].Accumulate(p.Elites);
                 }

@@ -37,8 +37,9 @@ internal static partial class Scenarios
         vm.ExecuteDetailNext();
         Check(!vm.HonorsFront && vm.BookText,"promotion path page");
         views["career-path"]=CaptureDesk(vm);
-        vm.ExecuteDetailNext();
-        vm.ExecuteDetailNext();views["conditions"]=CaptureDesk(vm);
+        while(vm.MorePages)vm.ExecuteDetailNext();
+        Check(vm.Body.Contains("折将先锋") && vm.Body.Contains("首次击倒或击杀敌将"),"officer award in honor conditions");
+        views["conditions"]=CaptureDesk(vm);
         vm.ExecuteBack();
         vm.ExecuteMemo();views["edit-memo"]=CaptureDesk(vm);
         Check(vm.EditCount=="80 / 80 字" && vm.EditHeight==132f,"memo capacity");

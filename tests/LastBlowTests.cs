@@ -153,6 +153,7 @@ internal static partial class Scenarios
                 Check(LastBlow.Of(p)==expected[i] && p.History.Count(h=>h.Contains("致命一击"))==(expected[i]==""?0:1),
                     "bound soldier retains the right fatal attacker across re-entry and save #"+i);
                 Check(p.TotalKills==0 && p.EliteTotal==0,"victim never earns attacker kills");
+                Check(!p.Badges.Contains("折将先锋"),"being struck down by an enemy hero earns no officer honor");
             }
             var fallen=saved.Fallen("张辽").Single();
             Check(fallen.No==bound[0].No && saved.Fallen("虎豹骑").Count==2,"memorial searches attacker by hero name and unit");
@@ -186,6 +187,7 @@ internal static partial class Scenarios
             hero.SetName(new TextObject("事后改名"),new TextObject("改名"));
             Check(ledger.LiveKills(victor)==0 && ledger.LiveKills(second)==1 && victory.Reports.Count==0,
                 "officer knockout is independent of a death and no early writes");
+            Check(victory.All.All(p=>!p.Badges.Contains("折将先锋")),"no officer award before battle settlement");
             ledger.Commit(Stock(kind,3),"建安七年三月","白马 · 野战进攻 · 胜利");
             var winners=victory.Reports.Single().Rows;
             Check(winners.Single(r=>r.No==victor.No).Officers.SequenceEqual(new[]{"张辽"}) &&
@@ -193,6 +195,8 @@ internal static partial class Scenarios
                 winners.Single(r=>r.No==other.No).Officers.Length==0 && victor.Kills==0 && second.Kills==1 &&
                 victor.History.Last().Contains("击败敌将 张辽") && !victor.History.Last().Contains("击杀") &&
                 second.EliteTotal==0,"real mission callback snapshots the correct enemy per soldier and excludes friendly, anonymous and ordinary knockouts");
+            Check(new[]{victor,second}.All(p=>p.Honors=="折将先锋" && p.History.Last().Contains("获誉 折将先锋")) &&
+                !other.Badges.Contains("折将先锋"),"only verified enemy hero knockouts and kills grant the officer award");
         }
         finally
         {

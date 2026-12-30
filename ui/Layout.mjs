@@ -303,8 +303,8 @@ const order=layer(0,0,708,778,'@OrderPanel',
 function awardsBlock(y) {
     return note(38,y,303,'老兵荣誉')+right(527,y,137,45,'@HonorTotal',20,fade)+
         ink(54,y+55,559,62,'尚未获得荣誉',21,fade,'Left','@NoHonors')+
-        map(['A','B','C','D'],(suffix,i)=>list('Awards'+suffix,39+158*i,y+52,155,160,widget(0,0,155,40,{},
-            box(4,15,7,7,warm,'',{Rotation:45,PivotX:.5,PivotY:.5})+ink(21,1,133,38,'@Title',21,warm)),false,'',{DoNotAcceptEvents:true}))
+        map(['A','B','C','D'],(suffix,i)=>list('Awards'+suffix,39+158*i,y+52,155,160,widget(0,0,155,32,{},
+            box(4,12,7,7,warm,'',{Rotation:45,PivotX:.5,PivotY:.5})+ink(21,0,133,32,'@Title',21,warm)),false,'',{DoNotAcceptEvents:true}))
 }
 const officers=layer(0,0,708,784,'@OfficerPage',
     ink(41,123,485,70,'@OfficerCaption',22,pine)+right(532,123,132,70,'@OfficerTotal',23,warm)+

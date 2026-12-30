@@ -1172,40 +1172,40 @@
                             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="559" SuggestedHeight="62" PositionXOffset="54" PositionYOffset="523" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#68543AFF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="尚未获得荣誉" IsVisible="@NoHonors" DoNotAcceptEvents="true" />
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="39" PositionYOffset="520" DataSource="{AwardsA}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>
                             </ListPanel>
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="197" PositionYOffset="520" DataSource="{AwardsB}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>
                             </ListPanel>
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="355" PositionYOffset="520" DataSource="{AwardsC}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>
                             </ListPanel>
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="513" PositionYOffset="520" DataSource="{AwardsD}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>
@@ -1292,40 +1292,40 @@
                             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="559" SuggestedHeight="62" PositionXOffset="54" PositionYOffset="443" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#68543AFF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="尚未获得荣誉" IsVisible="@NoHonors" DoNotAcceptEvents="true" />
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="39" PositionYOffset="440" DataSource="{AwardsA}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>
                             </ListPanel>
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="197" PositionYOffset="440" DataSource="{AwardsB}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>
                             </ListPanel>
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="355" PositionYOffset="440" DataSource="{AwardsC}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>
                             </ListPanel>
                             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="160" PositionXOffset="513" PositionYOffset="440" DataSource="{AwardsD}" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
                               <ItemTemplate>
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="40" PositionXOffset="0" PositionYOffset="0">
+                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="155" SuggestedHeight="32" PositionXOffset="0" PositionYOffset="0">
                                   <Children>
-                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="15" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
-                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="38" PositionXOffset="21" PositionYOffset="1" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="7" SuggestedHeight="7" PositionXOffset="4" PositionYOffset="12" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#8F3725FF" Rotation="45" PivotX="0.5" PivotY="0.5" />
+                                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="133" SuggestedHeight="32" PositionXOffset="21" PositionYOffset="0" Brush="Official.Ink" Brush.FontSize="21" Brush.FontColor="#8F3725FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Title" DoNotAcceptEvents="true" />
                                   </Children>
                                 </Widget>
                               </ItemTemplate>

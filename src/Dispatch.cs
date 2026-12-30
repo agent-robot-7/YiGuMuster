@@ -240,7 +240,7 @@ namespace YiGuMuster
             var paths=UpgradePaths(p);
             foreach(var page in Pages("兵种可选路线  ·  "+p.Unit,paths))yield return page;
             yield return "授勋条件  ·  上卷\n\n初露锋芒    累计 10 杀\n百人斩         累计 100 杀\n千人斩         累计 1,000 杀\n陷阵先锋    单场 15 杀\n百战老卒    实际参战 100 场\n铁壁卫士    实际守城 10 场\n九死一生    累计负伤 10 次\n开国元勋    主角立国时仍在册\n\n老兵加成可在全军统计中开启。\n每项荣誉加 1 点生命上限，最多 5 点。";
-            yield return "授勋条件  ·  下卷\n\n沙场健卒    实际参战 10 场\n浴血老兵    参战 30 场且负伤 3 次\n孤城磐石    实际守城 30 场\n万夫莫敌    单场 30 杀\n初破强敌    斩杀高阶兵 1 人\n摧锋锐士    斩杀高阶兵 10 人\n精锐克星    斩杀高阶兵 50 人\n破军骁将    斩杀 5 种不同高阶兵\n\n高阶指 6 阶及以上的普通敌兵。\n自定义称号只作展示。";
+            yield return "授勋条件  ·  下卷\n\n沙场健卒    实际参战 10 场\n浴血老兵    参战 30 场且负伤 3 次\n孤城磐石    实际守城 30 场\n万夫莫敌    单场 30 杀\n初破强敌    斩杀高阶兵 1 人\n摧锋锐士    斩杀高阶兵 10 人\n精锐克星    斩杀高阶兵 50 人\n破军骁将    斩杀 5 种不同高阶兵\n折将先锋    首次击倒或击杀敌将\n\n高阶指 6 阶及以上的普通敌兵。\n自定义称号只作展示。";
         }
         private static IEnumerable<string> Pages(string heading,List<string> lines)
         {

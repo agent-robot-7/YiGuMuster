@@ -2,7 +2,7 @@
 
 战后打开军报，点选一名士兵，就能从最后一战读到他第一次入伍。你可以查他和哪些同袍并肩作战、给老兵赐号、将他册封为同伴，或把一批将士编入自己的部曲。
 
-**3.4.0 本地试用版** · [完整使用说明](使用说明.md) · [安装包校验值](SHA256SUMS)
+**[下载 v3.4.0 安装包](https://github.com/agent-robot-7/YiGuMuster/releases/download/v3.4.0/YiGuMuster-v3.4.0.zip)** · [版本记录](https://github.com/agent-robot-7/YiGuMuster/releases) · [完整使用说明](使用说明.md) · [安装包校验值](SHA256SUMS)
 
 适用于《骑马与砍杀 II》单机战役 v1.4.8、衣谷三国 v0.3.1.0、Bannerlord.Harmony v2.4.3。非官方扩展，需自行安装前置模组。
 

@@ -186,6 +186,8 @@ internal class MovieProbe
         click("下一页");Expect(vm.BookText && !shows("老兵荣誉"),"routes");
         click("查看军籍");Expect(vm.ShowCard,"return");
         click("军报");Expect(vm.Brief && shows("13") && shows("胜利") && shows("虎豹骑×3"),"battle");
+        click("阵亡名单");Expect(vm.Brief && vm.IsEmpty && shows("全部将士"),"empty battle losses");
+        click("全部将士");Expect(vm.Brief && !vm.IsEmpty && shows("阵亡名单"),"restore participants");
         click("高阶明细");Expect(vm.EnemyTable && shows("虎豹骑"),"elite ledger");
         click("下一页");Expect(shows("立功者") && shows("曹且"),"personal credits");
         click("返回军报");

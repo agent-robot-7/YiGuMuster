@@ -24,11 +24,14 @@ internal static partial class Scenarios
     private static void PreviewDesk(Book b,string sample)
     {
         var views=new Dictionary<string,object>();
+        CheckFallenList(views);
         var memorial=new RosterVM(b,313,"建安九年八月初六","陈昭",x=>{},(k,n)=>"");
         memorial.ExecuteReports();
         var dead=b.All.First(p=>LastBlow.Of(p).StartsWith("虎豹骑",StringComparison.Ordinal));
         memorial.SearchText="#"+dead.Number;
         memorial.Soldiers.Single().ExecuteChoose();
+        Check(memorial.Card.HistoryRows.Count(x=>x.HistoryLine.Contains("虎牢关"))==1 &&
+            memorial.Card.Entry1.Contains("斩敌 3") && memorial.Card.Entry1.Contains("虎豹骑"),"match short historic death location");
         views["last-blow"]=CaptureDesk(memorial);
         memorial.OnFinalize();
         var vm=new RosterVM(b,313,"建安九年八月初六","陈昭",x=>{},(k,n)=>"");

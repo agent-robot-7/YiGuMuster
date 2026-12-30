@@ -64,7 +64,7 @@ function active(W,H,prop='@Active'){
 }
 const sealBrand=stamp(26,25,54,'军',32)
 const mast=(caption,sub='@Date',owner='@Commander')=>sealBrand+title(90,13,191,72,caption,41,ivory)+
-    vert(282,26,48,'DEC08C72')+t(302,17,196,33,owner,19,ivory)+t(302,50,196,31,sub,18,gold)
+    vert(282,26,48,'DEC08C72')+t(302,17,196,33,owner,19,ivory)+t(302,50,204,31,sub,18,gold)
 const tools=mast('@BookTitle')+
     act('FriendBack',510,24,180,54,box(1,1,178,52,'12332FEF')+center(0,0,180,54,'@FriendBackLabel',20,ivory),'Slate','','@CanFriendBack')+
     nav('Reports',704,23,100,56,'军报','@ReadingReports')+nav('Stats',810,23,100,56,'统计','@Stats')+vert(929,36,27,'E7CCA65C')+
@@ -186,7 +186,7 @@ const brief=layer(0,0,708,788,'@Brief',
         ink(8,1,137,62,'@Title',21,fade)+ink(152,0,470,63,'@Count',23,black,'Left','@OneLine')+
         ink(152,1,470,35,'@Count',21,black,'Left','@HasSubline')+ink(152,34,470,30,'@Subtitle',18,fade,'Left','@HasSubline')+bar(7,64,607,'92704445')),false,'',{DoNotAcceptEvents:true})+
     ink(47,655,620,40,'@SummaryScope',19,fade)+
-    b('Leader',34,715,201,57,'查看首功','Jade',22)+b('Recommended',250,715,201,57,'查看推荐','Tan',22)+b('BattleElite',466,715,201,57,'高阶明细','Tan',22))
+    b('Leader',34,715,201,57,'查看首功','Jade',22)+b('BattleFallen',250,715,201,57,'@FallenAction','Tan',22)+b('BattleElite',466,715,201,57,'高阶明细','Tan',22))
 const army=layer(0,0,708,784,'@Stats',
     b('ArmyElite',330,28,157,54,'高阶斩杀','Tan')+b('Trends',497,24,178,60,'战绩曲线','Jade')+
     list('ArmyFigures',36,123,636,83,widget(0,0,106,83,{},center(1,1,104,30,'@Title',19,fade)+

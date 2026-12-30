@@ -145,7 +145,7 @@ namespace YiGuMuster
             }
             return text;
         }
-        internal SoldierCardVM(Person p,string portrait,int day)
+        internal SoldierCardVM(Person p,string portrait,int day,Book book=null)
         {
             Person=p; PortraitId=portrait??"";
             HistoryRows=new MBBindingList<RosterChoiceVM>();
@@ -165,8 +165,14 @@ namespace YiGuMuster
             }
             Days=p.Days(day).ToString();Kills=p.TotalKills.ToString();EliteKills=p.EliteTotal.ToString();
             Bio=FontText.Visible(p.Bio);
+            var lastStand=LastStand.Find(p,book);
             for(int i=p.History.Count-1;i>=0;i--)
             {
+                if(lastStand!=null && lastStand.Indices.Contains(i))
+                {
+                    if(i==lastStand.Indices.Max())AddLastStand(lastStand);
+                    continue;
+                }
                 string record=KillText.Clean(p.History[i]);
                 if(i==1 && record.StartsWith(p.Joined+" · "+IncidentStory.Marker,StringComparison.Ordinal))
                 {

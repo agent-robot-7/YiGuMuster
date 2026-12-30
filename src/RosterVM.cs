@@ -67,7 +67,7 @@ namespace YiGuMuster
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> Soldiers {get;private set;}
         [DataSourceProperty] public SoldierCardVM Card {get;private set;}
         [DataSourceProperty] public string Owner {get;private set;}
-        [DataSourceProperty] public string Date {get{return date;}}
+        [DataSourceProperty] public string Date {get{return (date??"").Replace(" ","");}}
         [DataSourceProperty] public string SearchHint {get{return InBattle?"搜战场、日期、姓名、兵种或击杀者":"搜姓名、兵种、备注、来源或称号";}}
         [DataSourceProperty] public string SearchText
         {
@@ -84,7 +84,7 @@ namespace YiGuMuster
         {
             get
             {
-                string label=InBattle?"战时名册":group==""?(section==12?"现役成员":tabs[section]):groups.First(g=>g.Key==group).Title;
+                string label=InBattle?(scope==3?"阵亡名单":"战时名册"):group==""?(section==12?"现役成员":tabs[section]):groups.First(g=>g.Key==group).Title;
                 if(section==12&&rosterCamp!=null)
                     label=group==""?Clip(rosterCamp.Name,8):Clip(label,12);
                 if(label.Length>12)label=Clip(label,12);
@@ -110,7 +110,8 @@ namespace YiGuMuster
             requestClose(false);
         }
         [DataSourceProperty] public string Footer {get;private set;}
-        [DataSourceProperty] public string EmptyHint {get{return search.Trim().Length>0?"没有匹配结果，试试清空搜索或切换到全册。":section==12?"本营暂无现役成员。":section==11?"暂无待执行调令。请在「驻军」选人，再点「调回部队」。":"此栏暂时没有登记的士兵。";}}
+        [DataSourceProperty] public string EmptyHint {get{return InBattle && scope==3 && currentReport!=null?
+            (currentReport.Dead==0?"本场无人阵亡。":"本场阵亡 "+currentReport.Dead+" 人，暂无可核对的个人军籍。"):search.Trim().Length>0?"没有匹配结果，试试清空搜索或切换到全册。":section==12?"本营暂无现役成员。":section==11?"暂无待执行调令。请在「驻军」选人，再点「调回部队」。":"此栏暂时没有登记的士兵。";}}
 
         internal RosterVM(Book b,int today,string when,string leader,Action<bool> close,Func<string,int,string> portrait)
         {
@@ -197,13 +198,13 @@ namespace YiGuMuster
                 Soldiers.Add(SoldierRow(p));
             }
             ChoosePerson(Soldiers.Count==0?null:Soldiers[Math.Min(at,Soldiers.Count-1)]);
-            Notify("ListHeader","SortTitle","PeoplePaged","SoldierPage","HavePrevious","HaveNext","EmptyHint");
+            Notify("ListHeader","SortTitle","PeoplePaged","SoldierPage","HavePrevious","HaveNext","EmptyHint","FallenAction");
         }
         private void ChoosePerson(RosterChoiceVM row)
         {
             SetDetail(0);
             foreach(var item in Soldiers) item.Active=item==row;
-            Card=new SoldierCardVM(row==null?null:row.Person,row==null?"":row.PortraitId,day);
+            Card=new SoldierCardVM(row==null?null:row.Person,row==null?"":row.PortraitId,day,book);
             Card.OpenOrigin=ShowOrigin;
             OnPropertyChangedWithValue(Card,"Card");
             Notify("OwnCampLabel","HasOwnCamp","OwnUnit","OwnUnitSize","NoOwnCamp");

@@ -127,11 +127,18 @@ namespace YiGuMuster
             int fought=rows.Values.Count(t=>t.Fought);
             string best=topScore==0?"暂无斩获":Names(rows.Values.Where(t=>t.TotalKills==topScore))+"  "+topScore+" 杀";
             var fallen=rows.Values.Where(t=>t.Dead).OrderByDescending(t=>Math.Max(0,r.Day-ByNumber(t.No).JoinedDay)).ThenBy(t=>t.No).FirstOrDefault();
-            string loss=fallen==null?"无个人记录":Who(fallen)+"  ·  在册 "+Math.Max(0,r.Day-ByNumber(fallen.No).JoinedDay)+" 天"+(fallen.Inferred?"（推定）":"");
-            if(fallen!=null && ByNumber(fallen.No).State=="阵亡")
+            string loss=fallen==null?(r.Dead==0?"本场无人阵亡":"无个人记录"):Who(fallen)+"  ·  在册 "+Math.Max(0,r.Day-ByNumber(fallen.No).JoinedDay)+" 天"+(fallen.Inferred?"（推定）":"");
+            if(fallen!=null)
             {
                 Person veteran=ByNumber(fallen.No);
-                loss+="\n                  参战 "+veteran.CombatCount+" 场  ·  累计 "+veteran.TotalKills+" 杀";
+                if(fallen.TotalKills>0)
+                {
+                    long elite=fallen.Elites.Sum(e=>(long)e.TotalKills);
+                    loss+="\n本场斩敌 "+fallen.TotalKills+" 人"+(elite>0?"  ·  高阶 "+elite+" 人":"")+
+                        (fallen.TotalKills==topScore?"  ·  本场首功":fallen.First?"  ·  初立战功":"");
+                }
+                else if(Book.IsMartyr(veteran))
+                    loss+="\n参战 "+veteran.CombatCount+" 场  ·  累计 "+veteran.TotalKills+" 杀";
             }
             SetBattleFigures(r,fought,best,loss);
             OpenDetail(1,r.Own?"主队战报":"别部战报","报",new[]{
@@ -156,6 +163,19 @@ namespace YiGuMuster
             int index=visible.IndexOf(choice);
             if(index>=0){soldierPage=index/PageSize;ShowPeople(index%PageSize);}
             Tip("本场首功  ·  "+Who(leader)+"  ·  斩敌 "+topScore+" 人");
+        }
+        [DataSourceProperty] public string FallenAction {get{return scope==3?"全部将士":"阵亡名单";}}
+        public void ExecuteBattleFallen()
+        {
+            if(!Brief || currentReport==null)return;
+            bool reset=scope==3;
+            // FilterBattles keeps the selected report when clearing a name or battle search.
+            if(search.Length>0)SearchText="";
+            scope=reset?0:3;
+            SortPeople();
+            if(reset){ShowBrief();Tip("已显示本场全部将士。");return;}
+            if(visible.Count==0){ShowBrief();Tip(EmptyHint);return;}
+            Tip("本场阵亡名册 "+visible.Count+" 人  ·  点姓名查看军籍，点「军报摘要」返回。");
         }
         public void ExecuteRecommended()
         {

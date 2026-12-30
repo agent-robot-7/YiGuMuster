@@ -175,6 +175,15 @@ namespace YiGuMuster
             HistoryRows.Clear();
             for(int i=0;i<PageLines;i++)
             {
+                if(PageStart+i==lastStandIndex)
+                {
+                    var final=new RosterChoiceVM("","",false,null,Entry(i));
+                    final.TagHistory("阵亡");
+                    final.HistoryLine=Entry(i);
+                    final.HistorySize=18;
+                    HistoryRows.Add(final);
+                    continue;
+                }
                 string raw=Entry(i).Replace("\n"," · ");
                 if(raw.Length==0)continue;
                 int split=raw.IndexOf(" · ",StringComparison.Ordinal);

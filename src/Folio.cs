@@ -31,7 +31,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool ChartThree {get{return chartMode==2;}}
         [DataSourceProperty] public bool ChartFour {get{return chartMode==3;}}
         [DataSourceProperty] public bool HonorsFront {get{return detail==2 && detailPage==0 && HaveCard;}}
-        [DataSourceProperty] public bool BookText {get{return TextPanel && !OfficerPage && !MarchSheet && !RecallSheet && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
+        [DataSourceProperty] public bool BookText {get{return TextPanel && !FieldPage && !OfficerPage && !MarchSheet && !RecallSheet && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
         [DataSourceProperty] public bool HasAnnual {get{return years.Count!=0;}}
         [DataSourceProperty] public bool EmptyAnnual {get{return years.Count==0;}}
         [DataSourceProperty] public string SummaryDate {get;private set;}
@@ -65,6 +65,7 @@ namespace YiGuMuster
         {
             BindEnemyPage();
             UpdateOfficers();
+            BindField();
             Notify("CanFriendBack","FriendBackLabel","BookTitle","ReadingReports","FavoriteList","OrdersList","TeamList","BatchPicking","TeamTools","ShowTeamButton",
                 "IsMarked","IsChosen","NoRecordAction","HonorsFront","BookText","HasSearch");
         }
@@ -76,7 +77,7 @@ namespace YiGuMuster
             int resultIndex=parts.Length-1;
             if(resultIndex>=0 && (parts[resultIndex]=="自动战斗" || parts[resultIndex]=="实战兼自动"))resultIndex--;
             string last=resultIndex<0?"":parts[resultIndex];
-            bool hasResult=new[]{"胜利","战败","我方撤退","敌军撤退","胜负未明"}.Contains(last);
+            bool hasResult=new[]{"胜利","战败","我方撤退","敌军撤退","守军后撤","胜负未明"}.Contains(last);
             SummaryDate=r.Date;
             SummaryPlace=Clip(hasResult && parts.Length>1?String.Join(" · ",parts.Where((value,index)=>index!=resultIndex)):r.Title,46);
             SummaryResult=hasResult?last:"未记";

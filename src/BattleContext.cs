@@ -12,7 +12,7 @@ namespace YiGuMuster
 {
     // Capture the combatant's own perspective. A companion in a separate
     // party can fight in a battle where PlayerSide is None.
-    internal sealed class BattleContext
+    internal sealed partial class BattleContext
     {
         private Kind kind;
         private Side side=Side.None;
@@ -121,6 +121,8 @@ namespace YiGuMuster
                         else if(protectedParty.MobileParty.IsVillager)c.target=Target.Villagers;
                     }
                     c.enemy=Opponent(other.LeaderParty);
+                    c.enemyId=other.LeaderParty==null || other.LeaderParty.LeaderHero==null?"":other.LeaderParty.LeaderHero.StringId;
+                    c.ourCommander=ours.LeaderParty==null?"":Opponent(ours.LeaderParty);
                     // A settlement can head the defender roster even when a
                     // named commander and multiple field parties defend it.
                     if(other.LeaderParty!=null && other.Parties!=null && other.Parties.Count>1 &&
@@ -130,7 +132,14 @@ namespace YiGuMuster
                         var foe=c.side==Side.Attacker?Side.Defender:Side.Attacker;
                         var commander=model==null?null:model.GetLeaderOfMapEvent(battle,foe);
                         string name=commander==null?"":Name(commander.Name);
-                        if(name.Length>0)c.enemy=name;
+                        if(name.Length>0){c.enemy=name;c.enemyId=commander.StringId;}
+                    }
+                    if(ours.LeaderParty!=null && ours.Parties!=null && ours.Parties.Count>1 &&
+                        Campaign.Current!=null && Campaign.Current.Models!=null)
+                    {
+                        var model=Campaign.Current.Models.EncounterModel;
+                        var commander=model==null?null:model.GetLeaderOfMapEvent(battle,c.side);
+                        if(commander!=null)c.ourCommander=Name(commander.Name);
                     }
                 }
             }

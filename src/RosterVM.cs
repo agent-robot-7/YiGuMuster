@@ -91,11 +91,12 @@ namespace YiGuMuster
                 if(section==12&&rosterCamp!=null)
                     label=group==""?Clip(rosterCamp.Name,8):Clip(label,12);
                 if(GroupPosting)label=PostingHeading();
+                if(InBattle && scope==UnitScope)label=Clip(selectedUnit,9);
                 if(label.Length>12)label=Clip(label,12);
                 return label+"  ·  "+visible.Count+" 人";
             }
         }
-        [DataSourceProperty] public string SortTitle {get{return InBattle?"筛选 · "+scopes[scope]:"排序 · "+sorting[sort];}}
+        [DataSourceProperty] public string SortTitle {get{return InBattle?(scope==UnitScope?"全部将士":"筛选 · "+scopes[scope]):"排序 · "+sorting[sort];}}
         [DataSourceProperty] public string GroupPage {get{return RoleList?"1 / 1":Page(groupPage,groups.Count);}}
         [DataSourceProperty] public string SoldierPage {get{return Page(soldierPage,visible.Count);}}
         [DataSourceProperty] public bool HavePreviousGroup {get{return groupPage>0;}}
@@ -183,8 +184,10 @@ namespace YiGuMuster
             foreach(var item in groups.Skip(groupPage*PageSize).Take(RoleList?groups.Count:PageSize))
             {
                 string image=!GroupName||InBattle||item.Key=="~unlisted~"?"":art.Portrait(item.Key,0);
+                var h=item.BattleLabel;
+                if(h!=null && (h.Id.Length>0 || h.CanMatchName))image=marshals.Portrait(h.Id,h.Foe);
                 Groups.Add(new RosterChoiceVM(item.Key,item.Title,item.Key==group,ChooseGroup,
-                    item.Subtitle,image,item.Mark));
+                    item.Subtitle,image,item.Mark,item.Status){BattleLabel=h});
             }
             Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered");
             Notify("PostTab31","GroupPosting","ColumnTabs","GroupColumn","AwayReports","ShowReportSwitch","ShowBatchButton","ReportSwitchLabel");
@@ -254,8 +257,8 @@ namespace YiGuMuster
             }
         }
         public void ExecuteClear() {SearchText="";}
-        public void ExecuteAll() {if(InBattle){ShowBrief();return;}if(GroupPosting)ClearRecallSelection();groupPage=0;group="";ShowGroups();SortPeople();}
-        public void ExecuteSort() {if(InBattle)scope=(scope+1)%scopes.Length;else sort=(sort+1)%sorting.Length;SortPeople();}
+        public void ExecuteAll() {if(InBattle){if(scope==UnitScope){scope=0;SortPeople();}ShowBrief();return;}if(GroupPosting)ClearRecallSelection();groupPage=0;group="";ShowGroups();SortPeople();}
+        public void ExecuteSort() {if(InBattle)scope=scope==UnitScope?0:(scope+1)%scopes.Length;else sort=(sort+1)%sorting.Length;SortPeople();}
         public void ExecuteGroupBack() {if(HavePreviousGroup){groupPage--;ShowGroups();}}
         public void ExecuteGroupNext() {if(HaveNextGroup){groupPage++;ShowGroups();}}
         public void ExecutePrevious() {if(HavePrevious){soldierPage--;ShowPeople(0);}}

@@ -37,7 +37,7 @@ namespace YiGuMuster
             get{return (buffer??"").Trim().Length+" / "+(detail==7?8:detail==3?6:80)+" 字";}
         }
         [DataSourceProperty] public string CommitLabel {get{return detail==32?"确认下令":detail==33?"撤销此令":detail==34?"确认整批撤令":RecallSheet?"确认下令":detail==12?"下达调令":detail==13?"撤销调令":detail==6?"确认清空":"保存修改";}}
-        [DataSourceProperty] public string BackLabel {get{return detail==32?"重选部队":detail==34?"返回此令":MarchSheet?"返回名册":detail==13?"保留调令":detail==8 || detail==35?"返回军报":detail==37?"同伴战历":detail==9?"全军统计":Confirmable?"取消":HaveCard?"查看军籍":"返回名册";}}
+        [DataSourceProperty] public string BackLabel {get{return detail==32?"重选部队":detail==34?"返回此令":MarchSheet?"返回名册":detail==13?"保留调令":detail==8 || detail==35 || FieldPage?"返回军报":detail==37?"同伴战历":detail==9?"全军统计":Confirmable?"取消":HaveCard?"查看军籍":"返回名册";}}
         [DataSourceProperty] public string EditText
         {
             get{return FontText.Visible(buffer);}
@@ -114,7 +114,7 @@ namespace YiGuMuster
         {
             if(detail==32 && sending31!=null){ShowMarchDestinations(PlanMarch(sending31));return;}
             if(detail==34 && subject31!=null && subject31.OnMarch){ReadMarch(subject31,false);return;}
-            if(detail==8 || detail==35){ShowBrief();return;}
+            if(detail==8 || detail==35 || FieldPage){ShowBrief();Tip("点姓名查看军籍  ·  军报按时间倒序");return;}
             if(detail==37){SetDetail(0);ExecuteRecord();return;}
             if(detail==9){ExecuteStats();return;}
             if(!HaveCard && (Brief || detail==1)){SwitchSection(6);return;}

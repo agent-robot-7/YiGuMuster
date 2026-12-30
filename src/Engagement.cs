@@ -24,6 +24,7 @@ namespace YiGuMuster
             internal PrisonWatch Prison;
             internal readonly Dictionary<Person,PartyBase> Origins=new Dictionary<Person,PartyBase>();
             internal bool Live,Simulated,Done,Deployed;
+            internal readonly FieldForces Forces=new FieldForces();
         }
         private readonly ConditionalWeakTable<MapEvent,Fight> fights=new ConditionalWeakTable<MapEvent,Fight>();
         private sealed class ColumnWatch
@@ -106,6 +107,7 @@ namespace YiGuMuster
             if(refresh||!f.Sides.ContainsKey(party)||!f.Parties.ContainsKey(party))
             {
                 f.Sides[party]=BattleContext.Capture(battle,party);
+                f.Forces.Observe(battle);
                 var side=party.MapEventSide;
                 if(side!=null && side.MapEvent==battle && side.Parties!=null)
                     foreach(var item in side.Parties)
@@ -163,7 +165,11 @@ namespace YiGuMuster
                 // An untracked reinforcement can carry the same troop type or
                 // receive prisoners. Include it in both before/after totals.
                 Fight f;
-                if(fights.TryGetValue(battle,out f) && f.Prison!=null && !f.Done)f.Prison.Observe(battle);
+                if(fights.TryGetValue(battle,out f) && !f.Done)
+                {
+                    f.Forces.Observe(battle);
+                    if(f.Prison!=null)f.Prison.Observe(battle);
+                }
             }
             catch(Exception e){Warn(e);}
         }
@@ -339,6 +345,7 @@ namespace YiGuMuster
                     catch(Exception error){Debug.Print("[YiGuMuster] Battle: "+error);titles[pair.Key]="交战（详情未明）";}
                 }
                 string title=own?titles[main]:"";
+                PartyBase perspective=own?main:null;
                 if(own)
                 {
                     foreach(var pair in f.Columns)titles[pair.Key]=pair.Value.Name+" · "+title;
@@ -348,10 +355,17 @@ namespace YiGuMuster
                     var ids=f.Columns.Keys.OrderBy(x=>f.Columns[x].Name,StringComparer.Ordinal).ToList();
                     string labels=String.Join("、",ids.Select(x=>f.Columns[x].Name).Distinct());
                     title=labels+" · "+titles[ids[0]];
+                    perspective=ids[0];
                     foreach(var id in ids)titles[id]=title;
                 }
                 var details=new BattleDetails();
                 details.Report.Own=own;
+                if(perspective==null && f.Sides.Count==1)perspective=f.Sides.Keys.First();
+                if(perspective!=null && f.Sides.ContainsKey(perspective))
+                {
+                    f.Forces.Observe(battle);
+                    details.Report.Field=f.Sides[perspective].FinishField(f.Forces);
+                }
                 details.Report.Day=roll.Day;
                 if(clock==null && Campaign.Current!=null)
                 {

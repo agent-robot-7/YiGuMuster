@@ -102,6 +102,7 @@ internal static partial class Scenarios
         Grouping29(views);
         PostingPreview32(views);
         OfficerPreview321(views);
+        FieldPreview330(views);
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(sample),"preview.json"),new JavaScriptSerializer{MaxJsonLength=16000000}.Serialize(views));
     }
 }

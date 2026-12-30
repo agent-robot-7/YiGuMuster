@@ -48,7 +48,8 @@ namespace YiGuMuster
         {
             int serial;
             if(term.StartsWith("#") && Int32.TryParse(term.Substring(1),out serial))return false;
-            return term.Length==0 || Contains(r.Title,term) || Contains(r.Date,term);
+            return term.Length==0 || Contains(r.Title,term) || Contains(r.Date,term) ||
+                (r.Field!=null && (Contains(r.Field.Leader,term)||Contains(r.Field.Foe,term)));
         }
         private void FilterBattles()
         {
@@ -61,10 +62,7 @@ namespace YiGuMuster
                 if(AwayReports && r.Own)continue;
                 if(!MatchTitle(r,term) && !r.Rows.Any(x=>RowMatches(r,x,term)))continue;
                 if(r==currentReport)match=groups.Count;
-                var parts=r.Title.Split(new[]{" · "},StringSplitOptions.RemoveEmptyEntries);
-                string heading=String.Join(" · ",parts.Take(2));
-                groups.Add(new RosterChoiceVM(i.ToString(),Clip(heading,11),false,ChooseGroup,
-                    Clip(r.Date,14),"",r.Own?(i+1).ToString("D2"):"别部"));
+                groups.Add(BattleChoice(i,r));
             }
             scope=0;
             if(match<0)match=0;
@@ -105,6 +103,7 @@ namespace YiGuMuster
                 case 6:return !row.Fought;
                 case 7:return row.Elites.Count!=0;
                 case 8:return row.Officers.Length!=0;
+                case UnitScope:return TroopLabel(row)==selectedUnit;
                 default:return true;
             }
         }
@@ -149,6 +148,7 @@ namespace YiGuMuster
                     loss+="\n参战 "+veteran.CombatCount+" 场  ·  累计 "+veteran.TotalKills+" 杀";
             }
             SetBattleFigures(r,fought,best,loss);
+            PrepareHeadline(r);
             OpenDetail(1,r.Own?"主队战报":"别部战报","报",new[]{
                 r.Date+"\n"+Clip(r.Title,48)+"\n"+
                 "名册参战  "+fought+" 人    随军  "+(rows.Count-fought)+" 人\n"+

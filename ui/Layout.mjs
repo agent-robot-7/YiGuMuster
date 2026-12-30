@@ -100,8 +100,15 @@ const heading=groupTabs('@TroopTabs')+groupTabs('@RecallTools','Post')+groupTabs
     t(418,227,406,51,'@ListHeader',25,ivory)+b('Sort',839,228,198,49,'@SortTitle','Night',21)+
     bar(32,281,346,'E3BE7B88')+bar(403,281,636,'E3BE7B88')+vert(390,236,698)
 const groupList=layer(28,286,352,600,'@StandardList',list('Groups',0,0,352,600,act('Choose',0,0,352,75,
-    bar(11,74,331,'C6DEC61D')+active(352,75)+choiceMug(8,2,84)+
-    t(106,4,241,36,'@GroupTitle','@RowSize',ivory)+t(106,40,241,30,'@GroupLine',19,mist)),false,'YgmGroups'))+
+    bar(11,74,331,'C6DEC61D')+active(352,75)+
+    layer(0,0,352,75,'@PlainGroup',choiceMug(8,2,84)+
+        t(106,4,241,36,'@GroupTitle','@RowSize',ivory)+t(106,40,241,30,'@GroupLine',19,mist))+
+    layer(0,0,352,75,'@DispatchRow',
+        wash('medallion',6,4,75,65,'@HasPortrait')+mug(3,2,81,70,'@HasPortrait')+
+        layer(16,10,54,54,'@HasMark',stamp(0,0,54,'@ReportSeal',29))+
+        t(88,3,207,36,'@Title','@FoeSize',ivory)+
+        right(296,5,45,33,'@Status',19,gold,'@GoodResult')+right(296,5,45,33,'@Status',19,'F0A18AFF','@OtherOutcome')+
+        t(88,39,261,31,'@Subtitle','@BattleLineSize',mist))),false,'YgmGroups'))+
     layer(28,286,352,600,'@RoleList',list('Groups',0,0,352,600,act('Choose',0,0,352,60,
         bar(11,59,331,'C6DEC61D')+active(352,60)+
         t(20,0,134,59,'@GroupTitle',23,ivory)+right(154,0,184,59,'@GroupLine',19,mist)),false,'YgmBranches'))
@@ -191,9 +198,10 @@ const panelHead=stamp(32,22,68,'@DetailStamp',33)+
     bar(35,108,638,rule)+wash('lead',35,103,143,7)
 const brief=layer(0,0,708,788,'@Brief',
     right(388,34,278,49,'@SummaryDate',21,fade)+
-    ink(40,122,505,93,'@SummaryPlace',26,pine)+
-    title(550,132,112,62,'@SummaryResult',27,warm,'Center','@Victory')+
-    ink(540,132,130,62,'@SummaryResult',24,fade,'Center','@OtherResult')+
+    ink(42,117,451,55,'@BriefHead',29,pine)+
+    title(510,117,151,55,'@SummaryResult',29,warm,'Right','@Victory')+
+    ink(510,117,151,55,'@SummaryResult',24,fade,'Right','@OtherResult')+
+    ink(42,171,419,52,'@BriefSite',20,black)+right(467,171,196,52,'@BriefStrength',18,fade)+
     bar(36,228,636,rule)+bar(36,325,636,rule)+
     list('BattleFigures',36,234,636,86,widget(0,0,106,86,{},center(1,0,104,32,'@Title',20,fade)+
         center(1,32,104,49,'@Count','@ValueSize',pine)),true,'',{DoNotAcceptEvents:true})+
@@ -204,6 +212,44 @@ const brief=layer(0,0,708,788,'@Brief',
     ink(47,655,441,43,'@SummaryScope',19,fade)+
     b('BattleOfficers',492,654,175,48,'@OfficerButton','Tan',21,'','@BattleOfficers','',warm)+
     b('Leader',34,715,201,57,'查看首功','Jade',22)+b('BattleFallen',250,715,201,57,'@FallenAction','Tan',22)+b('BattleElite',466,715,201,57,'高阶明细','Tan',22))
+const fieldPages=layer(0,0,708,785,'@FieldPage',
+    layer(0,0,708,783,'@Situation',
+        ink(43,117,484,53,'@FieldHead',24,pine)+right(530,117,131,53,'@FieldVerdict',24,warm)+
+        ink(44,167,621,37,'@FieldMeta',19,fade)+bar(38,212,631,rule)+
+        box(39,222,314,55,'1C665214')+box(356,222,311,55,'93382210')+
+        ink(54,222,239,55,'@OurMarshal',22,pine)+right(414,222,239,55,'@EnemyMarshal',22,warm)+
+        center(292,222,123,55,'两军主将',18,fade,'@HasComparison')+
+        center(292,222,123,55,'在册将士',18,fade,'@HasRollOnly')+
+        ink(54,281,190,50,'@OurStrength',30,pine)+right(464,281,190,50,'@EnemyStrength',30,warm)+
+        center(268,281,172,50,'@ContestLabel',20,fade)+
+        layer(54,337,600,10,'@CompareStrength',box(0,0,600,10,warm)+box(0,0,'@ForceWidth',10,pine))+
+        layer(42,359,623,83,'@HasComparison',
+            ink(12,0,174,39,'@OurCompanies',22,pine)+center(213,0,198,39,'队伍',20,fade)+right(440,0,171,39,'@EnemyCompanies',22,warm)+
+            ink(12,43,243,39,'@OurCost',20,pine)+center(256,43,110,39,'伤亡',20,fade)+right(367,43,244,39,'@EnemyCost',20,warm))+
+        layer(42,358,623,80,'@HasRollOnly',center(0,0,623,78,'@BriefHead',24,pine))+
+        bar(39,452,627,rule)+note(41,462,505,'当场在册战绩')+
+        map(['出战','伤亡','斩敌','战功'],(label,i)=>ink(56,519+49*i,94,47,label,20,fade)+
+            ink(174,519+49*i,490,47,['@FieldRecordLine','@FieldSurvivors','@FieldMerit','@FieldDistinction'][i],21,black))+
+        bar(40,723,626,rule)+ink(43,729,620,51,'@FieldNote',19,fade))+
+    layer(0,0,708,784,'@UnitSheet',
+        ink(42,119,463,56,'@FieldHead',23,pine)+right(508,119,156,56,'@FieldMeta',20,warm)+
+        bar(39,184,630,rule)+box(39,186,630,45,'BC96501C')+ink(51,186,181,45,'战时兵种',20,fade)+
+        map(['参战','阵亡','负伤','斩敌','高阶','破将'],(name,i)=>center(238+71*i,186,71,45,name,19,fade))+
+        list('FieldRows',39,232,630,490,act('Choose',0,0,630,70,
+            ink(12,1,183,37,'@Title',20,black)+ink(12,36,181,30,'@Subtitle',18,fade)+
+            map(['@UnitEngaged','@UnitDead','@UnitWounded','@Count','@Status','@UnitOfficers'],(value,i)=>
+                center(199+71*i,3,71,63,value,20,[black,warm,fade,pine,pine,warm][i]))+bar(7,69,615,'95774750'),'Day'),false,'YgmUnits')+
+        ink(44,728,621,48,'@FieldNote',19,fade))+
+    layer(0,0,708,784,'@EncounterSheet',
+        ink(42,115,296,64,'@FieldHead',23,pine)+right(340,115,323,64,'@FieldMeta',20,warm)+
+        bar(39,184,630,rule)+box(39,186,630,45,'BC96501C')+ink(53,186,263,45,'交战地点与日期',20,fade)+
+        right(373,186,127,45,'我部战绩',19,fade)+right(528,186,124,45,'战果',19,fade)+
+        list('FieldRows',39,232,630,490,act('Choose',0,0,630,70,
+            box(1,2,627,65,'1B675415','@Active')+box(1,10,4,49,pine,'@Active')+
+            ink(14,1,322,37,'@Title',21,black)+ink(14,36,322,31,'@Subtitle',18,fade)+
+            right(339,2,123,64,'@Count',20,pine)+right(480,2,132,64,'@Status',21,warm)+bar(7,69,615,'95774750'),'Day'),false,'YgmEncounters')+
+        ink(44,728,621,48,'@FieldNote',19,fade))+
+    center(50,379,606,69,'本场没有可核对的军籍。',22,fade,'@FieldEmpty'))
 const army=layer(0,0,708,784,'@Stats',
     b('ArmyElite',330,28,157,54,'高阶斩杀','Tan')+b('Trends',497,24,178,60,'战绩曲线','Jade')+
     list('ArmyFigures',36,123,636,83,widget(0,0,106,83,{},center(1,1,104,30,'@Title',19,fade)+
@@ -304,11 +350,14 @@ const marchSheet=layer(0,0,708,786,'@MarchSheet',
     layer(154,671,398,49,'@MarchPages',pager(0,0,398,49,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',110))+
     bar(39,724,628,rule)+center(38,727,632,56,'@MarchFoot',19,fade))
 const detail=layer(1066,108,708,864,'@Panel',
-    panelHead+brief+army+enemyRows+officers+dossier+honors+order+callSheet+marchSheet+
+    panelHead+brief+army+enemyRows+officers+fieldPages+dossier+honors+order+callSheet+marchSheet+
     t(46,139,615,625,'@Body',23,black,'Left','@BookText',textFace,true)+
     layer(36,372,635,205,'@Editing',note(2,0,356,'@EditLabel')+right(403,0,226,46,'@EditCount',21,fade)+
         field(0,57,635,'@EditHeight','@EditText','@EditHint',1,80,'',22))+
     bar(34,791,640,rule)+b('Back',35,802,162,49,'@BackLabel','Tan',21)+
+    layer(206,801,470,51,'@Brief',
+        b('Situation',0,1,148,49,'战况详表','Tan',20)+b('UnitSheet',159,1,147,49,'兵种战绩','Tan',20)+
+        b('Encounters',317,1,148,49,'交锋记录','Tan',20))+
     b('MarchBatch',233,802,186,49,'整批撤令','Tan',21,'','@MarchBatchCancel')+
     b('Commit',475,797,201,59,'@CommitLabel','Edict',22,'','@Confirmable')+
     layer(294,799,378,54,'@Paging',pager(0,0,378,54,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',117)))

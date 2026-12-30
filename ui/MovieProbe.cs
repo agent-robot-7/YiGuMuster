@@ -192,6 +192,11 @@ internal class MovieProbe
         click("下一页");Expect(vm.BookText && !shows("老兵荣誉"),"routes");
         click("查看军籍");Expect(vm.ShowCard,"return");
         click("军报");Expect(vm.Brief && shows("13") && shows("胜利") && shows("虎豹骑×3"),"battle");
+        Expect(shows("对阵 曹操") && shows("虎牢关 · 守城战"),"foe and battlefield");
+        click("战况详表");Expect(vm.Situation && shows("当场在册战绩"),"field details");
+        click("返回军报");click("兵种战绩");Expect(vm.UnitSheet && shows("战时兵种"),"units");
+        click("返回军报");click("交锋记录");Expect(vm.EncounterSheet && shows("交战地点与日期"),"encounters");
+        click("返回军报");Expect(vm.Brief,"back to report");
         click("击败敌将 2");Expect(vm.OfficerPage && shows("张辽") && shows("徐晃"),"officer report");
         click("返回军报");Expect(vm.Brief,"officer report back");
         click("阵亡名单");Expect(vm.Brief && vm.IsEmpty && shows("全部将士"),"empty battle losses");

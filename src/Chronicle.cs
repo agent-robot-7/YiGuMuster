@@ -76,6 +76,7 @@ namespace YiGuMuster
 
     internal sealed class WarReport
     {
+        internal FieldRecord Field;
         internal string Date="", Title="";
         internal int Day, Year, Dead, Wounded;
         internal bool Own;

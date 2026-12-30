@@ -58,6 +58,8 @@ internal static partial class Scenarios
             Check(frozen.Act(first.Kind,pair.Key,true,Tiger)==pair.Value,"fixed identities including anonymous AI recruits");
         Check(frozen.Act("unknown",42,true,Tiger)==null,"no credit from another kind");
         frozen.Act(first.Kind,known[0].Key,true);
+        frozen.Act(first.Kind,known[0].Key,false,null,"文丑");
+        frozen.Act(first.Kind,rolls.First(x=>x.Value==null).Key,false,null,"未登记的战果");
         frozen.LastHit(first.Kind,known[0].Key,"武将 颜良");
         SetColumnSlot(entry.Troops,unit,known[0].Key,RosterTroopState.Killed);
         SetColumnSlot(entry.Troops,unit,known[1].Key,RosterTroopState.WoundedInThisBattle);
@@ -76,6 +78,9 @@ internal static partial class Scenarios
         Check(assigned==2 && book.All.Count==5 && !main.Wounded && main.Active && mainRoll.Casualties==null &&
             main.Battles==0 && other.Battles==0 && hurt.Battles==0,"anonymous members and main-party slots never borrowed");
         var report=book.Reports.Single();
+        Check(report.Rows.SelectMany(x=>x.Officers).SequenceEqual(new[]{"文丑"}) &&
+            report.Rows.Single(x=>x.Officers.Length>0).No==known[0].Value.No,
+            "assigned officer credit follows the same seat, never an anonymous unit");
         Check(!report.Own && report.Rows.Count==2 && report.Rows.All(x=>x.Away && x.Fought) &&
             report.Dead==1 && report.Wounded==1 && report.Rows.Sum(x=>x.TotalKills)==3,"remote report limited to matched troops");
         Check(died.Exit=="阵亡" && !died.Detached && died.LeftDay==142 && LastBlow.Of(died)=="武将 颜良" &&

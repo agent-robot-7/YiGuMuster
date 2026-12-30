@@ -165,6 +165,34 @@ internal static partial class Scenarios
             vm.Soldiers.Single().ExecuteChoose();
             Check(vm.Card.Entry1.Contains("武将 张辽"),"soldier history displays fatal blow");
             vm.OnFinalize();
+            // Reuse the same real mission callback with a fresh ledger, now
+            // testing the reverse direction (our soldier defeats their hero).
+            var victory=new Book(3210);
+            victory.Reconcile(Stock(kind,3));
+            ledger=new BattleLedger(victory,71);BattleSet(owner,"ledger",ledger);
+            var victor=ledger.Bind(men[0],kind.Id);
+            var second=ledger.Bind(men[1],kind.Id);
+            var other=ledger.Bind(men[2],kind.Id);
+            hero.SetName(new TextObject("张辽"),new TextObject("张辽"));
+            rec.OnAgentRemoved(general,men[0],AgentState.Unconscious,blow);
+            rec.OnAgentRemoved(general,men[1],AgentState.Killed,blow);
+            rec.OnAgentRemoved(LastAgent(theirs,enemy,officer),men[2],AgentState.Routed,blow);
+            rec.OnAgentRemoved(LastAgent(theirs,ally,officer),men[2],AgentState.Unconscious,blow);
+            rec.OnAgentRemoved(LastAgent(ours,enemy,officer),men[2],AgentState.Unconscious,blow);
+            rec.OnAgentRemoved(LastAgent(theirs,enemy,soldier),men[2],AgentState.Unconscious,blow);
+            rec.OnAgentRemoved(LastAgent(theirs,enemy,officer),null,AgentState.Unconscious,blow);
+            hero.SetName(new TextObject("徐晃"),new TextObject("徐晃"));
+            rec.OnAgentRemoved(LastAgent(theirs,enemy,officer),men[1],AgentState.Killed,blow);
+            hero.SetName(new TextObject("事后改名"),new TextObject("改名"));
+            Check(ledger.LiveKills(victor)==0 && ledger.LiveKills(second)==1 && victory.Reports.Count==0,
+                "officer knockout is independent of a death and no early writes");
+            ledger.Commit(Stock(kind,3),"建安七年三月","白马 · 野战进攻 · 胜利");
+            var winners=victory.Reports.Single().Rows;
+            Check(winners.Single(r=>r.No==victor.No).Officers.SequenceEqual(new[]{"张辽"}) &&
+                winners.Single(r=>r.No==second.No).Officers.SequenceEqual(new[]{"徐晃"}) &&
+                winners.Single(r=>r.No==other.No).Officers.Length==0 && victor.Kills==0 && second.Kills==1 &&
+                victor.History.Last().Contains("击败敌将 张辽") && !victor.History.Last().Contains("击杀") &&
+                second.EliteTotal==0,"real mission callback snapshots the correct enemy per soldier and excludes friendly, anonymous and ordinary knockouts");
         }
         finally
         {

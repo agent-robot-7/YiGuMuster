@@ -31,7 +31,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool ChartThree {get{return chartMode==2;}}
         [DataSourceProperty] public bool ChartFour {get{return chartMode==3;}}
         [DataSourceProperty] public bool HonorsFront {get{return detail==2 && detailPage==0 && HaveCard;}}
-        [DataSourceProperty] public bool BookText {get{return TextPanel && !MarchSheet && !RecallSheet && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
+        [DataSourceProperty] public bool BookText {get{return TextPanel && !OfficerPage && !MarchSheet && !RecallSheet && !Brief && !Stats && !HonorsFront && !EnemyTable;}}
         [DataSourceProperty] public bool HasAnnual {get{return years.Count!=0;}}
         [DataSourceProperty] public bool EmptyAnnual {get{return years.Count==0;}}
         [DataSourceProperty] public string SummaryDate {get;private set;}
@@ -64,6 +64,7 @@ namespace YiGuMuster
         private void UpdateFolio()
         {
             BindEnemyPage();
+            UpdateOfficers();
             Notify("CanFriendBack","FriendBackLabel","BookTitle","ReadingReports","FavoriteList","OrdersList","TeamList","BatchPicking","TeamTools","ShowTeamButton",
                 "IsMarked","IsChosen","NoRecordAction","HonorsFront","BookText","HasSearch");
         }
@@ -80,6 +81,8 @@ namespace YiGuMuster
             SummaryPlace=Clip(hasResult && parts.Length>1?String.Join(" · ",parts.Where((value,index)=>index!=resultIndex)):r.Title,46);
             SummaryResult=hasResult?last:"未记";
             SummaryScope=r.Own?"主队伤亡含英雄，参战人数只计在册将士。":"别部军报只计能与军籍核对的将士。";
+            int wins=r.Rows.Sum(x=>x.Officers.Length);
+            OfficerButton=wins==0?"":"击败敌将 "+wins;
             var kills=Totals(r.Rows.SelectMany(row=>row.Elites));
             SummaryTroops=!r.EliteKnown?"旧军报未记敌军兵种。":kills.Count==0?"本场未斩杀六阶及以上敌兵。":
                 Clip(String.Join("、",kills.Select(e=>e.Name+"×"+e.TotalKills)),30);

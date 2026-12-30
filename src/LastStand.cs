@@ -83,7 +83,7 @@ namespace YiGuMuster
                 var body=text.Substring(cut+Sep.Length);
                 if(body!=place && !body.StartsWith(place+Sep,StringComparison.Ordinal))continue;
                 var suffix=body.Substring(place.Length);
-                if(suffix.Length>0 && !new[]{"击杀 ","高阶斩杀 ","获誉 "}.Any(k=>suffix.StartsWith(Sep+k,StringComparison.Ordinal)))continue;
+                if(suffix.Length>0 && !new[]{"击杀 ","高阶斩杀 ","击败敌将 ","获誉 "}.Any(k=>suffix.StartsWith(Sep+k,StringComparison.Ordinal)))continue;
                 foundBattle=true;
                 merit=suffix.TrimStart(' ','·');
                 result.Indices.Add(i);
@@ -92,6 +92,14 @@ namespace YiGuMuster
             if(row!=null)
             {
                 if(row.TotalKills>0)details.Add("斩敌 "+row.TotalKills+" 人");
+                if(row.Officers.Length>0)details.Add(row.OfficerLine);
+                else
+                {
+                    // The base history also survives a save by a pre-3.2.1 build.
+                    var legacy=merit.Split(new[]{Sep},StringSplitOptions.None)
+                        .FirstOrDefault(x=>x.StartsWith("击败敌将 ",StringComparison.Ordinal));
+                    if(legacy!=null)details.Add(legacy);
+                }
                 string elite=EliteKill.Summary(row.Elites);
                 if(elite.Length>0)details.Add(elite.Replace(Sep+"高阶斩杀 ",""));
                 if(row.First && row.TotalKills>0)details.Add("初立战功");

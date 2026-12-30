@@ -66,6 +66,20 @@ for(const [width,height] of [[1440,1000],[390,844],[320,730],[768,930],[1024,768
     assert((await select('#warTitle').textContent()).includes('虎牢关'))
     await fit("war")
     if(width===1440)await pic("war")
+    if(width===1440||width===390){
+        await page.evaluate(()=>{
+            const r=data.reports.find(b=>b.rows.length).rows[0]
+            r[6]=["敌将甲","敌将乙"]
+        })
+        if(await select('#backWar').isVisible())await click('#backWar')
+        await select('#battleSearch').fill("敌将乙",{timeout:3000})
+        assert.equal(await page.locator('#battleList button').count(),1)
+        await click('#battleList button')
+        await page.selectOption('#role','officers')
+        assert.equal(await page.locator('#armyRows button').count(),1)
+        assert((await select('#armyRows').textContent()).includes('击败敌将 敌将甲、敌将乙'))
+        await fit("officer victories")
+    }
     await click('#openStats')
     await fit('summary')
     if(width===1440)await pic("stats")
@@ -87,10 +101,10 @@ console.log("origins loaded")
 await page.setViewportSize({width:1440,height:930})
 await local("compare.html")
 const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x=>x.value))
-assert.equal(opts.length,72)
-assert(opts.includes("posting") && opts.includes("posting-return"))
+assert.equal(opts.length,76)
+assert(opts.includes("officer-battle") && opts.includes("posting") && opts.includes("posting-return"))
 assert(opts.includes("history-expanded"))
-assert.equal(await page.locator('#pick').inputValue(),'posting')
+assert.equal(await page.locator('#pick').inputValue(),'officer-battle')
 let old=0
 for(const value of opts){
     await page.selectOption('#pick',value)
@@ -120,7 +134,7 @@ await click('#next');assert.equal(await page.locator('#pick').inputValue(),'home
 assert(await page.isDisabled('#compare'))
 await click('#prev')
 await page.setViewportSize({width:345,height:712});await fit("comparison")
-console.log('72 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
+console.log('76 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
 
 if(errors.length)console.log(JSON.stringify(errors.slice(0,7)))
 

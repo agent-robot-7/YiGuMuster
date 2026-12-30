@@ -8,7 +8,7 @@ namespace YiGuMuster
 {
     public sealed partial class RosterVM
     {
-        private static readonly string[] scopes={"全部","参战","初功","阵亡","负伤","推荐","随军","高阶斩杀"};
+        private static readonly string[] scopes={"全部","参战","初功","阵亡","负伤","推荐","随军","高阶斩杀","击败敌将"};
         private int scope;
         private WarReport currentReport;
         private readonly Dictionary<int,WarRow> rows=new Dictionary<int,WarRow>();
@@ -40,7 +40,7 @@ namespace YiGuMuster
             int serial;
             if(term.StartsWith("#") && Int32.TryParse(term.Substring(1),out serial))return serial==r.No;
             var p=ByNumber(r.No);
-            return Contains(r.Unit,term) || r.Elites.Any(e=>Contains(e.Name,term)) ||
+            return Contains(r.Unit,term) || r.Elites.Any(e=>Contains(e.Name,term)) || Contains(r.OfficerLine,term) ||
                 (r.Dead && Contains(LastBlow.InReport(p,report,r),term)) ||
                 (p!=null && (Contains(p.Name,term)||Contains(p.Number,term)||Contains(p.DisplayTitle,term)));
         }
@@ -78,7 +78,10 @@ namespace YiGuMuster
             string term=search.Trim();
             if(currentReport!=null)
             {
-                bool match=MatchTitle(currentReport,term);
+                // A defeated commander can also be named in the battle title.
+                // Keep the matching soldiers visible instead of the whole army.
+                bool match=MatchTitle(currentReport,term) && (term.Length==0 ||
+                    !currentReport.Rows.Any(r=>r.Officers.Any(n=>Contains(n,term))));
                 foreach(var r in currentReport.Rows)
                 {
                     Person p=ByNumber(r.No);
@@ -101,13 +104,14 @@ namespace YiGuMuster
                 case 5:return row.Recommended;
                 case 6:return !row.Fought;
                 case 7:return row.Elites.Count!=0;
+                case 8:return row.Officers.Length!=0;
                 default:return true;
             }
         }
         private IEnumerable<Person> SortBattle(IEnumerable<Person> people)
         {
             return people.Where(p=>InScope(rows[p.No]))
-                .OrderByDescending(p=>scope==7?rows[p.No].Elites.Sum(e=>(long)e.TotalKills):rows[p.No].TotalKills)
+                .OrderByDescending(p=>scope==8?rows[p.No].Officers.Length:scope==7?rows[p.No].Elites.Sum(e=>(long)e.TotalKills):rows[p.No].TotalKills)
                 .ThenBy(p=>p.No);
         }
         private string Names(IEnumerable<WarRow> items)
@@ -133,7 +137,9 @@ namespace YiGuMuster
             if(fallen!=null)
             {
                 Person veteran=ByNumber(fallen.No);
-                if(fallen.TotalKills>0)
+                if(fallen.Officers.Length>0)
+                    loss+="\n"+Clip(fallen.OfficerLine,13)+(fallen.TotalKills>0?" · "+fallen.TotalKills+" 杀":"");
+                else if(fallen.TotalKills>0)
                 {
                     long elite=fallen.Elites.Sum(e=>(long)e.TotalKills);
                     loss+="\n本场斩敌 "+fallen.TotalKills+" 人"+(elite>0?"  ·  高阶 "+elite+" 人":"")+

@@ -561,7 +561,7 @@ input::placeholder{color:#696c63}
  <section class="catalog">
   <div class="tools">
    <div class="bar"><h2><svg class="ico" aria-hidden="true"><use href="#banner"/></svg>战事录</h2><select id="front" aria-label="战场范围"><option value="all">全部战场</option><option value="own">主队交战</option><option value="away">其他部队</option></select></div>
-   <div class="find"><svg class="ico" aria-hidden="true"><use href="#search"/></svg><input type="search" id="battleSearch" aria-label="搜索军报" placeholder="搜战场、参战者、称号、兵种或 #军籍号"></div>
+   <div class="find"><svg class="ico" aria-hidden="true"><use href="#search"/></svg><input type="search" id="battleSearch" aria-label="搜索军报" placeholder="搜战场、士兵、敌将、兵种或 #军籍号"></div>
    <button type="button" class="link" id="targetFilter" hidden></button>
    <div class="bar"><select id="yearFilter" aria-label="战役年份"><option value="">全部年份</option></select><button type="button" id="restoreWar" class="link">重置筛选</button></div>
    <p class="guide">历次战事，由近及远。</p>
@@ -581,7 +581,7 @@ input::placeholder{color:#696c63}
    <div class="sectionHead"><h3>当日军籍</h3><span id="matchCount" aria-live="polite" class="sub"></span></div>
    <div class="controls">
     <div class="find"><svg class="ico" aria-hidden="true"><use href="#search"/></svg><input type="search" id="soldierSearch" placeholder="姓名、称号、军籍、兵种" aria-label="查找本场人员"></div>
-    <select id="role" aria-label="本场表现"><option value="all">全部人员</option><option value="fight">实际参战</option><option value="elite">斩杀高阶兵</option><option value="escort">随军</option><option value="dead">阵亡</option><option value="wounded">负伤</option><option value="first">首次击杀</option><option value="suggest">建议册封</option><option value="favorites">已收藏</option></select>
+    <select id="role" aria-label="本场表现"><option value="all">全部人员</option><option value="fight">实际参战</option><option value="elite">斩杀高阶兵</option><option value="officers">击败敌将</option><option value="escort">随军</option><option value="dead">阵亡</option><option value="wounded">负伤</option><option value="first">首次击杀</option><option value="suggest">建议册封</option><option value="favorites">已收藏</option></select>
    </div>
    <div class="hlist" id="musterHeader"><span>军籍 · 姓名</span><span>战时兵种</span><span>战况</span><span>斩敌</span></div>
    <div id="armyRows"></div>
@@ -964,7 +964,7 @@ const data=__MUSTER_DATA__;
  function includes(r,s){
    if(s.startsWith("#"))return Number(s.slice(1))===r[0];
    const p=who(r);
-   return key([num(r[0]),rowName(r),r[1],p&&p.customTitle,p&&p.honors,enemies(r[5])].join(" ")).includes(s);
+   return key([num(r[0]),rowName(r),r[1],p&&p.customTitle,p&&p.honors,enemies(r[5]),(r[6]||[]).join(" ")].join(" ")).includes(s);
  }
  const sumFields=["dead","wounded","deployed","escort","kills","eliteKills","known","count"];
  for(const report of reports){
@@ -1161,7 +1161,7 @@ const data=__MUSTER_DATA__;
    const use=el("role").value,terms=termsFor("soldierSearch");
    fighters=sorted.filter(row=>{
      const match=use==="all"|| (use==="escort"?!has(row,"fight"):
-       use==="favorites"?who(row)&&who(row).favorite:use==="elite"?selected.eliteKnown&&row[5]&&row[5].length:
+       use==="officers"?(row[6]||[]).length:use==="favorites"?who(row)&&who(row).favorite:use==="elite"?selected.eliteKnown&&row[5]&&row[5].length:
        use.startsWith("enemy:")?(row[5]||[]).some(e=>"enemy:"+enemyKey(e)===use):has(row,use));
      return match&&terms.every(s=>includes(row,s));
    });
@@ -1186,6 +1186,7 @@ const data=__MUSTER_DATA__;
        if(has(row,field))flags.append(entry("small","",title));
      const score=entry("span");score.append(entry("b","",rowKills(row)));
      b.append(name,unit,flags,score);
+     if(row[6]&&row[6].length)b.append(entry("small","victims","击败敌将 "+row[6].join("、")));
      if(selected.eliteKnown&&row[5])b.append(entry("small","victims",row[5].map(e=>e[1]+"（"+e[2]+" 阶）"+eliteKills(e)+" 杀").join("　·　")));
      b.onclick=()=>inspect(p,true);
      rows.append(b);

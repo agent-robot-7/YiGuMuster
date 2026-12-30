@@ -70,7 +70,7 @@ namespace YiGuMuster
         [DataSourceProperty] public SoldierCardVM Card {get;private set;}
         [DataSourceProperty] public string Owner {get;private set;}
         [DataSourceProperty] public string Date {get{return (date??"").Replace(" ","");}}
-        [DataSourceProperty] public string SearchHint {get{return RecallTools?"搜驻地、姓名、兵种或军籍号":ColumnTabs?"搜主将、姓名、兵种或军籍号":InBattle?"搜战场、日期、姓名、兵种或击杀者":"搜姓名、兵种、备注、来源或称号";}}
+        [DataSourceProperty] public string SearchHint {get{return RecallTools?"搜驻地、姓名、兵种或军籍号":ColumnTabs?"搜主将、姓名、兵种或军籍号":InBattle?"搜战场、姓名、兵种或敌将":"搜姓名、兵种、备注、来源或称号";}}
         [DataSourceProperty] public string SearchText
         {
             get {return FontText.Visible(search);}
@@ -214,7 +214,7 @@ namespace YiGuMuster
             Card=new SoldierCardVM(row==null?null:row.Person,row==null?"":row.PortraitId,day,book);
             Card.OpenOrigin=ShowOrigin;
             OnPropertyChangedWithValue(Card,"Card");
-            Notify("OwnCampLabel","HasOwnCamp","OwnUnit","OwnUnitSize","NoOwnCamp");
+            Notify("OwnCampLabel","HasOwnCamp","OwnUnit","OwnUnitSize","NoOwnCamp","HasOfficerRecord","NoOfficerRecord");
             Notify("HaveCard","IsEmpty","CommissionLabel","CanCommission","RecordAction","CanOpenRecord");
             UpdateTools();
             if(GroupPosting)Tip(PostingHelp());

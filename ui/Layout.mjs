@@ -165,10 +165,16 @@ const profileData=serviceStats+
             entryTag+ink(69,0,191,58,'@Title',18,fade,'Left','@Dated')+
             ink(264,0,370,58,'@HistoryLine','@HistorySize',black,'Left','@Dated')+
             ink(65,0,570,58,'@HistoryLine','@HistorySize',black,'Left','@Undated')),false,'',{DoNotAcceptEvents:true}))
-const personActions=bar(34,791,640,rule)+wash('lead',43,845,76,4,'@IsMarked')+b('Favorite',32,801,98,51,'@FavoriteLabel','Day',20,'@ShowCard','','',warm)+
+const personActions=bar(34,791,640,rule)+layer(0,0,708,864,'@NoOfficerRecord',wash('lead',43,845,76,4,'@IsMarked')+b('Favorite',32,801,98,51,'@FavoriteLabel','Day',20,'@ShowCard','','',warm)+
     b('Rename',131,801,79,51,'改名','Day',20,'@AllowName')+b('Memo',210,801,78,51,'备注','Day',20,'@ShowCard')+
     b('Title',289,801,78,51,'赐号','Day',20,'@ShowCard')+vert(372,814,24,rule)+
-    b('PersonalElite',381,801,127,51,'高阶斩杀','Day',21,'@ShowCard')+b('Honors',511,797,168,59,'荣誉与晋升','Jade',21,'@ShowCard')
+    b('PersonalElite',381,801,127,51,'高阶斩杀','Day',21,'@ShowCard')+b('Honors',511,797,168,59,'荣誉与晋升','Jade',21,'@ShowCard'))+
+    layer(31,797,646,60,'@HasOfficerRecord',
+        b('Favorite',0,4,79,51,'@FavoriteLabel','Day',19,'@ShowCard','','',warm)+
+        b('Rename',80,4,63,51,'改名','Day',19,'@AllowName')+b('Memo',144,4,63,51,'备注','Day',19,'@ShowCard')+
+        b('Title',208,4,63,51,'赐号','Day',19,'@ShowCard')+vert(275,15,25,rule)+
+        b('PersonalElite',279,4,110,51,'高阶斩杀','Day',20)+b('PersonalOfficers',390,4,109,51,'击败敌将','Tan',20)+
+        b('Honors',502,0,144,59,'荣誉与晋升','Jade',20))
 const profile=layer(1066,108,paperWidth,paperHeight,'@ShowCard',src('Card',708,864,profileHead+profileData)+
     ink(250,75,420,44,'@OwnUnit','@OwnUnitSize',pine,'Left','@NoOwnCamp')+
     ink(250,75,230,44,'@OwnUnit','@OwnUnitSize',pine,'Left','@HasOwnCamp')+
@@ -195,7 +201,8 @@ const brief=layer(0,0,708,788,'@Brief',
     list('BattleCitations',41,390,624,260,widget(0,0,624,65,{},
         ink(8,1,137,62,'@Title',21,fade)+ink(152,0,470,63,'@Count',23,black,'Left','@OneLine')+
         ink(152,1,470,35,'@Count',21,black,'Left','@HasSubline')+ink(152,34,470,30,'@Subtitle',18,fade,'Left','@HasSubline')+bar(7,64,607,'92704445')),false,'',{DoNotAcceptEvents:true})+
-    ink(47,655,620,40,'@SummaryScope',19,fade)+
+    ink(47,655,441,43,'@SummaryScope',19,fade)+
+    b('BattleOfficers',492,654,175,48,'@OfficerButton','Tan',21,'','@BattleOfficers','',warm)+
     b('Leader',34,715,201,57,'查看首功','Jade',22)+b('BattleFallen',250,715,201,57,'@FallenAction','Tan',22)+b('BattleElite',466,715,201,57,'高阶明细','Tan',22))
 const army=layer(0,0,708,784,'@Stats',
     b('ArmyElite',330,28,157,54,'高阶斩杀','Tan')+b('Trends',497,24,178,60,'战绩曲线','Jade')+
@@ -247,6 +254,13 @@ function awardsBlock(y) {
         map(['A','B','C','D'],(suffix,i)=>list('Awards'+suffix,39+158*i,y+52,155,160,widget(0,0,155,40,{},
             box(4,15,7,7,warm,'',{Rotation:45,PivotX:.5,PivotY:.5})+ink(21,1,133,38,'@Title',21,warm)),false,'',{DoNotAcceptEvents:true}))
 }
+const officers=layer(0,0,708,784,'@OfficerPage',
+    ink(41,123,485,70,'@OfficerCaption',22,pine)+right(532,123,132,70,'@OfficerTotal',23,warm)+
+    bar(39,196,630,rule)+box(39,198,630,45,'BC96501C')+
+    ink(56,197,339,46,'@OfficerColumn',20,fade)+ink(400,197,238,46,'击败敌将',20,fade)+
+    list('OfficerRows',39,246,630,511,act('Choose',0,0,630,73,
+        ink(17,1,316,38,'@Title',21,black)+ink(17,37,316,32,'@Subtitle',18,fade)+
+        vert(338,17,39,rule)+ink(361,0,264,72,'@Count',21,warm)+bar(4,72,622,rule),'Day'),false,'YgmOfficers'))
 const dossier=layer(0,0,708,784,'@Dossier',
     src('Card',708,784,
         ink(114,10,317,50,'@DossierName',26,black)+ink(114,57,322,39,'@DossierMeta',18,fade)+
@@ -258,8 +272,11 @@ const dossier=layer(0,0,708,784,'@Dossier',
         bar(36,348,636,rule)+map(['战历合计','实际参战','参加守城','累计负伤'],(label,i)=>
             center(36+i*159,359,159,32,label,19,fade)+center(36+i*159,393,159,43,['@BattleValue','@CombatValue','@SiegeValue','@WoundValue'][i],24,pine))+
         bar(36,449,636,rule)+awardsBlock(468))+
-    b('Honors',35,714,198,58,'荣誉与晋升','Jade',21)+b('PersonalElite',247,714,200,58,'高阶明细','Tan',21)+
-    b('ServiceReports',462,714,206,58,'历次军报','Tan',21))
+    layer(35,714,634,58,'@NoOfficerRecord',b('Honors',0,0,198,58,'荣誉与晋升','Jade',21)+b('PersonalElite',212,0,200,58,'高阶明细','Tan',21)+
+        b('ServiceReports',427,0,206,58,'历次军报','Tan',21))+
+    layer(35,714,634,58,'@HasOfficerRecord',b('Honors',0,0,160,58,'荣誉与晋升','Jade',20)+
+        b('PersonalElite',169,0,147,58,'高阶明细','Tan',20)+b('PersonalOfficers',325,0,147,58,'击败敌将','Tan',20)+
+        b('ServiceReports',481,0,151,58,'历次军报','Tan',20)))
 const honors=layer(0,0,708,785,'@HonorsFront',src('Card',708,785,
     ink(43,123,175,52,'当前称号',22,fade)+ink(217,123,442,52,'@Honoree',28,warm)+
     bar(35,186,638,rule)+map(['累计斩敌','其中高阶','单场最高','实际参战','参加守城','累计负伤'],(label,i)=>{
@@ -287,7 +304,7 @@ const marchSheet=layer(0,0,708,786,'@MarchSheet',
     layer(154,671,398,49,'@MarchPages',pager(0,0,398,49,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',110))+
     bar(39,724,628,rule)+center(38,727,632,56,'@MarchFoot',19,fade))
 const detail=layer(1066,108,708,864,'@Panel',
-    panelHead+brief+army+enemyRows+dossier+honors+order+callSheet+marchSheet+
+    panelHead+brief+army+enemyRows+officers+dossier+honors+order+callSheet+marchSheet+
     t(46,139,615,625,'@Body',23,black,'Left','@BookText',textFace,true)+
     layer(36,372,635,205,'@Editing',note(2,0,356,'@EditLabel')+right(403,0,226,46,'@EditCount',21,fade)+
         field(0,57,635,'@EditHeight','@EditText','@EditHint',1,80,'',22))+

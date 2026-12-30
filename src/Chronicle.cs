@@ -54,6 +54,9 @@ namespace YiGuMuster
     internal sealed partial class WarRow
     {
         internal int No, Kills, Estimated;
+        private static readonly string[] None=new string[0];
+        internal string[] Officers=None;
+        internal string OfficerLine {get{return Officers.Length==0?"":"击败敌将 "+String.Join("、",Officers);}}
         internal string Unit="";
         internal bool Fought, Dead, Wounded, First, Recommended, Inferred, Away;
         internal void Credit(Person person,bool defense)

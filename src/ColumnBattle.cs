@@ -20,6 +20,7 @@ namespace YiGuMuster
             internal RosterTroopState Outcome;
             internal string Attacker;
             internal int Kills;
+            internal List<string> Officers;
             internal readonly List<EliteKill> Elites=new List<EliteKill>();
         }
         private sealed class Stack
@@ -116,11 +117,12 @@ namespace YiGuMuster
             if(done || kind==null || !stacks.TryGetValue(kind,out group))return null;
             return group.Resolve(seed);
         }
-        internal Person Act(string kind,int seed,bool kill=false,EliteKill victim=null)
+        internal Person Act(string kind,int seed,bool kill=false,EliteKill victim=null,string officer=null)
         {
             var slot=Find(kind,seed);
             if(slot==null || slot.Member==null)return null;
             slot.Present=slot.Fought=true;
+            if(officer!=null)(slot.Officers??(slot.Officers=new List<string>())).Add(officer);
             if(kill)
             {
                 slot.Kills++;
@@ -176,7 +178,7 @@ namespace YiGuMuster
                     origin(p);
                     ledger.ColumnResult(p,seat.Fought,seat.Kills,seat.Elites,
                         seat.Outcome==RosterTroopState.Killed,seat.Outcome==RosterTroopState.WoundedInThisBattle,
-                        seat.Inferred,seat.Attacker);
+                        seat.Inferred,seat.Attacker,seat.Officers);
                 }
             }
         }

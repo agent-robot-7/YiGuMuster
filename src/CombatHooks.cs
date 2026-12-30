@@ -57,6 +57,7 @@ namespace YiGuMuster
             internal BattleSideEnum Attacker;
             internal PartyBase Source;
             internal CharacterObject Dead, Killer;
+            internal string Officer;
             internal ColumnBattle AttackingColumn, DefendingColumn;
             internal int AttackerSeed, VictimSeed;
         }
@@ -104,6 +105,21 @@ namespace YiGuMuster
             return simulated && finishing && !friendly && sameDeath && ourTroop;
         }
 
+        // ScoreHit's fatal flag also covers incapacitation. Only a confirmed
+        // death increments the existing kill counter. Take the localized name
+        // while the character still belongs to the mission or map event.
+        internal static string OfficerName(CharacterObject origin,CharacterObject character)
+        {
+            try
+            {
+                var hero=(origin==null?null:origin.HeroObject)??(character==null?null:character.HeroObject);
+                if(hero==null)return null;
+                string name=Intake.Text(hero.Name);
+                return String.IsNullOrWhiteSpace(name)?null:name.Replace('\r',' ').Replace('\n',' ').Trim();
+            }
+            catch(Exception e){Log(e);return null;}
+        }
+
         private static void Scored(MapEventParty __instance, UniqueTroopDescriptor attackerTroopDesc,
             CharacterObject attackedTroop, bool isFatal, bool isTeamKill, bool isSimulatedHit)
         {
@@ -123,10 +139,15 @@ namespace YiGuMuster
                     current.AttackerSeed=attackerTroopDesc.UniqueSeed;
                     if(current.AttackingColumn!=null)current.AttackingColumn.Act(unit.StringId,current.AttackerSeed);
                 }
-                if(Confirmed(isSimulatedHit,isFatal,isTeamKill,current.Dead!=null && attackedTroop==current.Dead,
-                    named || (party==PartyBase.MainParty && MusterBehavior.Regular(unit)) ||
-                    current.AttackingColumn!=null || current.DefendingColumn!=null))
-                { current.Killer=unit;current.Source=party; }
+                bool ours=named || (party==PartyBase.MainParty && MusterBehavior.Regular(unit)) ||
+                    current.AttackingColumn!=null || current.DefendingColumn!=null;
+                if(!ours || !isFatal || attackedTroop==null)return;
+                bool death=current.Dead!=null && attackedTroop==current.Dead;
+                if(!death && (current.Dead!=null || !attackedTroop.IsHero || attackedTroop.HeroObject==null ||
+                    !attackedTroop.HeroObject.IsWounded))return;
+                string officer=OfficerName(attackedTroop,null);
+                if(!Confirmed(isSimulatedHit,isFatal,isTeamKill,death,ours) && officer==null)return;
+                current.Officer=officer;current.Killer=unit;current.Source=party;
             }
             catch (Exception e) { Log(e); }
         }
@@ -141,11 +162,12 @@ namespace YiGuMuster
             {
                 MusterBehavior owner = MusterBehavior.Live;
                 if (owner == null || hit.Source.MapEvent!=hit.Battle)return;
-                var elite=EliteKill.Identify(hit.Dead);
-                if(hit.Killer.IsHero)owner.HeroHit(hit.Battle,hit.Source,hit.Killer,true,true,elite);
-                else if(hit.Source==PartyBase.MainParty)owner.Tally(hit.Battle, null, hit.Killer,elite);
-                else if(hit.AttackingColumn!=null)hit.AttackingColumn.Act(hit.Killer.StringId,hit.AttackerSeed,true,elite);
-                if(hit.DefendingColumn!=null)
+                bool kill=hit.Dead!=null;
+                var elite=kill?EliteKill.Identify(hit.Dead):null;
+                if(hit.Killer.IsHero)owner.HeroHit(hit.Battle,hit.Source,hit.Killer,kill,true,elite,hit.Officer);
+                else if(hit.Source==PartyBase.MainParty)owner.Tally(hit.Battle,null,hit.Killer,elite,hit.Officer,kill);
+                else if(hit.AttackingColumn!=null)hit.AttackingColumn.Act(hit.Killer.StringId,hit.AttackerSeed,kill,elite,hit.Officer);
+                if(kill && hit.DefendingColumn!=null)
                     hit.DefendingColumn.LastHit(hit.Dead.StringId,hit.VictimSeed,LastBlow.Identify(hit.Killer,null));
             }
             catch (Exception e) { Log(e); }
@@ -281,27 +303,31 @@ namespace YiGuMuster
                         else if(!troop.IsHero)owner.Lost(battle, affectedAgent, troop, died,by);
                         else if(by!=null)owner.HeroBlow(battle,troop,by);
                     }
-                    if (!died || affectorAgent == null || !soldiers.TryGetValue(affectorAgent, out troop) ||
+                    if (affectorAgent == null || !soldiers.TryGetValue(affectorAgent, out troop) ||
                         affectedAgent.Origin == null) return;
                     PartyBase enemy = affectedAgent.Origin.BattleCombatant as PartyBase;
                     var party=affectorAgent.Origin==null?null:affectorAgent.Origin.BattleCombatant as PartyBase;
-                    if (party==null || enemy == null || enemy.MapEvent != battle || !Opposed(party.Side, enemy.Side)) return;
+                    if (party==null || party.MapEvent!=battle || enemy == null || enemy.MapEvent != battle || !Opposed(party.Side, enemy.Side)) return;
                     Team ours = affectorAgent.Team, theirs = affectedAgent.Team;
                     if (ours == null || theirs == null || !ours.IsEnemyOf(theirs))return;
                     // Prefer the roster type to a temporary mission character.
                     // Even if a mod already detached its troop, keep the kill.
                     EliteKill elite=null;
+                    string officer=null;
                     try
                     {
-                        if(!affectedAgent.IsHero)
-                            elite=EliteKill.Identify(affectedAgent.Origin.Troop as CharacterObject ??
-                                affectedAgent.Character as CharacterObject);
+                        var origin=affectedAgent.Origin.Troop as CharacterObject;
+                        var actor=affectedAgent.Character as CharacterObject;
+                        officer=OfficerName(origin,actor);
+                        if(died && officer==null && !affectedAgent.IsHero)
+                            elite=EliteKill.Identify(origin??actor);
                     }
                     catch(Exception error){Log(error);}
-                    if(troop.IsHero)owner.HeroHit(battle,party,troop,true,false,elite);
+                    if(!died && officer==null)return;
+                    if(troop.IsHero)owner.HeroHit(battle,party,troop,died,false,elite,officer);
                     else if(detached.TryGetValue(affectorAgent,out column))
-                        column.Act(troop.StringId,affectorAgent.Origin.UniqueSeed,true,elite);
-                    else owner.Tally(battle, affectorAgent, troop,elite);
+                        column.Act(troop.StringId,affectorAgent.Origin.UniqueSeed,died,elite,officer);
+                    else owner.Tally(battle,affectorAgent,troop,elite,officer,died);
                 }
                 catch (Exception e) { Log(e); }
             }

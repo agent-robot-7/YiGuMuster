@@ -115,6 +115,11 @@ namespace YiGuMuster
                         json.Append(',');
                         EliteRows(json,row.Elites);
                     }
+                    if(row.Officers.Length!=0)
+                    {
+                        if(row.Elites.Count==0)json.Append(",null");
+                        json.Append(",[").Append(String.Join(",",Array.ConvertAll(row.Officers,Quote))).Append(']');
+                    }
                     json.Append(']');
                 }
                 json.Append("]}");

@@ -124,7 +124,7 @@ internal class MovieProbe
         officer.Note("建安三年二月初八","升为精锐");
         officer.Note("建安三年二月初九","获誉 · 初露锋芒");
         var report=new WarReport{Own=true,Day=2,Date="建安三年二月初七",Title="虎牢关 · 守城战 · 对阵曹操 · 胜利",EliteKnown=true};
-        var row=new WarRow{No=officer.No,Unit=officer.Unit,Fought=true,Kills=11,Estimated=2};
+        var row=new WarRow{No=officer.No,Unit=officer.Unit,Fought=true,Kills=11,Estimated=2,Officers=new[]{"张辽","徐晃"}};
         row.Elites.Add(new EliteKill{Id="tiger",Name="虎豹骑",Tier=7,Kills=2,Estimated=1});
         report.Rows.Add(row);book.Reports.Add(report);
         var friend=book.All.First();
@@ -192,6 +192,8 @@ internal class MovieProbe
         click("下一页");Expect(vm.BookText && !shows("老兵荣誉"),"routes");
         click("查看军籍");Expect(vm.ShowCard,"return");
         click("军报");Expect(vm.Brief && shows("13") && shows("胜利") && shows("虎豹骑×3"),"battle");
+        click("击败敌将 2");Expect(vm.OfficerPage && shows("张辽") && shows("徐晃"),"officer report");
+        click("返回军报");Expect(vm.Brief,"officer report back");
         click("阵亡名单");Expect(vm.Brief && vm.IsEmpty && shows("全部将士"),"empty battle losses");
         click("全部将士");Expect(vm.Brief && !vm.IsEmpty && shows("阵亡名单"),"restore participants");
         click("高阶明细");Expect(vm.EnemyTable && shows("虎豹骑"),"elite ledger");

@@ -199,9 +199,9 @@ namespace YiGuMuster
         {
             if(battle==currentBattle && ledger!=null)ledger.HeroBlow(Tracked(victim),by);
         }
-        internal void Tally(MapEvent battle,Agent killer,CharacterObject troop,EliteKill victim=null)
+        internal void Tally(MapEvent battle,Agent killer,CharacterObject troop,EliteKill victim=null,string officer=null,bool kill=true)
         {
-            if(battle==currentBattle && ledger!=null && Regular(troop)) ledger.Tally(killer,troop.StringId,victim);
+            if(battle==currentBattle && ledger!=null && Regular(troop)) ledger.Tally(killer,troop.StringId,victim,officer,kill);
         }
         internal bool Simulating(MapEvent battle)
         {
@@ -215,7 +215,7 @@ namespace YiGuMuster
             f.Simulated=true;
             return true;
         }
-        internal void HeroHit(MapEvent battle,PartyBase party,CharacterObject unit,bool kill,bool simulated,EliteKill victim=null)
+        internal void HeroHit(MapEvent battle,PartyBase party,CharacterObject unit,bool kill,bool simulated,EliteKill victim=null,string officer=null)
         {
             var p=Tracked(unit);
             Fight f;
@@ -223,7 +223,7 @@ namespace YiGuMuster
             if(party==null&&!f.Origins.TryGetValue(p,out party))return;
             if(!f.Sides.ContainsKey(party))Join(battle,party);
             f.Origins[p]=party;
-            f.Ledger.HeroAction(p,kill,simulated,victim,spawned:!kill && !simulated);
+            f.Ledger.HeroAction(p,kill,simulated,victim,spawned:!kill && !simulated && officer==null,officer:officer);
         }
 
         // Only credit a stack as accompanying when every eligible soldier fits.

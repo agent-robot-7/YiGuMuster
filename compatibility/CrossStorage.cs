@@ -12,7 +12,7 @@ internal static class CrossStorage
     private static Assembly module;
     private static readonly BindingFlags any=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
     private static Type T(string s){return module.GetType("YiGuMuster."+s,true);}
-    private static object New(string type,params object[] args){return Activator.CreateInstance(T(type),any,null,args,null);}
+    private static object New(string type,params object[] args){return Activator.CreateInstance(T(type),any & ~BindingFlags.Static,null,args,null);}
     private static object Get(object target,string name){return target.GetType().GetField(name,any).GetValue(target);}
     private static object Prop(object target,string name){return target.GetType().GetProperty(name,any).GetValue(target,null);}
     private static void Set(object target,string name,object value){target.GetType().GetField(name,any).SetValue(target,value);}
@@ -139,7 +139,7 @@ internal static class CrossStorage
             module=Assembly.LoadFrom(dll);
             bool old=stage=="old-create" || stage=="old-rewrite";
             string version=module.GetName().Version.ToString();
-            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0" || version=="2.9.4.0" || version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0"):version=="3.2.0.0"),"wrong DLL");
+            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0" || version=="2.9.4.0" || version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0" || version=="3.2.0.0"):version=="3.2.1.0"),"wrong DLL");
             foreach(bool pending in new[]{false,true})
             {
                 string prefix=Path.Combine(dir,pending?"recall-":"plain-");
@@ -165,7 +165,7 @@ internal static class CrossStorage
                         b=Load(second);Verify(b,pending,true,true,true);Save(back,b);
                         b=Load(prefix+"field.fixture");
                         var field=List(b,"All")[2];
-                        if(version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0")
+                        if(version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0" || version=="3.2.0.0")
                             Assert((bool)Prop(field,"Detached") && (string)Get(field,"ColumnId")=="field_test" &&
                                 (string)Get(field,"ColumnName")=="张辽所部" && (string)Get(field,"ColumnLeader")=="leader_test" &&
                                 (string)Get(field,"Post")=="","3.0 decoded posting");

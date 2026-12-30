@@ -64,7 +64,7 @@ namespace YiGuMuster
             if(Opens(head,"参战"))Tag(HistoryKind.Battle,"参战");
             else if(Opens(head,"随驻军","随军"))Tag(HistoryKind.Battle,"随军");
             else if(Opens(head,"战功","军功","击杀","高阶斩杀","获誉"))Tag(HistoryKind.Battle,"战功");
-            else if(Opens(head,"入伍","招募","应募","村庄招募","城镇招募","城堡招募","当地招募","交谈雇佣","酒馆招募",
+            else if(IncidentStory.IsEnlistment(head) || Opens(head,"入伍","招募","应募","村庄招募","城镇招募","城堡招募","当地招募","交谈雇佣","酒馆招募",
                          "随机事件","当时的选择","本次入伍","投奔","战后解救","收编降俘","俘虏收编","军需官",
                          "领取属兵","汉廷属兵","军职赏兵","军司马分配","将军调拨","新军大营调入","部队调入",
                          "初次造册","造册时已在队","编入主队","来源未记","来源不明") ||

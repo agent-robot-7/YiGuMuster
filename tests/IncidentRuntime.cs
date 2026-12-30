@@ -97,7 +97,8 @@ internal static partial class Scenarios
                         group.Received.Count==before+n,"native incident delta "+row[0]+" option "+(i+1));
                     if(n==0){declines++;continue;}
                     grants++;
-                    Check(group.Received.Skip(before).All(s=>s.Contains(row[2])),"road event title "+row[0]);
+                    Check(group.Received.Skip(before).All(s=>s.Contains(row[2]) && !s.Contains("随机事件") &&
+                        !s.StartsWith("行路相逢") && s.Length>row[2].Length),"specific road encounter "+row[0]);
                     for(int j=0;j<n;j++)expected.Add(new[]{row[2],row[3],row[4+i*2],n.ToString()});
                 }
             }
@@ -111,6 +112,9 @@ internal static partial class Scenarios
                 var p=book.All[i+2];
                 string[] row=expected[i];
                 string history=String.Join("\n",p.History);
+                var entry=new RosterChoiceVM("","",false,null);
+                entry.TagHistory(p.History[0]);
+                Check(!history.Contains("随机事件") && entry.HistoryOrigin,"keep encounter in enlistment category "+row[0]);
                 Check(p.Source.Contains(row[0]) && history.Contains(row[1]) && history.Contains(row[2]) &&
                     history.Contains(kind.Label+" × "+row[3]),
                     "full incident and selected option follow each recruit "+row[0]);

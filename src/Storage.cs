@@ -226,6 +226,7 @@ namespace YiGuMuster
                         if(index<0 || index>=lookup.Count)throw new InvalidDataException("History index");
                         p.History.Add(lookup[index]);
                     }
+                    IncidentStory.UpdateOrigin(p);
                     if(v3||format=="YG-Muster-2")
                     {
                         p.Post=reader.ReadString(); p.PostName=reader.ReadString(); p.PostOwner=reader.ReadString();

@@ -30,6 +30,7 @@ internal static partial class Scenarios
 
     private static void CheckOrigins264(UnitKind a,UnitKind b)
     {
+        CheckOldOrigins341();
         var book=ViaSave(SampleOrigins264());
         Check(book.All.Take(5).Select(p=>p.Bio).Distinct().Count()==5 &&
             book.All.Take(5).All(p=>p.Bio.Contains("官渡") && p.Source.Contains("陈留附近")) &&
@@ -40,6 +41,9 @@ internal static partial class Scenarios
         vm.Card.ExecuteOrigin();
         Check(vm.Panel && vm.TextPanel && !vm.Confirmable && vm.Body.Contains("败卒") &&
             vm.Body.Contains("添一口锅") && vm.Body.Contains("幽州募兵 × 5"),"one click admission record");
+        Check(vm.Body.Contains("收留官渡败卒 · 陈留附近") && !vm.Body.Contains("随机事件") &&
+            vm.Card.Joined.Contains("收留官渡败卒") && vm.Card.HistoryRows.All(x=>x.HistoryOrigin),
+            "natural origin in card, history and admission record");
         vm.ExecuteBack();
         Check(vm.ShowCard && vm.Card.Person==book.All[0],"return to the same card");
         vm.SearchText="弓弦";
@@ -97,5 +101,41 @@ internal static partial class Scenarios
         var pages=RosterVM.OriginPages(longBook.All.Single()).ToList();
         Check(pages.Count>1 && pages.All(page=>page.Split('\n').Length<=14) &&
             String.Concat(pages).Replace("\n","").Contains(story),"paginate complete text");
+    }
+
+    private static void CheckOldOrigins341()
+    {
+        var b=SampleOrigins264();
+        var old=b.All.First();
+        string before=old.History[1],bio=old.Bio;
+        old.Source="随机事件《败卒》 · 陈留附近";
+        old.History[0]=old.Joined+" · "+old.Source+" · "+old.Initial;
+        // ViaSave normally compares pre/post displays. A 3.4.0 fixture must
+        // change once on read, then every subsequent save must be stable.
+        b=Storage.Unpack(Storage.Pack(b));
+        var p=b.All.First();
+        Check(p.Source=="收留官渡败卒 · 陈留附近" && p.History[0]==p.Joined+" · "+p.Source+" · "+p.Initial &&
+              p.History[1]==before && p.Bio==bio && b.ComradeCohort(p).Count==5,"old card, cohort and matching history");
+        Check(!Report.Render(b,"主公","今日",313,true).Contains("随机事件"),"old receipts cleaned in HTML");
+        b=ViaSave(b);
+        Check(b.All[0].Source==p.Source && b.All[0].History.SequenceEqual(p.History),"rewrite only once");
+        var nameless=new IncidentStory("lz201_road_event_feng_sui","","","","","骑兵",2);
+        Check(nameless.Source=="延请烽燧旧卒教习骑射","recognized encounter without localized heading");
+        var unknown=new IncidentStory("incident_mad_dog","村中恶犬","","","邺附近","步卒",1);
+        Check(unknown.Source=="行路相逢 · 村中恶犬 · 邺附近","preserve unfamiliar title and place");
+        foreach(var title in new[]{"败卒","亡命","卖身葬父","屯田客","逃丁","烽燧旧卒","羌豪盟诅","雨夜投军",""})
+        {
+            var x=b.All[0];
+            x.Source="随机事件"+(title.Length==0?"":"《"+title+"》")+" · 新野附近";
+            x.History[0]=x.Joined+" · "+x.Source+" · "+x.Initial;
+            string note="备注 · 随机事件《败卒》";
+            x.Note("翌日",note);
+            IncidentStory.UpdateOrigin(x);
+            var entry=new RosterChoiceVM("","",false,null);
+            entry.TagHistory(x.History[0]);
+            Check((title.Length==0?x.Source=="行军途中入伍 · 新野附近":x.Source.Contains(title)) &&
+                x.Source.EndsWith("新野附近") && !x.History[0].Contains("随机事件") && entry.HistoryOrigin &&
+                x.History[1]==before && x.History.Last()=="翌日 · "+note,"legacy encounter "+title);
+        }
     }
 }

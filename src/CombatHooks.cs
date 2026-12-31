@@ -177,6 +177,15 @@ namespace YiGuMuster
         {
             return mission!=null && mission.GetMissionBehavior<BattleRecorder>()!=null;
         }
+        // In 1.4.8 BuildAgent initializes each AI component before OnAgentBuild.
+        // Apply one change to that agent's current morale, never to the troop
+        // template, team or morale model. Leave recovery and later losses alone.
+        internal static void ApplySilver43(CommonAIComponent ai,Person person,int day)
+        {
+            if(ai==null || person==null || !(person.Active || person.Detached))return;
+            int bonus=person.MoraleBonus43(day);
+            if(bonus>0 && ai.Morale>0 && ai.Morale<100)ai.Morale=Math.Min(100f,ai.Morale+bonus);
+        }
         internal static void Attach(Mission mission)
         {
             try
@@ -274,6 +283,16 @@ namespace YiGuMuster
                     MusterBehavior.Message("自选队集合中止，请核对各队人数。",Colors.Yellow);
                 }
             }
+            private void Silver43(Agent agent,Person person)
+            {
+                try
+                {
+                    if(person.SilverCost43==0 || owner.HeraldBook40.Lock40 ||
+                        Mission.CombatType!=Mission.MissionCombatType.Combat || Mission.DoesMissionRequireCivilianEquipment)return;
+                    ApplySilver43(agent.CommonAIComponent,person,MusterBehavior.Today);
+                }
+                catch(Exception e){Log(e);}
+            }
             public override void OnAgentBuild(Agent agent, Banner banner)
             {
                 try
@@ -306,6 +325,7 @@ namespace YiGuMuster
                         {
                             detached.Add(agent,column);
                             soldiers.Add(agent,troop);
+                            Silver43(agent,member);
                             herald.Bind(agent,member,troop);
                         }
                         return;
@@ -320,6 +340,7 @@ namespace YiGuMuster
                         catch(Exception e){Log(e);}
                         try{owner.Benefits40(agent,p);}
                         catch(Exception e){Log(e);}
+                        Silver43(agent,p);
                         herald.Bind(agent,p,troop);
                         squad.Register(agent,p);
                         RollCall.InBattle(Mission,agent,p);

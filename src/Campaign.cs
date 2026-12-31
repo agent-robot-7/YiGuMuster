@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("4.2.0.0")]
+[assembly: AssemblyVersion("4.3.0.0")]
 
 namespace YiGuMuster
 {
@@ -356,8 +356,12 @@ namespace YiGuMuster
                     try {FieldStorage.Load(data,book);}
                     catch(Exception e){badFieldRecords=true;Debug.Print("[YiGuMuster] Field load: "+e);}
                     LoadGenerals42(data);
+                    try {CampaignStorage43.Load(data,book);}
+                    catch(Exception e){Debug.Print("[YiGuMuster] Campaign records: "+e.Message);
+                        Message("战役题名与舆图资料不完整，请保留原存档。",Colors.Yellow);}
                 }
                 book.Load40(data,failed);
+                if(!failed && !book.Lock40)SilverStorage43.Load(data,book);
                 return;
             }
             if(data.IsSaving)
@@ -412,6 +416,10 @@ namespace YiGuMuster
                         Message("军报的交战双方资料保存异常，请另存新档。",Colors.Yellow);
                     }
                     SaveGenerals42(data);
+                    if(!book.Lock40)SilverStorage43.Save(data,book);
+                    try {CampaignStorage43.Save(data,book);}
+                    catch(Exception e){Debug.Print("[YiGuMuster] Campaign records: "+e.Message);
+                        Message("战役题名与舆图资料未保存，请另存新档。",Colors.Yellow);}
                 }
             }
         }

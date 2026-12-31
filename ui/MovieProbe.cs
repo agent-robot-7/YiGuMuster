@@ -21,7 +21,7 @@ internal class MovieProbe
     static int width,height;
     sealed class DummyAtlas:ITwoDimensionResourceContext,ITexture
     {
-        public int Width{get{return 2048;}} public int Height{get{return 1024;}}
+        public int Width{get{return 2048;}} public int Height{get{return 2048;}}
         public bool IsValid{get{return true;}}
         public string Name {get;set;}
         public bool IsLoaded(){return true;}
@@ -303,6 +303,7 @@ internal class MovieProbe
         officer.Note("建安三年二月初八","升为精锐");
         officer.Note("建安三年二月初九","获誉 · 初露锋芒");
         var report=new WarReport{Own=true,Day=2,Date="建安三年二月初七",Title="虎牢关 · 守城战 · 对阵曹操 · 胜利",EliteKnown=true};
+        report.East43=1767;report.North43=1307;
         var row=new WarRow{No=officer.No,Unit=officer.Unit,Fought=true,Kills=11,Estimated=2,Officers=new[]{"张辽","徐晃"}};
         row.Elites.Add(new EliteKill{Id="tiger",Name="虎豹骑",Tier=7,Kills=2,Estimated=1});
         report.Rows.Add(row);book.Reports.Add(report);
@@ -350,10 +351,31 @@ internal class MovieProbe
             Expect(vm.PickCanAccept && vm.PickCard.Person==p,"review selected candidate");
             duty(vm.PickAcceptLabel);
         };
-        foreach(string shortcut in new[]{"个人兵甲","拜师授艺","封赏"})
+        vm.PlaceSource43=()=>new List<Locality43>{
+            Locality43.Create("pass_test","河南尹-虎牢关",false,true,1767,1307),
+            Locality43.Create("city_test","河南尹-洛阳",true,false,1728,1282)};
+        duty("征战图");Expect(vm.AtlasOpen43 && vm.AtlasRows43.Count==1 && shows("查阅军报"),"open atlas");
+        var world=root.FindChild("World43",true);
+        var pin43=Visible(world).OfType<TextWidget>().Single(x=>x.Text=="1");
+        var expectedPin=vm.AtlasRows43[0];
+        Expect(Math.Abs((pin43.GlobalPosition.X-world.GlobalPosition.X)/ui.Scale-expectedPin.PinX43)<2 &&
+            Math.Abs((pin43.GlobalPosition.Y-world.GlobalPosition.Y)/ui.Scale-expectedPin.PinY43)<2,"project pin onto actual map");
+        duty("查地名");duty("关隘");duty("河南尹-虎牢关");
+        Expect(vm.Finder43 && shows("虎牢关") && vm.MapDetail43 && shows("4 倍"),"find gate and zoom");
+        duty("放大");duty("缩小");duty("返回战历");Expect(vm.MapWide43 && shows("查阅军报"),"restore route zoom");
+        duty("查阅军报");Expect(vm.Brief && shows("返回征战图"),"report with trail");
+        duty("普通战役 · 改定");duty("重大战役");Expect(vm.DraftMajor43 && vm.NameDraft43=="虎牢关之战","propose the site's name");
+        duty("关键战役");duty("载入军报");Expect(vm.Cinnabar43 && shows("虎牢关之战"),"change rank");
+        duty("关键战役 · 改定");duty("普通战役");vm.NameDraft43="";tick();duty("载入军报");
+        duty("返回征战图");duty("返回军籍");
+        vm.RewardPurse40=()=>new Purse40{Balance=()=>2100};
+        duty("封赏");duty("赏赐军资");duty("300 钱");Expect(vm.SilverMedium43,"set medium grant");
+        duty("取消");duty("返回军籍");vm.RewardPurse40=Purse40.Player;
+        foreach(string shortcut in new[]{"个人属性","拜师授艺","封赏"})
         {
             duty(shortcut);
             Expect(!vm.PickOpen && vm.HallBrowse && vm.HallSubject==officer.Name,"direct from dossier "+shortcut);
+            if(shortcut=="个人属性")Expect(vm.AttributesOpen43 && shows("骑术") && shows("单手") && shows("兵种生命上限"),"attributes UI");
             if(shortcut=="封赏"){
                 duty("授予军职");Expect(!vm.PickOpen && vm.HallSubject==officer.Name && shows("第1伍 · 伍长"),"choose an office not a new person");
                 duty("返回上页");duty("赐予装备");Expect(vm.KitOpen41 && vm.HallSubject==officer.Name,"issue to the current soldier");
@@ -383,7 +405,7 @@ internal class MovieProbe
         Expect(vm.HallRows.Count==7 && shows("弓术") && shows("带兵"),"all seven disciplines");
         click("骑战");Expect(vm.HallAsk && shows("立下师约") && shows("确认"),"review training contract");
         click("取消");Expect(vm.HallBrowse && vm.HallTitle=="选择研习方向" && !book.IsPupil40(officer,friend),"mentor cancellation");
-        duty("返回上页");duty("返回军籍");duty("个人兵甲");Expect(vm.KitOpen41 && vm.HallSubject==officer.Name,"inspect personal equipment");
+        duty("返回上页");duty("返回军籍");duty("封赏");duty("赐予装备");Expect(vm.KitOpen41 && vm.HallSubject==officer.Name,"inspect personal equipment");
         Expect(vm.KitOpen41 && shows("护手") && shows("披风") && shows("兵器一"),"all personal slots visible");
         duty("换人");Expect(vm.PickOpen && shows("查看兵甲") && !shows("部队背包"),"kit hidden during change of subject");
         duty("取消");Expect(vm.KitOpen41 && shows("部队背包"),"cancel does not lose place");
@@ -468,14 +490,14 @@ internal class MovieProbe
         click("下页");Expect(vm.Soldiers.Count==4&&vm.Soldiers.All(x=>x.SelectedTroop),"last page selected");
         click("上页");click("结束选兵");click("名称");Expect(vm.RosterFiltered42 && vm.RosterFilters42.Contains("文化"),"keep combined filters");click("看全部");Expect(vm.GroupName&&!vm.GroupFiltered,"return to names");
         click("已收藏");Expect(!officer.Favorite && shows("收藏"),"remove favorite");
-        Expect(vm.Card.HistoryRows.Count==5 && shows("生平小传") && shows("展开"),"five records and biography");
+        Expect(vm.Card.HistoryRows.Count==5 && shows("行伍纪略") && shows("展开"),"five records and biography");
         Func<string,float> textY=s=>Visible(root).OfType<TextWidget>().First(t=>t.Text==s).GlobalPosition.Y;
         float normalTop=textY("建营");
-        click("展开");Expect(vm.Card.HistoryRows.Count==8 && shows("收起") && !shows("生平小传"),"expanded service history");
+        click("展开");Expect(vm.Card.HistoryRows.Count==8 && shows("收起") && !shows("行伍纪略"),"expanded service history");
         Expect(Math.Abs(normalTop-textY("建营")-180*ui.Scale)<2 && textY("建营")>textY("在册天数"),"expanded rows use biography space");
         Expect(textY("随军")<textY("荣誉与晋升")-35*ui.Scale,"eighth row clear of footer");
         click("更早");Expect(vm.Card.CanNewer && vm.Card.HistoryRows.Count==1,"expanded history last page");
-        click("较近");click("收起");Expect(vm.Card.HistoryRows.Count==5 && shows("生平小传"),"restore biography");
+        click("较近");click("收起");Expect(vm.Card.HistoryRows.Count==5 && shows("行伍纪略"),"restore biography");
         Expect(Math.Abs(normalTop-textY("建营"))<2 && !shows("随军"),"restored row placement");
         click("更早");Expect(vm.Card.CanNewer && shows(vm.Card.HistoryPage),"earlier history");
         click("较近");Expect(!vm.Card.CanNewer,"newer history");

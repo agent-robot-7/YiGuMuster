@@ -40,10 +40,25 @@ namespace YiGuMuster
             try
             {
                 int n=0;
+                // The campaign may wrap the same party again when it rejoins.
+                // Keep distinct casualty rolls, but count its starting strength once.
+                var maxima=new Dictionary<TaleWorlds.CampaignSystem.Party.PartyBase,int>();
                 foreach(var e in members)
                 {
-                    if(e.HealthyManCountAtStart<0)return;
-                    n=checked(n+e.HealthyManCountAtStart);
+                    int count=e.HealthyManCountAtStart;
+                    if(count<0)return;
+                    int previous;
+                    if(e.Party!=null)
+                    {
+                        if(maxima.TryGetValue(e.Party,out previous))
+                        {
+                            parties--;
+                            if(count<=previous)continue;
+                            n-=previous;
+                        }
+                        maxima[e.Party]=count;
+                    }
+                    n=checked(n+count);
                 }
                 strength=n;
                 // MapEventSide.TroopCasualties also includes routed troops.

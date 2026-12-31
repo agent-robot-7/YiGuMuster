@@ -10,9 +10,11 @@ namespace YiGuMuster
     {
         internal readonly string Foe,Id,Site,Action,Result,Mode,Force;
         internal readonly bool CanMatchName;
+        internal readonly WarReport Report43;
         private static readonly string[] Outcomes={"胜利","战败","我方撤退","敌军撤退","守军后撤","胜负未明"};
         internal ReportHeading(WarReport report)
         {
+            Report43=report;
             var fields=(report.Title??"").Split(new[]{" · "},StringSplitOptions.RemoveEmptyEntries)
                 .Select(t=>t.Trim()).Where(t=>t.Length>0).ToList();
             Mode=fields.LastOrDefault(t=>t=="自动战斗"||t=="实战兼自动")??"";

@@ -13,6 +13,32 @@ namespace YiGuMuster
         // health. Retreat and re-entry can share a report. Never save Agents.
         internal bool Bolstered40;
         internal int Silver40,Feasts40;
+        // Campaign dates, not battle counters. 4.2 receipts do not carry a
+        // reliable payment date and therefore never synthesize a morale bonus.
+        internal int SilverCost43,SilverDay43;
+        internal int MoraleDays43(int today)
+        {
+            var award=SilverGrant43.For(SilverCost43);
+            return award==null || !Book.Regular40(this) || today<SilverDay43 ? 0 :
+                Math.Max(0,award.Days-(today-SilverDay43));
+        }
+        internal int MoraleBonus43(int today)
+        {
+            return MoraleDays43(today)>0?SilverGrant43.For(SilverCost43).Morale:0;
+        }
+    }
+
+    internal sealed class SilverGrant43
+    {
+        internal readonly int Cost,Morale,Days;
+        private SilverGrant43(int cost,int morale,int days){Cost=cost;Morale=morale;Days=days;}
+        internal static readonly SilverGrant43 Small=new SilverGrant43(100,3,3),
+            Medium=new SilverGrant43(300,5,7),Large=new SilverGrant43(600,7,12);
+        internal static SilverGrant43 For(int cost)
+        {
+            return cost==Small.Cost?Small:cost==Medium.Cost?Medium:cost==Large.Cost?Large:null;
+        }
+        internal string Effect {get{return "入阵士气 +"+Morale+"  ·  "+Days+" 日";}}
     }
 
     // The game owns the purse. Only a verified debit permits a receipt.
@@ -41,7 +67,8 @@ namespace YiGuMuster
         internal Person Person;
         internal CorpsUnit Camp;
         internal List<Person> People;
-        internal int At,Cost;
+        internal int At,Cost,Day;
+        internal SilverGrant43 Silver;
         internal bool Spent;
     }
 
@@ -50,7 +77,7 @@ namespace YiGuMuster
         private bool paying40,freezePay40;
         private int rewardCursor40;
 
-        internal Invoice40 QuoteReward40(Person p,Grant40 kind)
+        internal Invoice40 QuoteReward40(Person p,Grant40 kind,int amount=100,int today=-1)
         {
             if(Lock40 || freezePay40 || !ListedComrade(p))return null;
             var plan=new Invoice40{Kind=kind,Person=p,At=Reports.Count,People=new List<Person>{p}};
@@ -61,8 +88,11 @@ namespace YiGuMuster
             }
             else if(kind==Grant40.Silver)
             {
-                if(!Regular40(p) || p.Inspired40)return null;
-                plan.Cost=100;
+                plan.Day=today<0?(Reports.Count==0?0:Reports[Reports.Count-1].Day):today;
+                plan.Silver=SilverGrant43.For(amount);
+                if(!Regular40(p) || p.Inspired40 || plan.Silver==null || plan.Day<p.SilverDay43 ||
+                    p.MoraleDays43(plan.Day)>0)return null;
+                plan.Cost=plan.Silver.Cost;
             }
             else if(kind==Grant40.Feast)
             {
@@ -80,8 +110,8 @@ namespace YiGuMuster
         {
             if(paying40 || freezePay40 || Lock40 || requested==null || requested.Spent)return "此笔不可重复发放，请重新核对。";
             requested.Spent=true;
-            var plan=QuoteReward40(requested.Person,requested.Kind);
-            if(plan==null || plan.Cost!=requested.Cost || plan.At!=requested.At || requested.Camp!=plan.Camp ||
+            var plan=QuoteReward40(requested.Person,requested.Kind,requested.Cost,requested.Day);
+            if(plan==null || plan.Silver!=requested.Silver || plan.Cost!=requested.Cost || plan.At!=requested.At || requested.Camp!=plan.Camp ||
                 !plan.People.SequenceEqual(requested.People))return "人员或战况有变，请重新核对。";
             if(purse==null)return "暂时无法核对军资。";
             int before;
@@ -89,21 +119,28 @@ namespace YiGuMuster
             catch(Exception){return "未能核对军资，本次未支出。";}
             if(before<plan.Cost)return "军资不足，尚需 "+(plan.Cost-(long)Math.Max(0,before))+" 钱。";
             bool relief=plan.Kind==Grant40.Relief,feast=plan.Kind==Grant40.Feast;
-            string receipt=relief?"抚恤 · 赙赠家属 300 钱":feast?"犒军 · "+plan.Camp.Name+"设宴 · 每人 20 钱":"赏金 · 受赏 100 钱";
+            string receipt=relief?"抚恤 · 赙赠家属 300 钱":feast?"犒军 · "+plan.Camp.Name+"设宴 · 每人 20 钱":
+                "赏金 · 受赏 "+plan.Cost+" 钱 · "+plan.Silver.Effect;
+            int formerCost=plan.Person.SilverCost43,formerDay=plan.Person.SilverDay43;
             int done=0;
             paying40=true;
             try
             {
                 purse.Take(plan.Cost);
                 if(purse.Balance()!=before-plan.Cost)throw new InvalidOperationException("Reward payment");
-                var check=QuoteReward40(plan.Person,plan.Kind);
+                var check=QuoteReward40(plan.Person,plan.Kind,plan.Cost,plan.Day);
                 if(check==null || check.Camp!=plan.Camp || check.At!=plan.At ||
                     !check.People.SequenceEqual(plan.People))throw new InvalidOperationException("Reward roster changed");
                 foreach(var p in plan.People)
                 {
                     p.Note(date,receipt);
                     if(relief)p.Compensated40=true;
-                    else{p.Inspired40=true;p.Bolstered40=false;if(feast)p.Feasts40++;else p.Silver40++;}
+                    else
+                    {
+                        p.Inspired40=true;p.Bolstered40=false;
+                        if(feast)p.Feasts40++;
+                        else{p.Silver40++;p.SilverCost43=plan.Cost;p.SilverDay43=plan.Day;}
+                    }
                     done++;
                 }
                 rewardCursor40=Reports.Count;
@@ -116,7 +153,12 @@ namespace YiGuMuster
                     var p=plan.People[i];
                     p.History.RemoveAt(p.History.Count-1);
                     if(relief)p.Compensated40=false;
-                    else{p.Inspired40=false;if(feast)p.Feasts40--;else p.Silver40--;}
+                    else
+                    {
+                        p.Inspired40=false;
+                        if(feast)p.Feasts40--;
+                        else{p.Silver40--;p.SilverCost43=formerCost;p.SilverDay43=formerDay;}
+                    }
                 }
                 try
                 {
@@ -170,7 +212,11 @@ namespace YiGuMuster
                     incoming.Add(new[]{no,silver,feasts,flags});prior=no;
                 }
                 if(r.ReadInt32()!=4041)throw new InvalidDataException("Rewards end");
-                foreach(var p in All){p.Inspired40=p.Compensated40=p.Bolstered40=false;p.Silver40=p.Feasts40=0;}
+                foreach(var p in All)
+                {
+                    p.Inspired40=p.Compensated40=p.Bolstered40=false;
+                    p.Silver40=p.Feasts40=p.SilverCost43=p.SilverDay43=0;
+                }
                 foreach(var data in incoming)
                 {
                     var p=All[data[0]-1];p.Silver40=data[1];p.Feasts40=data[2];

@@ -125,7 +125,7 @@ internal static partial class Scenarios
         vm.PickRows[0].ExecuteChoose();vm.ExecutePickAccept();
         Check(vm.HallRows.Count==7,"preview all seven disciplines");
         snapshot("lesson");
-        vm.ExecuteHallClose();vm.ExecuteDossierGear();
+        vm.ExecuteHallClose();vm.ExecuteDossierReward();pick("赐予装备");
         var items41=(List<KeyValuePair<Arm40,int>>)typeof(RosterVM).GetField("kitStock",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(vm);
         var names41=new[]{"大汉围巾","玄色兜鍪","两当铠","精制环首刀","步弓","雕翎箭","坚固的精铁护臂","牛皮战靴","虎纹重甲"};
         int[] slots41={9,5,6,0,0,0,8,7,6};
@@ -174,6 +174,11 @@ internal static partial class Scenarios
         views["personal-post"]=CaptureDesk(vm);
         vm.ExecuteHallBack();vm.ExecuteHallClose();
         Check(!vm.HallOpen && vm.ShowCard && vm.Card.Person==chief,"return to the selected veteran");
+        b.VeteranBonus=true;chief.Silver40++;chief.SilverCost43=300;chief.SilverDay43=64;chief.Inspired40=true;
+        PreviewAttributes43(vm);vm.ExecuteDossierAttributes43();
+        Check(vm.AttributesOpen43 && vm.MoraleGain43=="+5","personal attributes with active award");
+        views["attributes"]=CaptureDesk(vm);
+        vm.ExecuteHallBack();
         vm.OnFinalize();
     }
 }

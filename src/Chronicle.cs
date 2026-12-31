@@ -79,7 +79,7 @@ namespace YiGuMuster
         }
     }
 
-    internal sealed class WarReport
+    internal sealed partial class WarReport
     {
         internal FieldRecord Field;
         internal string Date="", Title="";

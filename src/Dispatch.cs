@@ -54,7 +54,7 @@ namespace YiGuMuster
         {
             int serial;
             if(term.StartsWith("#") && Int32.TryParse(term.Substring(1),out serial))return false;
-            return term.Length==0 || Contains(r.Title,term) || Contains(r.Date,term) ||
+            return term.Length==0 || Contains(r.Title,term) || Contains(r.Date,term) || Contains(r.Grade43,term) || Contains(r.BattleName43,term) ||
                 (r.Field!=null && (Contains(r.Field.Leader,term)||Contains(r.Field.Foe,term)));
         }
         private void FilterBattles(bool preserve)

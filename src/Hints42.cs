@@ -109,7 +109,8 @@ namespace YiGuMuster
             for(int i=0;i<Command40.Rank.Length;i++)
                 if(text.EndsWith(" · "+Command40.Rank[i],StringComparison.Ordinal))return RosterHint42.Rank(i);
             if(text=="授予军职")return "为本人择职。改任时先核对原任和调伍名单。";
-            if(text=="赏赐军资" || text=="设宴犒军")return "鼓舞持续一战，重复犒赏不叠加。";
+            if(text=="赏赐军资")return "受赏当日起，每次亲临战场入阵时士气提高，上限 100。\n士气不叠加，下次随主队出战另加 1 点生命上限。";
+            if(text=="设宴犒军")return "下次随主队出战生命上限 +1，重复犒赏不叠加。";
             if(text=="赐予装备")return "从背包拨付兵甲，换下的旧赐物原品质归还。";
             return "";
         }));}}

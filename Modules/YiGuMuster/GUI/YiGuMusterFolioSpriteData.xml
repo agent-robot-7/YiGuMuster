@@ -4,7 +4,7 @@
     <SpriteCategory>
       <Name>ui_ygm_folio28</Name>
       <SpriteSheetCount>1</SpriteSheetCount>
-      <SpriteSheetSize ID="1" Width="2048" Height="1024" />
+      <SpriteSheetSize ID="1" Width="2048" Height="2048" />
     </SpriteCategory>
   </SpriteCategories>
   <SpriteParts>
@@ -170,6 +170,24 @@
       <SheetY>400</SheetY>
       <CategoryName>ui_ygm_folio28</CategoryName>
     </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>ygm28_atlas</Name>
+      <Width>870</Width>
+      <Height>960</Height>
+      <SheetX>4</SheetX>
+      <SheetY>1028</SheetY>
+      <CategoryName>ui_ygm_folio28</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>ygm28_atlasdetail</Name>
+      <Width>870</Width>
+      <Height>960</Height>
+      <SheetX>884</SheetX>
+      <SheetY>1028</SheetY>
+      <CategoryName>ui_ygm_folio28</CategoryName>
+    </SpritePart>
   </SpriteParts>
   <Sprites>
     <GenericSprite>
@@ -243,6 +261,14 @@
     <GenericSprite>
       <Name>ygm28_knot</Name>
       <SpritePartName>ygm28_knot</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>ygm28_atlas</Name>
+      <SpritePartName>ygm28_atlas</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>ygm28_atlasdetail</Name>
+      <SpritePartName>ygm28_atlasdetail</SpritePartName>
     </GenericSprite>
   </Sprites>
 </SpriteData>

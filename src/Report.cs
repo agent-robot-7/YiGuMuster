@@ -91,7 +91,7 @@ namespace YiGuMuster
                 if(!first) json.Append(',');
                 first=false;
                 json.Append("{\"date\":").Append(Quote(battle.Date))
-                    .Append(",\"title\":").Append(Quote(battle.Title))
+                    .Append(",\"title\":").Append(Quote((battle.BattleName43.Length>0?battle.Grade43+" · "+battle.BattleName43+" · ":"")+battle.Title))
                     .Append(",\"day\":").Append(battle.Day)
                     .Append(",\"year\":").Append(battle.Year)
                     .Append(",\"own\":").Append(battle.Own?"true":"false")

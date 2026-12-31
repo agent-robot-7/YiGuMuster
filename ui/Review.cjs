@@ -110,15 +110,15 @@ console.log("origins loaded")
 await page.setViewportSize({width:1440,height:930})
 await local("compare.html")
 const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x=>x.value))
-assert.equal(opts.length,108)
+assert.equal(opts.length,115)
 assert.equal(new Set(opts).size,opts.length)
 assert(['personal-post','hall-duty','pick-person','hall-start','hall-plan','hall-general','hall-mentor','hall-lesson','hall-school','hall-gear','hall-grant'].every(k=>opts.includes(k)))
 assert(['page-jump','dispatch-leaders','personal-reports','officer-rank'].every(k=>opts.includes(k)))
 assert(opts.includes("dispatch-sides") && opts.includes("dispatch-rivals") && opts.includes("officer-battle") && opts.includes("posting") && opts.includes("posting-return"))
 assert(opts.includes("history-expanded") && opts.includes("kill-fights") && opts.includes("kill-legacy") && opts.includes("sort-menu") && opts.includes("filter-menu"))
-assert.equal(await page.locator('#pick').inputValue(),'hall-duty')
-assert.match(await page.locator('#after').textContent(),/4\.2\.0/)
-for(const key of ['pick-person','hall-start','hall-plan','hall-general','generals','camp-teams','pick-multi','kit-name','hall-duty','personal-post']){
+assert.equal(await page.locator('#pick').inputValue(),'atlas')
+assert.match(await page.locator('#after').textContent(),/4\.3\.0/)
+for(const key of ['atlas','atlas-pass','attributes','grade-edit','grade-prompt','silver-morale','service-summary','pick-person','hall-start','hall-plan','hall-general','generals','camp-teams','pick-multi','kit-name','hall-duty','personal-post']){
     await click('[data-key="'+key+'"]')
     assert.equal(await page.locator('#pick').inputValue(),key)
     assert.equal(await page.locator('#direct').getAttribute('href'),'previews/'+key+'.webp')
@@ -157,7 +157,7 @@ await click('#next');assert.equal(await page.locator('#pick').inputValue(),'home
 assert(await page.isDisabled('#compare'))
 await click('#prev')
 await page.setViewportSize({width:345,height:712});await fit("comparison")
-console.log('108 local previews, 31 baseline matches, appointment and hall shortcuts, version toggles, slider, zoom and narrow layout passed')
+console.log('115 local previews, 31 baseline matches, appointment and hall shortcuts, version toggles, slider, zoom and narrow layout passed')
 
 if(errors.length)console.log(JSON.stringify(errors.slice(0,7)))
 

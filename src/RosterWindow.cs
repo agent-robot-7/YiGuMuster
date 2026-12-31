@@ -23,6 +23,8 @@ namespace YiGuMuster
         private GauntletLayer layer;
         private GauntletMovieIdentifier movie;
         private RosterVM model;
+        private bool atlasHeld43;
+        private float downX43,downY43;
         private bool paused,closeRequested,disposed,waitKitUp41;
         internal WarReport AutoReport {get;private set;}
         internal Person Nominee {get;private set;}
@@ -93,6 +95,41 @@ namespace YiGuMuster
                 {CancelDrag41();return true;}
                 var input=layer.Input;
                 if(input.IsHotKeyReleased("Exit")){CancelDrag41();return model.DismissDetail();}
+                if(model.BattleEdit43)
+                {
+                    // Enter may confirm an IME candidate. Only the seal commits a new title.
+                    return true;
+                }
+                if(model.AtlasOpen43)
+                {
+                    var paper=movie.Movie.RootWidget.FindChild("RosterSheet",true);
+                    if(paper==null || paper.Size.X<=0 || paper.Size.Y<=0 || !HasWindowFocus41()){atlasHeld43=false;return true;}
+                    var cursor=layer.UIContext.EventManager.MousePosition;
+                    float u=(cursor.X-paper.GlobalPosition.X)*RosterVM.WindowWidth/paper.Size.X-18;
+                    float v=(cursor.Y-paper.GlobalPosition.Y)*RosterVM.WindowHeight/paper.Size.Y-18;
+                    bool over=u>=0 && u<=870 && v>=0 && v<=960;
+                    if(input.IsKeyPressed(InputKey.LeftMouseButton))
+                    {atlasHeld43=over;downX43=u;downY43=v;}
+                    if(atlasHeld43 && input.IsKeyReleased(InputKey.LeftMouseButton))
+                    {
+                        atlasHeld43=false;
+                        if(Math.Abs(u-downX43)+Math.Abs(v-downY43)>8)model.Pan43(u-downX43,v-downY43);
+                        else if(!model.Finder43)model.PickPin43(u,v);
+                    }
+                    float turn=input.GetDeltaMouseScroll();
+                    if(over && turn!=0)model.ZoomMap43(turn>0?1:-1,u,v);
+                    else if(model.Finder43)
+                    {
+                        if(turn>0 || input.IsKeyPressed(InputKey.PageUp))model.ExecutePlacePrev43();
+                        else if(turn<0 || input.IsKeyPressed(InputKey.PageDown))model.ExecutePlaceNext43();
+                    }
+                    else if(turn>0 || input.IsKeyPressed(InputKey.PageUp))model.ExecuteAtlasPrev43();
+                    else if(turn<0 || input.IsKeyPressed(InputKey.PageDown))model.ExecuteAtlasNext43();
+                    else if(input.IsKeyPressed(InputKey.Left))model.ExecuteAtlasEarlier43();
+                    else if(input.IsKeyPressed(InputKey.Right))model.ExecuteAtlasLater43();
+                    return true;
+                }
+                atlasHeld43=false;
                 if(model.GeneralOpen42)
                 {
                     float turn=input.GetDeltaMouseScroll();

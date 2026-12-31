@@ -160,7 +160,7 @@ namespace YiGuMuster
                 if(!r.Own)continue;
                 string label;
                 if(!annalBattles.TryGetValue(i,out label))label="主队旧军报";
-                yield return new Annal(r.Day,r.Date,label+" · "+r.Title+
+                yield return new Annal(r.Day,r.Date,label+" · "+(r.BattleName43.Length==0?"":r.Grade43+" · "+r.BattleName43+" · ")+r.Title+
                     ((r.Dead>0||r.Wounded>0)?"　主队阵亡 "+r.Dead+"，负伤 "+r.Wounded:""));
             }
         }

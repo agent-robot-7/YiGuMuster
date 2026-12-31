@@ -130,7 +130,9 @@ function Add-LayoutNode($item,$ctx,$px,$py){
         $size=Get-LayoutNumber $item.'Brush.FontSize' $ctx
         Add-LayoutText $x $y $width $height $value $size $item.'Brush.FontColor' $item.'Brush.TextHorizontalAlignment' ($item.'Brush.TextVerticalAlignment' -eq 'Top') ($item.Brush -eq 'LZ201.Career.Clerical')
     }
+    if($item.Id -eq 'World43'){$savedMap=$gr.Save();$gr.SetClip([Drawing.RectangleF]::new($x,$y,$width,$height))}
     foreach($child in $item.SelectNodes('Children/*')) {Add-LayoutNode $child $ctx $x $y}
+    if($item.Id -eq 'World43'){$gr.Restore($savedMap)}
     if($disabled){
         $veil=if($item.Brush -in 'YGM28.Day','YGM28.Tan'){'EFE2C780'}else{'16252575'}
         Add-PaintBox $x $y $width $height $veil

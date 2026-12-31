@@ -9,9 +9,9 @@ using System.Runtime.InteropServices;
 using System.Xml.Linq;
 using System.Linq;
 
-public static class MusterArt
+public static partial class MusterArt
 {
-    const int Width=2048,Height=1024;
+    const int Width=2048,Height=2048;
     static Random random;
     static int[] atlas;
     static XElement parts,sprites;
@@ -303,6 +303,7 @@ public static class MusterArt
             }
             Ink(g,0xba935b,167,2,1,16,26,16);Ink(g,0xba935b,167,2,92,16,117,16);
         });
+        DrawAtlas43();
         string gui=Path.Combine(module,"GUI");
         string folder=Path.Combine(gui,"Folio");
         Directory.CreateDirectory(folder);

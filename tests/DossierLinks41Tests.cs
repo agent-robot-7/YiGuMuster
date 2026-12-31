@@ -49,13 +49,18 @@ internal static partial class Scenarios
         vm.ExecuteChangeGear42();vm.ExecuteChangeMentor42();vm.ExecuteChangeReward42();
         vm.ExecuteDebrief42();vm.ExecuteRelief42();
         backAtCard();
-        vm.ExecuteDossierGear();personal(card.Person,"个人兵甲");
+        vm.ExecuteDossierAttributes43();personal(card.Person,"个人属性");
+        Check(vm.AttributesOpen43 && !vm.HallShown41 && !vm.KitOpen41,"attributes replace the equipment shortcut");
+        vm.ExecuteHallBack();backAtCard();
+        vm.ExecuteDossierReward();personal(card.Person,"封赏");
+        vm.HallRows.Single(x=>x.Title=="赐予装备").ExecuteChoose();
         Check(vm.KitOpen41 && vm.KitPersonInfo.Contains(card.Person.Number),"the current soldier wears the preview");
         vm.ExecuteChangeMentor42();vm.ExecuteChangeReward42();
         Check(!vm.PickOpen,"only equipment switching is available on the equipment screen");
         vm.ExecuteChangeGear42();
         vm.PickSearch=other.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickCancel();
-        personal(card.Person,"个人兵甲");
+        Check(vm.KitOpen41 && vm.HallBack=="返回上页" && vm.HallSubject==card.Person.Name,
+            "cancel switching keeps the kit under this soldier's rewards");
         vm.ExecuteChangeGear42();
         vm.PickSearch=posted.Number;
         Check(vm.PickOpen && vm.PickRows.Count==0,"exclude a garrison soldier with no issued equipment");
@@ -101,7 +106,7 @@ internal static partial class Scenarios
             "a successful edit affects the chosen recipient and keeps the previous roster focus");
 
         vm.SearchText="查无此人";
-        vm.ExecuteDossierGear();vm.ExecuteDossierMentor();vm.ExecuteDossierReward();
+        vm.ExecuteDossierAttributes43();vm.ExecuteDossierMentor();vm.ExecuteDossierReward();
         Check(!vm.HaveCard && !vm.PickOpen && !vm.HallOpen,"no actions through a blank card");
         vm.ExecuteArmory42();
         Check(vm.IsArmory42 && vm.HallBack=="返回名册" && vm.HallRows.Single().Count=="遗物",

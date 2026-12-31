@@ -70,7 +70,7 @@ namespace YiGuMuster
         [DataSourceProperty] public string AutoLabel {get{return "战后弹报  "+(book.MuteReports?"关":"开");}}
         [DataSourceProperty] public string Caption {get{return ColumnTabs?"分 队 名 册":AwayReports?"别 部 军 报":section==12?"本 营 将 士":section==11?"调 兵 军 令":InBattle?"战 后 军 报":section==8?"我 的 收 藏":section==9?"自 选 队":"士 兵 名 册";}}
         private static string PageText(int n,int count){return (n+1)+" / "+Math.Max(1,count);}
-        private static string Clip(string s,int size)
+        internal static string Clip(string s,int size)
         {
             if(String.IsNullOrEmpty(s))return "";
             if(s.Length<=size)return FontText.Visible(s);
@@ -98,6 +98,7 @@ namespace YiGuMuster
             if(kind==0){pages.Clear();EditText="";}
             Notify("CanSelect","CanSelectAll","SelectAllLabel","AllowName","FavoriteLabel","SquadLabel","CanReturnFromReport","ReportBackLabel");
             Notify("OrderPanel","TextPanel","OriginLabel","CalledName","CalledNumber","CalledUnit","CalledState","ArrivalText","OrderHint");
+            Notify("StandardHead43","BriefName43","BriefSize43","GradeAction43","Copper43","Cinnabar43","Ordinary43");
             Notify("ShowCard","Blank","Panel","Editing","Stats","Brief","Dossier","RegularPanel","Confirmable","EditHint","EditCount","EditLabel","EditHeight","CommitLabel",
                 "BackLabel","DetailTitle","DetailStamp","Body","DetailPage","MorePages","PriorPages","Paging");
         }
@@ -109,6 +110,8 @@ namespace YiGuMuster
         }
         internal bool DismissDetail()
         {
+            if(BattleEdit43){ExecuteCancelName43();return true;}
+            if(AtlasOpen43){if(Finder43)ExecuteFinder43();else ExecuteAtlasBack43();return true;}
             if(GeneralOpen42){ExecuteGeneralBack42();return true;}
             if(PickOrderOpen){ExecutePickSort();return true;}
             if(KitReady){ExecuteKitCancel();return true;}

@@ -387,6 +387,7 @@ namespace YiGuMuster
                 }
                 var details=new BattleDetails();
                 details.Report.Own=own;
+                details.Report.Capture43(battle);
                 if(perspective==null && f.Sides.Count==1)perspective=f.Sides.Keys.First();
                 if(perspective!=null && f.Sides.ContainsKey(perspective))
                 {

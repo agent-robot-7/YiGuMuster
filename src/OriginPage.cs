@@ -32,7 +32,7 @@ namespace YiGuMuster
             if(offset!=0)text+=entry.Substring(offset);
             else if(source.Contains("来源未记录") || source=="未记录")
                 text+="造册时没有留下更详细的来源。";
-            else text+="入伍后记  ·  小传\n"+p.Bio;
+            if(!String.IsNullOrWhiteSpace(p.Bio) && !text.Contains(p.Bio))text+="\n\n生平小传\n"+p.Bio;
             // Gauntlet's detail area fits at least 14 lines of 22 Chinese characters.
             int rows=0;
             string page="";

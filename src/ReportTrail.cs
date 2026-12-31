@@ -61,6 +61,9 @@ namespace YiGuMuster
             internal FriendPage Start;
             internal int Detail,Page,Origin,TypeIndex,Line;
             internal bool Expanded,March,Recall;
+            internal WarReport Atlas43;
+            internal int AtlasFilter43,Zoom43,AtlasStart43;
+            internal float X43,Y43;
             internal Person[] Marching,Recalling;
         }
         private readonly List<ReportLink> reportTrail=new List<ReportLink>();
@@ -73,6 +76,7 @@ namespace YiGuMuster
             get
             {
                 if(reportTrail.Count==0)return "";
+                if(reportTrail[reportTrail.Count-1].Atlas43!=null)return "返回征战图";
                 switch(reportTrail[reportTrail.Count-1].Detail)
                 {
                     case 11:return "返回同伴战历";
@@ -130,6 +134,17 @@ namespace YiGuMuster
             if(detail==link.Detail && link.Page>0 && pages.Count>0)
             {
                 detailPage=Math.Min(link.Page,pages.Count-1);UpdatePage();
+            }
+            if(ShowCard && link.Atlas43!=null)
+            {
+                bool fits=link.Atlas43.Rank43>=link.AtlasFilter43 || link.AtlasFilter43==3;
+                OpenAtlas43(fits?link.AtlasFilter43:0,link.Atlas43);
+                if(AtlasOpen43 && fits)
+                {
+                    if(focus43>=link.AtlasStart43 && focus43<link.AtlasStart43+RouteSize43)start43=link.AtlasStart43;
+                    magnify43=link.Zoom43;centerX43=link.X43;centerY43=link.Y43;RenderAtlas43();
+                }
+                return;
             }
             if(ShowCard)Tip("已返回 "+Card.Person.Name+" 的军籍");
         }

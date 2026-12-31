@@ -7,7 +7,7 @@ namespace YiGuMuster
     {
         // A card already identifies its owner. Only explicit changes of
         // recipient, or actions over a whole report, open a picker.
-        private enum Action42 { None, Gear, School, Reward, Armory, Settings }
+        private enum Action42 { None, Gear, School, Reward, Armory, Settings, Attributes }
         private Action42 activity42;
         private bool CanStart42 {get{return !PickOpen && !GeneralOpen42 && Nominee==null &&
             NormalView && !Confirmable && !SortOpen && !JumpOpen;}}
@@ -59,7 +59,6 @@ namespace YiGuMuster
             if(book.Lock40){Tip("军籍封存，请读取上次完整存档。");return;}
             Personal42(Card.Person,action);
         }
-        public void ExecuteDossierGear(){FromCard42(Action42.Gear);}
         public void ExecuteDossierMentor(){FromCard42(Action42.School);}
         public void ExecuteDossierReward(){FromCard42(Action42.Reward);}
         public void ExecuteArmory42()
@@ -105,7 +104,8 @@ namespace YiGuMuster
             if(Brief){ShowDebrief40(currentReport);return;}
             PickOne41("封赏",book.All,p=>Personal42(p,Action42.Reward),"前往封赏",
                 p=>Book.IsMartyr(p)?(p.Compensated40?"已发抚恤":"可追授、抚恤"):
-                    p.Inspired40?"士气正盛":"参战 "+p.CombatCount+" 场 · "+p.TotalKills+" 杀");
+                    p.MoraleDays43(day)>0?"士气 +"+p.MoraleBonus43(day)+" · 余 "+p.MoraleDays43(day)+" 日":
+                    p.Inspired40?"已领军赏":"参战 "+p.CombatCount+" 场 · "+p.TotalKills+" 杀");
         }
     }
 }

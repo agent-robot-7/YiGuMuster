@@ -61,6 +61,7 @@ namespace YiGuMuster
         private void Paint40()
         {
             RosterHint42.HideActive();
+            if(!HallAsk)silver43=null;
             hallRows.Clear();hallHits=0;
             if(HallBrowse)
             {
@@ -74,7 +75,8 @@ namespace YiGuMuster
             Notify("KitOpen41","KitTitle","NormalView","HallOpen","HallVisible","DutyOpen","HallBrowse","HallAsk","HallEdit","HallPerson","CampaignTools42","ReportTools42",
                 "SubjectImage42","SubjectPortrait42","SubjectSeal42","SubjectMerit42","SubjectCamp42","MaySwitch42","IsArmory42",
                 "HallTitle","HallInfo","HallStamp","HallDuty","HallTutor","HallRole","HallSubject","HallHint",
-                "HallSearch","HallAnswer","HallBack","HallCount","HallPrev","HallNext","HallEmpty");
+                "HallSearch","HallAnswer","HallBack","HallCount","HallPrev","HallNext","HallEmpty",
+                "HallSilver43","SilverSmall43","SilverMedium43","SilverLarge43","SilverReady43");
         }
         private void Rebuild40(string tip)
         {
@@ -114,7 +116,7 @@ namespace YiGuMuster
         }
         public void ExecuteHallYes()
         {
-            if(hallBusy || !HallAsk || book.Lock40)return;
+            if(hallBusy || !HallAsk || book.Lock40 || !SilverReady43)return;
             var yes=hallConfirm;string value=answer.Trim();
             if(answerLimit>0 && (value.Length>answerLimit||!AllowedText(value)))
             {hallTip="最多 "+answerLimit+" 字，请去掉特殊标记和换行。";Notify("HallHint");return;}

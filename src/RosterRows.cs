@@ -167,6 +167,7 @@ namespace YiGuMuster
             }
             Days=p.Days(day).ToString();Kills=p.TotalKills.ToString();EliteKills=p.EliteTotal.ToString();
             Bio=FontText.Visible(p.Bio);
+            Summary43=ServiceEntry43.Record(p,book);
             var lastStand=LastStand.Find(p,book);
             for(int i=p.History.Count-1;i>=0;i--)
             {

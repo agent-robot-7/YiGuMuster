@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TaleWorlds.Library;
 
 namespace YiGuMuster
 {
@@ -30,12 +31,12 @@ namespace YiGuMuster
                 Personal42(p,Action42.Reward);
             },"前往封赏",p=>RewardNote41(p,rows[p.No]),rows);
         }
-        private static string RewardNote41(Person p,WarRow r)
+        private string RewardNote41(Person p,WarRow r)
         {
             long elite=r.Elites.Sum(x=>(long)x.TotalKills);
             string tag=r.Dead?"本场阵亡":r.Wounded?"本场负伤":r.First?"本场初功":"本场";
             return tag+" "+r.TotalKills+" 杀"+(r.Officers.Length>0?" · 破将 "+r.Officers.Length:"")+
-                (elite>0?" · 高阶 "+elite:"")+(r.Dead && p.Compensated40?" · 已抚恤":p.Inspired40?" · 已赏":"")+
+                (elite>0?" · 高阶 "+elite:"")+(r.Dead && p.Compensated40?" · 已抚恤":p.Inspired40 || p.MoraleDays43(day)>0?" · 已赏":"")+
                 " · "+r.Unit;
         }
 
@@ -57,8 +58,11 @@ namespace YiGuMuster
                         Row40("授予军职",PersonalDutyBrief42(p),()=>PersonalDuty42(p),"任免");
                     if(p.Active)Row40("赐予装备",GearBrief40(p),()=>ShowArmory40(p),"兵甲");
                     else if(book.Gear40.Any(g=>g.Owner==p.No))Row40("名下兵甲",GearBrief40(p),()=>ShowArmory40(p),"查看");
-                    if(p.Inspired40)Row40("士气正盛","已领军赏");
-                    else if(Book.Regular40(p))Row40("赏赐军资","下次出战  ·  生命上限 +1",()=>AskPayment40(p,Grant40.Silver),"100 钱");
+                    if(p.MoraleDays43(day)>0)
+                        Row40("士气正盛","入阵士气 +"+p.MoraleBonus43(day)+(p.Inspired40?"  ·  下次随主队出战生命上限 +1":""),null,
+                            "余 "+p.MoraleDays43(day)+" 日");
+                    else if(p.Inspired40)Row40("已领军赏","下次随主队出战  ·  生命上限 +1");
+                    else if(Book.Regular40(p))Row40("赏赐军资","入阵士气 +3 至 +7  ·  3 至 12 日",()=>AskSilver43(p),"100 钱起");
                     var feast=book.QuoteReward40(p,Grant40.Feast);
                     if(feast!=null)Row40("设宴犒军",feast.Camp.Name+" · 主队 "+feast.People.Count+" 人，每人 20 钱。",
                         ()=>AskPayment40(p,Grant40.Feast),feast.Cost+" 钱");
@@ -83,6 +87,45 @@ namespace YiGuMuster
                     CurrentHall.Info=p.Number+"  ·  "+p.Unit+"  ·  赏金 "+p.Silver40+" 次  ·  赴宴 "+p.Feasts40+" 次";
             });
         }
+        // The selected tier is local to this confirmation. No charge on
+        // changing tier or leaving the screen. The original bill is still
+        // checked against the account and the roster before payment.
+        private Invoice40 silver43;
+        private int balance43;
+        [DataSourceProperty] public bool HallSilver43 {get{return HallAsk && silver43!=null;}}
+        [DataSourceProperty] public bool SilverReady43 {get{return !HallSilver43 || silver43.Cost<=balance43;}}
+        [DataSourceProperty] public bool SilverSmall43 {get{return HallSilver43 && silver43.Silver==SilverGrant43.Small;}}
+        [DataSourceProperty] public bool SilverMedium43 {get{return HallSilver43 && silver43.Silver==SilverGrant43.Medium;}}
+        [DataSourceProperty] public bool SilverLarge43 {get{return HallSilver43 && silver43.Silver==SilverGrant43.Large;}}
+        [DataSourceProperty] public string SilverSmallEffect43 {get{return SilverGrant43.Small.Effect;}}
+        [DataSourceProperty] public string SilverMediumEffect43 {get{return SilverGrant43.Medium.Effect;}}
+        [DataSourceProperty] public string SilverLargeEffect43 {get{return SilverGrant43.Large.Effect;}}
+        public void ExecuteSilverSmall43(){ChooseSilver43(SilverGrant43.Small);}
+        public void ExecuteSilverMedium43(){ChooseSilver43(SilverGrant43.Medium);}
+        public void ExecuteSilverLarge43(){ChooseSilver43(SilverGrant43.Large);}
+        private void ChooseSilver43(SilverGrant43 tier)
+        {
+            if(!HallSilver43 || hallBusy || book.Lock40 || silver43.Spent)return;
+            silver43.Silver=tier;silver43.Cost=tier.Cost;
+            hallTip=SilverReady43?"赏 "+tier.Cost+" 钱   ·   余 "+(balance43-tier.Cost)+" 钱   ·   下次随主队出战生命上限 +1":
+                "现有 "+balance43+" 钱，尚缺 "+(tier.Cost-balance43)+" 钱。";
+            Notify("SilverSmall43","SilverMedium43","SilverLarge43","SilverReady43","HallHint");
+        }
+        private void AskSilver43(Person p)
+        {
+            var bill=book.QuoteReward40(p,Grant40.Silver,SilverGrant43.Small.Cost,day);
+            if(bill==null){Refresh40("名册有变，请重新核对。");return;}
+            var purse=RewardPurse40();
+            int balance=purse==null?-1:purse.Balance();
+            if(balance<0){Refresh40("暂时无法核对军资。");return;}
+            silver43=bill;balance43=balance;
+            string term=p.Stationed?"    驻防中，士气自今日起计":p.Detached?"    分队随战，士气自今日起计":"";
+            Confirm40("赏赐军资",p.Name+"  ·  军籍 "+p.Number+"      现有 "+balance+" 钱"+term,()=>{
+                if(purse.Balance()!=balance){Refresh40("军资有变，请重新核对。");return;}
+                Refresh40(book.PayReward40(bill,purse,date));
+            });
+            ChooseSilver43(SilverGrant43.Small);
+        }
         private void AskPayment40(Person p,Grant40 kind)
         {
             var bill=book.QuoteReward40(p,kind);
@@ -93,7 +136,7 @@ namespace YiGuMuster
             if(balance<bill.Cost){Refresh40("现有 "+balance+" 钱，尚缺 "+(bill.Cost-balance)+" 钱。");return;}
             string target=kind==Grant40.Feast?bill.Camp.Name+" · 主队未受鼓舞的 "+bill.People.Count+" 名普通兵":
                 p.Name+" · 军籍 "+p.Number;
-            Confirm40(kind==Grant40.Feast?"设宴犒军":kind==Grant40.Relief?"发放抚恤":"赏赐军资",
+            Confirm40(kind==Grant40.Feast?"设宴犒军":"发放抚恤",
                 target+"。共支出 "+bill.Cost+" 钱，余 "+(balance-bill.Cost)+" 钱。",()=>{
                     if(purse.Balance()!=balance){Refresh40("军资有变，请重新核对。");return;}
                     Refresh40(book.PayReward40(bill,purse,date));

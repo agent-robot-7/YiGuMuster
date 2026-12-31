@@ -99,7 +99,7 @@ namespace YiGuMuster
         {
             return c.Camp.Name+" · "+Command40.Label(key)+" · "+Command40.Rank[key%4];
         }
-        internal string Appoint40(Command40 c,int key,Person who,int expected,string date)
+        internal string Appoint40(Command40 c,int key,Person who,int expected,string date,bool elected=false)
         {
             Command40 current;
             Command40.Office office;
@@ -112,7 +112,7 @@ namespace YiGuMuster
             if(expected!=0){All[expected-1].Note(date,"卸任 · "+line);office.Former=expected;}
             office.Chief=no;
             if(who!=null)who.Note(date,"任职 · "+line+
-                (office.Former!=0 && office.Former!=no?" · 接替"+All[office.Former-1].Name:""));
+                (office.Former!=0 && office.Former!=no?" · 接替"+All[office.Former-1].Name:"")+(elected?" · 择优补缺":" · 主公亲点"));
             AuditOffice40(c,key,office,date);
             return who==null?"已卸任，留缺待补。":who.Name+" 出任"+line+"。";
         }
@@ -169,7 +169,7 @@ namespace YiGuMuster
             Command40 current;
             if(!Commands40.TryGetValue(c.Camp,out current) || current!=c || !list.SequenceEqual(Nominations40(c)))
                 return "人选有变，请重新核对。";
-            foreach(var pair in list)Appoint40(c,pair.Key,pair.Value,0,date);
+            foreach(var pair in list)Appoint40(c,pair.Key,pair.Value,0,date,true);
             return "已补任 "+list.Count+" 职，原军官留任。";
         }
         private Person Leader40(Command40 c,int key,Command40.Office office)

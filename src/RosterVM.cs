@@ -126,7 +126,7 @@ namespace YiGuMuster
         private readonly MBBindingList<RosterChoiceVM> sortOptions=new MBBindingList<RosterChoiceVM>();
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> SortOptions {get{return sortOptions;}}
         [DataSourceProperty] public bool SortOpen {get;private set;}
-        [DataSourceProperty] public bool SortClosed {get{return !SortOpen && !JumpOpen;}}
+        [DataSourceProperty] public bool SortClosed {get{return !SortOpen && !JumpOpen && !BattleEdit43;}}
         [DataSourceProperty] public bool SortRoster {get{return SortOpen && !InBattle;}}
         [DataSourceProperty] public bool SortReport {get{return SortOpen && InBattle;}}
         [DataSourceProperty] public string GroupPage {get{return RoleList?"1 / 1":Page(groupPage,groups.Count);}}
@@ -175,8 +175,8 @@ namespace YiGuMuster
             Filter();
         }
         [DataSourceProperty] public bool ShowMainActions42 {get{return !ShowCampLeaders42;}}
-        [DataSourceProperty] public bool MainShown41 {get{return NormalView && !PickOpen && !GeneralOpen42;}}
-        [DataSourceProperty] public bool HallShown41 {get{return HallVisible && !KitOpen41 && !PickOpen;}}
+        [DataSourceProperty] public bool MainShown41 {get{return NormalView && !PickOpen && !GeneralOpen42 && !AtlasOpen43;}}
+        [DataSourceProperty] public bool HallShown41 {get{return HallVisible && !KitOpen41 && !PickOpen && !AttributesOpen43;}}
         [DataSourceProperty] public bool ArchiveShown41 {get{return ArchiveOpen && !PickOpen;}}
         [DataSourceProperty] public bool DutyShown41 {get{return DutyOpen && !PickOpen;}}
         private void Notify(params string[] names)
@@ -187,7 +187,7 @@ namespace YiGuMuster
                 if(name=="Footer")OnPropertyChanged("ActionNote42");
                 if(name=="NormalView" || name=="GeneralOpen42")OnPropertyChanged("MainShown41");
                 if(name=="ShowCampLeaders42")OnPropertyChanged("ShowMainActions42");
-                if(name=="HallVisible")OnPropertyChanged("HallShown41");
+                if(name=="HallVisible"){OnPropertyChanged("HallShown41");OnPropertyChanged("AttributesOpen43");}
                 if(name=="ArchiveOpen")OnPropertyChanged("ArchiveShown41");
                 if(name=="DutyOpen")OnPropertyChanged("DutyShown41");
             }
@@ -282,6 +282,7 @@ namespace YiGuMuster
             foreach(var item in Soldiers) item.Active=item==row;
             Card=new SoldierCardVM(row==null?null:row.Person,row==null?"":row.PortraitId,day,book);
             Card.OpenOrigin=ShowOrigin;
+            Card.OpenAtlas43=ExecuteAtlas43;
             Card.OpenKills=ExecuteKillDetails;
             Card.OpenReports=ExecuteServiceReports;
             OnPropertyChangedWithValue(Card,"Card");

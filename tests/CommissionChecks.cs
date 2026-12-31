@@ -75,6 +75,14 @@ internal static partial class Scenarios
                 Check(hero.GetSkillValue(skill)==skillLevel && developer.GetSkillXp(skill)==progression.GetXpRequiredForSkillLevel(skillLevel),
                     "native skill and progression XP "+skillLevel);
             }
+            var trained=new Person();trained.Training50.Gain[6]=17;
+            stats.Skills.SetPropertyValue(skill,165);
+            CompanionRecruit.ApplyInitial50(hero,unit,skill,trained,6);
+            CompanionRecruit.ApplyInitial50(hero,unit,skill,trained,6);
+            Check(hero.GetSkillValue(skill)==182 && unit.GetSkillValue(skill)==165 &&
+                developer.GetSkillXp(skill)==progression.GetXpRequiredForSkillLevel(182),"personal skill and XP transferred only once");
+            trained.Exit=Commission.Granted;
+            Check(trained.Permanent50(6)==0 && trained.Training50.Gain[6]==17,"no double field boost for a commissioned companion");
         }
         finally{current.SetValue(null,old);}
     }

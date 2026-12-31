@@ -21,7 +21,7 @@ foreach($folder in 'old','new'){
     Write-Output "$folder $hash"
 }
 $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $csc /nologo /utf8output /codepage:65001 /platform:x64 /target:exe "/out:$run\CrossStorage.exe" "$PSScriptRoot\CrossStorage.cs"
+& $csc /nologo /utf8output /codepage:65001 /platform:x64 /target:exe "/out:$run\CrossStorage.exe" "/reference:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\netstandard.dll" "/reference:$Game\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.dll" "$PSScriptRoot\CrossStorage.cs" "$PSScriptRoot\CommandMigration.cs"
 if($LASTEXITCODE){throw 'compile failed'}
 foreach($stage in 'old-create','new-upgrade','new-check','old-rewrite','new-after-downgrade'){
     $folder=if($stage.StartsWith('old')){'old'}else{'new'}
@@ -29,4 +29,4 @@ foreach($stage in 'old-create','new-upgrade','new-check','old-rewrite','new-afte
     if($LASTEXITCODE){throw "cross version test failed: $stage"}
 }
 $prior=[Reflection.AssemblyName]::GetAssemblyName($OldDll).Version.ToString()
-Write-Output "PASS $prior -> 4.3.1 -> $prior -> 4.3.1. Base archives preserved. Synthetic fixtures in $run"
+Write-Output "PASS $prior -> 5.0.0 -> $prior -> 5.0.0. Base archives preserved. Synthetic fixtures in $run"

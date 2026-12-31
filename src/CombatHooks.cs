@@ -131,6 +131,7 @@ namespace YiGuMuster
                 if(owner==null || party==null || party.MapEvent!=current.Battle || party.Side!=current.Attacker)return;
                 CharacterObject unit = __instance.GetTroop(attackerTroopDesc);
                 if(attackedTroop!=null && attackedTroop.IsHero)owner.HeroHit(current.Battle,null,attackedTroop,false,true);
+                if(unit!=null && unit.IsHero)owner.GeneralFought50(current.Battle,party,unit);
                 bool named=owner.Tracked(unit)!=null;
                 if(named)owner.HeroHit(current.Battle,party,unit,false,true);
                 if(party!=PartyBase.MainParty && MusterBehavior.Regular(unit))
@@ -216,6 +217,8 @@ namespace YiGuMuster
             private readonly MusterSquad squad = new MusterSquad();
             private readonly Herald40 herald;
             private readonly CombatGear41 gear;
+            private readonly Battlefield50 drills;
+            private readonly ColoursField50 orders;
             private readonly MissionWithdrawal withdrawal=new MissionWithdrawal();
             private bool entered;
 
@@ -226,6 +229,8 @@ namespace YiGuMuster
                 this.main = main;
                 herald=new Herald40(owner.HeraldBook40);
                 gear=new CombatGear41(owner.HeraldBook40);
+                drills=new Battlefield50(owner.HeraldBook40);
+                orders=new ColoursField50(owner.HeraldBook40);
                 owner.ObserveWithdrawal(battle,withdrawal);
             }
 
@@ -263,6 +268,8 @@ namespace YiGuMuster
                     entered=true;owner.Fighting(battle);
                     try{gear.DeploymentLog();}catch(Exception e){Log(e);}
                 }
+                if(entered && Current && (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
+                    try{drills.Tick(Mission,dt);}catch(Exception e){drills.Clear();Log(e);}
                 if(entered && herald.Enabled)
                 {
                     try
@@ -275,6 +282,7 @@ namespace YiGuMuster
                 }
                 try
                 {
+                    if(Current)orders.Handle(Mission,main,battle);
                     if(MusterSquad.Pressed() && Current) squad.Gather(Mission,main,battle);
                 }
                 catch(Exception e)
@@ -310,6 +318,8 @@ namespace YiGuMuster
                         if(troop==null || !troop.IsHero)troop=agent.Character as CharacterObject;
                         if(party==main && troop!=null && troop==CharacterObject.PlayerCharacter)owner.AnnalDeployed(battle);
                         var companion=owner.Tracked(troop);
+                        owner.GeneralFought50(battle,party,troop);
+                        if(troop!=null)try{drills.Add(agent,companion,HeroBinding.Key(troop.HeroObject)??troop.HeroObject.StringId);}catch(Exception e){Log(e);}
                         if(companion==null)return;
                         owner.HeroHit(battle,party,troop,false,false);
                         soldiers.Add(agent,troop);
@@ -326,6 +336,7 @@ namespace YiGuMuster
                             detached.Add(agent,column);
                             soldiers.Add(agent,troop);
                             Silver43(agent,member);
+                            try{drills.Add(agent,member);}catch(Exception e){Log(e);}
                             herald.Bind(agent,member,troop);
                         }
                         return;
@@ -341,8 +352,9 @@ namespace YiGuMuster
                         try{owner.Benefits40(agent,p);}
                         catch(Exception e){Log(e);}
                         Silver43(agent,p);
+                        try{drills.Add(agent,p);}catch(Exception e){Log(e);}
                         herald.Bind(agent,p,troop);
-                        squad.Register(agent,p);
+                        squad.Register(agent,p);orders.Bind(agent,p);
                         RollCall.InBattle(Mission,agent,p);
                     }
                 }
@@ -354,8 +366,10 @@ namespace YiGuMuster
             {
                 try
                 {
+                    var casualty=drills.Who(affectedAgent);
+                    drills.Forget(affectedAgent,agentState==AgentState.Killed || agentState==AgentState.Unconscious);
                     gear.Forget(affectedAgent);
-                    squad.Forget(affectedAgent);
+                    squad.Forget(affectedAgent);orders.Forget(affectedAgent);
                     bool died = agentState == AgentState.Killed;
                     if ((!died && agentState != AgentState.Unconscious) || !Current ||
                         Mission.CombatType != Mission.MissionCombatType.Combat ||
@@ -368,6 +382,8 @@ namespace YiGuMuster
                     if (soldiers.TryGetValue(affectedAgent, out troop))
                     {
                         string by=died?LastBlow.Read(battle,affectedAgent,affectorAgent):null;
+                        if(by!=null && affectorAgent!=null && affectorAgent.Origin!=null)
+                            owner.Duel50(battle,casualty,affectorAgent.Origin.Troop as CharacterObject,true);
                         if(detached.TryGetValue(affectedAgent,out column))
                         {
                             if(by!=null && affectedAgent.Origin!=null)
@@ -378,8 +394,15 @@ namespace YiGuMuster
                         try{herald.Down(affectedAgent);}
                         catch(Exception e){herald.Stop();Log(e);}
                     }
-                    if (affectorAgent == null || !soldiers.TryGetValue(affectorAgent, out troop) ||
-                        affectedAgent.Origin == null) return;
+                    else if(affectedAgent.IsHero && affectedAgent.Origin!=null && affectorAgent!=null && affectorAgent.Origin!=null)
+                    {
+                        string by=LastBlow.Read(battle,affectedAgent,affectorAgent);
+                        if(!String.IsNullOrEmpty(by))
+                            owner.LastStand50(battle,affectedAgent.Origin.Troop as CharacterObject,by,affectorAgent.Origin.Troop as CharacterObject);
+                    }
+                    if (affectorAgent==null || affectedAgent.Origin==null)return;
+                    bool tracked=soldiers.TryGetValue(affectorAgent,out troop);
+                    if(!tracked && !affectorAgent.IsHero)return;
                     PartyBase enemy = affectedAgent.Origin.BattleCombatant as PartyBase;
                     var party=affectorAgent.Origin==null?null:affectorAgent.Origin.BattleCombatant as PartyBase;
                     if (party==null || party.MapEvent!=battle || enemy == null || enemy.MapEvent != battle || !Opposed(party.Side, enemy.Side)) return;
@@ -404,6 +427,12 @@ namespace YiGuMuster
                     }
                     catch(Exception error){Log(error);}
                     if(!died && officer==null)return;
+                    if(!tracked)
+                    {
+                        owner.GeneralVictory50(battle,affectorAgent.Origin.Troop as CharacterObject,died,officer!=null);
+                        return;
+                    }
+                    if(officer!=null)owner.Duel50(battle,drills.Who(affectorAgent),affectedAgent.Origin.Troop as CharacterObject,false);
                     Person credited=herald.Witness(affectorAgent);
                     if(troop.IsHero)owner.HeroHit(battle,party,troop,died,false,victim,officer);
                     else if(detached.TryGetValue(affectorAgent,out column))
@@ -420,8 +449,9 @@ namespace YiGuMuster
 
             public override void OnAgentDeleted(Agent agent)
             {
+                drills.Forget(agent,false);
                 gear.Forget(agent);
-                squad.Forget(agent);
+                squad.Forget(agent);orders.Forget(agent);
                 base.OnAgentDeleted(agent);
             }
 
@@ -429,7 +459,7 @@ namespace YiGuMuster
             {
                 gear.Clear();
                 herald.Stop();
-                squad.Reset();
+                squad.Reset();drills.Clear();orders.Clear();
                 base.OnClearScene();
             }
         }

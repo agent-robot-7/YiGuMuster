@@ -125,7 +125,7 @@ internal static partial class Scenarios
         Check(vm.HallBrowse && vm.HallBack=="返回名册" && !vm.PickOpen,"open army settings without a recipient");
         CommandClick40(vm,"详细战况");
         bool previous=b.Training40;
-        CommandClick40(vm,"军官与师承加成");
+        CommandClick40(vm,"军官护持");
         Check(b.HeraldMode40==2 && b.Training40!=previous,"configure feed and training");
         vm.ExecuteHallBack();
         Check(!vm.HallOpen && vm.ShowCard && vm.Card.Person==dead,"settings return directly to the casualty roster");

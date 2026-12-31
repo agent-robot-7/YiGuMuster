@@ -189,8 +189,9 @@ namespace YiGuMuster
             if(book.Lock40 || !p.Active || agent==null || !agent.IsHuman || agent.IsHero || agent.Health<=0 ||
                 agent.Mission==null || agent.Mission.DoesMissionRequireCivilianEquipment ||
                 agent.Mission.CombatType!=Mission.MissionCombatType.Combat)return;
-            int n=book.Training40?Math.Min(5,book.CommandBonus40(p)+book.MentorBonus40(p)):0;
-            if(p.Inspired40)n++;
+            // Command HP follows actual deployment and is withdrawn by Battlefield50.
+            int n=0;
+            if(p.Inspired40)n=1;
             float cap=agent.HealthLimit;
             if(n<1 || cap<=0 || cap>=10000 || agent.Health>cap)return;
             bool full=agent.Health>=cap-0.01f;

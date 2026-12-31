@@ -71,7 +71,7 @@ namespace YiGuMuster
                         role="同名将领  "+(heroes41.IndexOf(choice)+1);
                     dutyPeople.Add(new RosterChoiceVM(pair.Key,Clip(pair.Value,8),false,row=>{
                         if(!DutyDesk || seat!=key41 || !dutyPeople.Contains(row))return;
-                        General41(choice.Key,choice.Value,former);
+                        SelectGeneral50(choice.Key,choice.Value,former);
                     },role,image,Initial41(pair.Value),Clip(loc,9),verb,person){
                         DutyLocation=person==null?"":person.Number,DutyBattles=person==null?command:person.CombatCount+" 战",
                         DutyKills=person==null?tactics:person.TotalKills+" 杀",DutyBadge=""});
@@ -85,7 +85,7 @@ namespace YiGuMuster
                 string badge=p.Wounded?"伤":p==people[0]?"荐":"";
                 var row=new RosterChoiceVM(p.Number,Clip(p.Name,7),p==focus41,r=>{
                     if(!DutyMilitary || key41!=seat || !dutyPeople.Contains(r))return;
-                    Soldier41(p,was);
+                    SelectSoldier50(p,was);
                 },p.Number+"   "+Clip(p.Unit,9),art.Portrait(p.Kind,p.No),Initial41(p.Name),
                     InFile42(p)+"  "+Clip(role,4),verb,p){
                         DutyLocation=Clip(March.Origin(p),9),DutyBadge=badge,
@@ -102,7 +102,7 @@ namespace YiGuMuster
 
         // Resolve a vacancy with one click. A single undo belongs to exactly
         // this camp and roster revision and may not remove unrelated history.
-        private void Soldier41(Person who,int was)
+        private void Soldier41(Person who,int was,int choice=-1)
         {
             if(!DutyMilitary || doing41 || book.Lock40 || was!=Chief41 || Post41==null)return;
             int k=key41;
@@ -114,13 +114,14 @@ namespace YiGuMuster
                 if(undo!=null)
                 {
                     hallDirty=true;
+                    if(who!=null)undo=book.Install50(camp41,k,book.Officer50(who,true),choice,date,undo);
                     undo41=()=>{if(!undo())return false;key41=k;level41=-1;return true;};
                 }
                 AfterAction41(text);
             }
             finally{doing41=false;}
         }
-        private void General41(string id,string name,string expected)
+        private void General41(string id,string name,string expected,int choice=-1)
         {
             if(!DutyGeneral || doing41 || book.Lock40 || GeneralId41!=expected)return;
             int k=key41;bool deputy=k==Deputy41;
@@ -141,6 +142,7 @@ namespace YiGuMuster
                         if(book.OfficerCorps(u,deputy,expected,prior)!=null)return false;
                         key41=k;level41=4;return true;
                     };
+                    if(id!="")undo41=book.Install50(u,k,book.General50(id,name,true),choice,date,undo41);
                 }
                 AfterAction41(error??(id==""?prior+" 已卸任"+DutyPostName:name+" 出任"+u.Name+DutyPostName));
             }

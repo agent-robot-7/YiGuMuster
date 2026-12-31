@@ -398,6 +398,7 @@ namespace YiGuMuster
         }
         private void PaintPick41()
         {
+            Notify("Desk50","DeskList50","Seek50","First50","Second50","Third50","Empty50");
             OnPropertyChangedWithValue(pickCard41,"PickCard");
             Notify("MainShown41","HallShown41","ArchiveShown41","DutyShown41","KitOpen41");
             Notify("PickShortcut","PickShortcutLabel","PickOpen","PickOrderOpen","PickOrderClosed","PickTitle","PickSearch","PickAcceptLabel","PickMulti","PickCanAccept","PickInfo",

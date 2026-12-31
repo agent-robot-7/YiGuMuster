@@ -285,6 +285,7 @@ namespace YiGuMuster
             RosterHint42.HideActive();
             Notify("SquadMode42","DutyRanks42","DutyTeams42","DutyAvatar42","DutyHasImage42","DutyFallback42",
                 "TeamTitle42","TeamStrength42","TeamCanAdd42","TeamChief42","TeamSearch42","DutyPersonMark42","DutyStandings42");
+            Notify("DutyArt50","DutyCatchup50");
             Notify("DutyEvery","DutyFamily","DutyRaised","DutyOpen","DutyDesk","DutyManage","DutyMissing","DutyIntro","DutyMilitary","DutyGeneral","DutyPlan",
                 "DutyAll","DutyFiles","DutyTens","DutyFifties","DutyHundreds","DutyGenerals","DutyVacancies","DutyHasChief",
                 "DutyNeedsChief","DutyCamp","DutyBack","DutyStatus","DutySummary","DutyPostName","DutyIncumbent",

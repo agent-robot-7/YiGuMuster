@@ -40,16 +40,16 @@ namespace YiGuMuster
 
         internal static string Rank(int level)
         {
-            int pupils=level==0?2:level==1?3:5;
+            string focus=new[]{"亲授本伍，传习较快","同阵指点，精进战技","整肃行伍，加强防护","振奋士气，统筹全队"}[level];
             return Command40.Rank[level]+"   ·   满 "+Command40.Width[level]+" 人设一职\n"+
-                "可授徒 "+pupils+" 人，作战加成开启时\n同队部属生命上限 +"+Math.Min(3,level+1)+"。\n"+
+                focus+"。同队同阵时\n部属生命上限 +"+Math.Min(3,level+1)+"。\n"+
                 "各级只取最高加成，军官本人不受本职加成。";
         }
         internal static string General(string post)
         {
             return post+"   ·   每营 1 名\n"+GeneralRules;
         }
-        internal const string GeneralRules="主公、家人、同伴及随队将领可任。\n未成年或被俘者暂不能任职，一人限任一职。\n保留原部队，职务本身不增加部属生命。";
+        internal const string GeneralRules="主公、家人、同伴及随队将领可任。\n未成年或被俘者暂不能任职，一人限任一职。\n主将振奋士气，副将加快传习。须同队出阵。";
         internal static string Teams
         {
             get{return "每伍 "+Command40.Width[0]+" 人。缺员时可从别伍调入，\n满伍时可与别伍互换一人。";}

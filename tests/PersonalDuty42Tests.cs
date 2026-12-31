@@ -31,15 +31,15 @@ internal static partial class Scenarios
         var original=CommandArchive40(b);
         var old=vm.HallRows.Single(r=>r.Title==first);
         old.ExecuteChoose();
-        Check(vm.HallAsk && vm.HallInfo.Contains(b.All[0].Number) && vm.HallInfo.Contains(p.Name) &&
-            vm.HallInfo.Contains(b.All[4].Number) && vm.HallInfo.Contains("对调") && vm.HallInfo.Contains("第3伍") &&
-            vm.HallInfo.Contains("第1伍"),"show removed officer and both files and exact swap before replacement");
-        vm.ExecuteHallBack();old.ExecuteChoose();
+        Check(vm.Order50 && vm.Subhead50.Contains(b.All[0].Number) && vm.Subhead50.Contains(p.Name) &&
+            vm.Subhead50.Contains(b.All[4].Number) && vm.Subhead50.Contains("对调") && vm.Subhead50.Contains("第3伍") &&
+            vm.Subhead50.Contains("第1伍"),"show removed officer and both files and exact swap before replacement");
+        vm.ExecutePrior50();old.ExecuteChoose();
         Check(vm.HallBrowse && original.SequenceEqual(CommandArchive40(b)),"cancel retires detached offer");
-        CommandClick40(vm,first);p.Wounded=true;vm.ExecuteHallYes();
+        CommandClick40(vm,first);p.Wounded=true;PickSkill50(vm);
         Check(original.SequenceEqual(CommandArchive40(b)) && vm.HallHint.Contains("重新核对"),"stale candidate health");
         p.Wounded=false;
-        vm.ExecuteHallBack();CommandClick40(vm,"授予军职");CommandClick40(vm,first);vm.ExecuteHallYes();
+        vm.ExecuteHallBack();CommandClick40(vm,"授予军职");CommandClick40(vm,first);PickSkill50(vm);
         int entries=p.History.Count;
         vm.ExecuteHallYes();old.ExecuteChoose();
         Check(c.Posts[0].Chief==p.No && c.Holds(0,p.No) && c.Holds(40,5) && entries==p.History.Count &&
@@ -78,7 +78,7 @@ internal static partial class Scenarios
         vm=OpenPersonalPosts42(b,p);CommandClick40(vm,u.Name);vm.ExecuteHallYes();
         Check(b.CorpsOf(p)==u && b.Commands40.Count==0 && !vm.PickOpen && vm.HallRows.Single().Title==first,
             "enrolled member immediately sees projected office, no forced formation");
-        CommandClick40(vm,first);vm.ExecuteHallYes();
+        CommandClick40(vm,first);PickSkill50(vm);
         Check(b.Commands40[u].Posts[0].Chief==5 && !ViaSave(b).Lock40,"appoint the new member directly");
         vm.OnFinalize();
 
@@ -101,16 +101,16 @@ internal static partial class Scenarios
         b.OfficerCorps(u,false,"3@captain","陈冲");
         vm=OpenPersonalPosts42(b,p,g);
         CommandClick40(vm,"主将");
-        Check(vm.HallAsk && vm.HallInfo.Contains("陈冲") && vm.HallInfo.Contains("张辽"),"name both generals");
-        g.Captive=true;vm.ExecuteHallYes();
+        Check(vm.Order50 && vm.Subhead50.Contains("陈冲") && vm.Subhead50.Contains("张辽"),"name both generals");
+        g.Captive=true;PickSkill50(vm);
         Check(u.ChiefName=="陈冲" && vm.HallRows.All(x=>!x.Active) && vm.HallRows[0].Subtitle.Contains("敌方"),
             "new captivity invalidates offer, no silent replacement");
         g.Captive=false;vm.ExecuteHallBack();CommandClick40(vm,"授予军职");
-        CommandClick40(vm,"主将");vm.ExecuteHallYes();
+        CommandClick40(vm,"主将");PickSkill50(vm);
         Check(u.ChiefId==p.HeroId && vm.HallRows.Single().Title=="主将" &&
             vm.HallRows.Single().Subtitle.Contains("改任副将须先卸任"),"one hero office at a time");
         CommandClick40(vm,"主将");vm.ExecuteHallYes();
-        CommandClick40(vm,"副将");vm.ExecuteHallYes();
+        CommandClick40(vm,"副将");PickSkill50(vm);
         Check(u.ChiefId=="" && u.DeputyId==p.HeroId && b.Commands40.Count==0,"commissioned hero never occupies a soldier seat");
         vm.OnFinalize();
     }

@@ -112,7 +112,8 @@ namespace YiGuMuster
         {
             if(BattleEdit43){ExecuteCancelName43();return true;}
             if(AtlasOpen43){if(Finder43)ExecuteFinder43();else ExecuteAtlasBack43();return true;}
-            if(GeneralOpen42){ExecuteGeneralBack42();return true;}
+            if(Desk50){ExecutePrior50();return true;}
+            if(GeneralOpen42 && !PickOpen){ExecuteGeneralBack42();return true;}
             if(PickOrderOpen){ExecutePickSort();return true;}
             if(KitReady){ExecuteKitCancel();return true;}
             if(PickOpen){ExecutePickCancel();return true;}
@@ -398,6 +399,7 @@ namespace YiGuMuster
             else if(detail==7)
             {
                 if(s.Length>8){Tip("称号最多 8 个字，请缩短后保存。");return;}
+                if(s.Length>0 && book.StandardTitle50(s)){Tip("此号用于部曲，请另取个人称号。");return;}
                 if(p.CustomTitle!=s)
                 {
                     p.Note(date,s.Length==0?"撤号 · "+p.CustomTitle:"赐号 · "+s);

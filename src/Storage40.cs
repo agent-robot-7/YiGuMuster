@@ -21,7 +21,7 @@ namespace YiGuMuster
         private int settledHall40;
         internal void Award40(Person p,string name,string date)
         {
-            if(p==null || String.IsNullOrWhiteSpace(name) || p.Extra40.Contains(name))return;
+            if(p==null || String.IsNullOrWhiteSpace(name) || p.Extra40.Count>=100 || p.Extra40.Contains(name))return;
             p.Extra40.Add(name);
             p.Note(date,"授勋 · "+name);
         }
@@ -33,11 +33,14 @@ namespace YiGuMuster
                 while(settledHall40<Reports.Count)
                 {
                     WarReport r=Reports[settledHall40];
-                    SettleCommand40(r);SettleMentor40(r);SettleRewards40(r);
+                    if(settledHall40==0 || Posts50.Count==0)ObservePosts50("在任");
+                    Settle50(r,settledHall40);
+                    SettleCommand40(r);SettleRewards40(r);
                     SettleGear40(r);
                     settledHall40++;
                 }
                 AuditCommand40(date);
+                ObservePosts50(date);
             }
             catch(Exception ex)
             {
@@ -76,7 +79,7 @@ namespace YiGuMuster
         // generation binds them to one save. Never replay inventory operations.
         private const string Prefix40="yg_muster_40_";
         private string generation40;
-        private readonly string[][] raw40=new string[4][];
+        private readonly string[][] raw40=new string[6][];
         private bool preserve40;
         private string[] Pack40(int domain,Action<BinaryWriter> write)
         {
@@ -137,7 +140,7 @@ namespace YiGuMuster
                 int frozen=0;
                 bool exists=data.SyncData(Prefix40+"id",ref generation40);
                 data.SyncData(Prefix40+"frozen",ref frozen);
-                for(int i=0;i<4;i++)
+                for(int i=0;i<raw40.Length;i++)
                 {
                     string key=Prefix40+i+"_";
                     int n=0;
@@ -150,11 +153,14 @@ namespace YiGuMuster
                             raw40[i][j]=(i%2==1 && s.StartsWith("!",StringComparison.Ordinal))?s.Substring(1):s;
                     }
                 }
-                if(!exists && frozen==0 && raw40.All(x=>x==null) && !failed)return; // legacy
+                if(!exists && frozen==0 && raw40.All(x=>x==null) && !failed){Legacy50();return;} // legacy
                 if(failed || !exists || String.IsNullOrEmpty(generation40) || frozen!=0)
                     throw new InvalidDataException("Incomplete save");
                 Unpack40(0,ReadGear40);
                 Unpack40(2,ReadHall40);
+                if(generation40.StartsWith("5-",StringComparison.Ordinal))Unpack40(4,ReadSchool50);
+                else if(raw40[4]!=null || raw40[5]!=null)throw new InvalidDataException("Mismatched training records");
+                else Legacy50();
             }
             catch(Exception ex)
             {
@@ -169,12 +175,13 @@ namespace YiGuMuster
             bool ok=stored && !Lock40 && !moving40 && !paying40;
             if(!preserve40)
             {
-                generation40=Guid.NewGuid().ToString("N");
-                for(int i=0;i<4;i++)raw40[i]=null;
+                generation40="5-"+Guid.NewGuid().ToString("N");
+                for(int i=0;i<raw40.Length;i++)raw40[i]=null;
                 try
                 {
                     raw40[0]=raw40[1]=Pack40(0,WriteGear40);
                     raw40[2]=raw40[3]=Pack40(2,WriteHall40);
+                    raw40[4]=raw40[5]=Pack40(4,WriteSchool50);
                 }
                 catch(Exception ex){ok=false;Debug.Print("[YiGuMuster] Hall pack: "+ex);}
             }
@@ -182,7 +189,7 @@ namespace YiGuMuster
             try
             {
                 ok=data.SyncData(Prefix40+"id",ref id) && ok;
-                for(int i=0;i<4;i++)
+                for(int i=0;i<raw40.Length;i++)
                 {
                     if(raw40[i]==null)continue;
                     string key=Prefix40+i+"_";

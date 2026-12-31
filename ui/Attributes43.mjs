@@ -22,7 +22,8 @@ export default function attributes43({w,h,tag,geo,layer,t,title,center,right,b,s
         wash('tab',9,12,295,120,'@Active')+
         wash('medallion',34,17,110,110)+
         tag('SkillIconVisualWidget',{...geo(41,24,96,96),SkillId:'@SkillId431',DoNotAcceptEvents:true})+
-        t(166,25,155,41,'@Title',23,mist)+
+        t(166,25,149,41,'@Title',23,mist)+
+        right(243,65,63,49,'@SkillGain50',22,'9AE3CFFF')+
         t(165,64,155,56,'@Count',37,ivory,'Left','@SkillNormal431')+
         t(165,64,155,56,'@Count',37,gold,'Left','@Active')+
         t(165,64,155,56,'@Count',34,'9DAFA8FF','Left','@SkillMuted431')+
@@ -36,6 +37,7 @@ export default function attributes43({w,h,tag,geo,layer,t,title,center,right,b,s
     }).join('')
     return layer(0,0,w,h,'@AttributesOpen43',
         stamp(37,22,57,'籍',32)+title(113,12,187,76,'个人属性',36,ivory)+vert(303,29,43,'DCBE806D')+
-        t(332,17,179,68,'@AttributeKind43',24,gold)+t(711,17,505,68,'@AttributeRank43',23,mist)+
+        t(332,17,179,68,'@AttributeKind43',24,gold)+t(678,17,600,68,'@AttributeRank43',23,mist)+
+        b('Training43',1286,21,232,58,'领兵与传习','Night',22)+
         b('HallBack',1572,20,195,60,'返回军籍','Slate',22)+identity+schools)
 }

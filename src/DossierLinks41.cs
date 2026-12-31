@@ -7,9 +7,9 @@ namespace YiGuMuster
     {
         // A card already identifies its owner. Only explicit changes of
         // recipient, or actions over a whole report, open a picker.
-        private enum Action42 { None, Gear, School, Reward, Armory, Settings, Attributes }
+        private enum Action42 { None, Gear, Reward, Armory, Settings, Attributes }
         private Action42 activity42;
-        private bool CanStart42 {get{return !PickOpen && !GeneralOpen42 && Nominee==null &&
+        private bool CanStart42 {get{return Under50 && !PickOpen && !GeneralOpen42 && Nominee==null &&
             NormalView && !Confirmable && !SortOpen && !JumpOpen;}}
         private bool CanChange42 {get{return HallBrowse && !DutyOpen && !PickOpen &&
             !book.Lock40 && !hallBusy && !KitReady && !KitDragging;}}
@@ -20,7 +20,7 @@ namespace YiGuMuster
         [TaleWorlds.Library.DataSourceProperty] public bool IsArmory42 {get{return HallBrowse &&
             activity42==Action42.Armory && hallStack.Count==1;}}
         [TaleWorlds.Library.DataSourceProperty] public bool MaySwitch42 {get{return HallPerson &&
-            (activity42==Action42.School || activity42==Action42.Reward) && hallStack.Count==1;}}
+            activity42==Action42.Reward && hallStack.Count==1;}}
         [TaleWorlds.Library.DataSourceProperty] public string SubjectImage42 {get;private set;}
         [TaleWorlds.Library.DataSourceProperty] public bool SubjectPortrait42 {get{return !String.IsNullOrEmpty(SubjectImage42);}}
         [TaleWorlds.Library.DataSourceProperty] public bool SubjectSeal42 {get{return !SubjectPortrait42;}}
@@ -50,7 +50,6 @@ namespace YiGuMuster
             subject40=p;activity42=action;
             SubjectImage42=art.Portrait(p.Kind,p.No);
             if(action==Action42.Gear)ShowArmory40(p);
-            else if(action==Action42.School)ShowMentor40(p);
             else ShowRewards40(p);
         }
         private void FromCard42(Action42 action)
@@ -59,7 +58,6 @@ namespace YiGuMuster
             if(book.Lock40){Tip("军籍封存，请读取上次完整存档。");return;}
             Personal42(Card.Person,action);
         }
-        public void ExecuteDossierMentor(){FromCard42(Action42.School);}
         public void ExecuteDossierReward(){FromCard42(Action42.Reward);}
         public void ExecuteArmory42()
         {
@@ -82,8 +80,7 @@ namespace YiGuMuster
         public void ExecuteSwitchPerson42()
         {
             if(!MaySwitch42)return;
-            if(activity42==Action42.School)ExecuteChangeMentor42();
-            else ExecuteChangeReward42();
+            ExecuteChangeReward42();
         }
         public void ExecuteChangeGear42()
         {
@@ -92,11 +89,6 @@ namespace YiGuMuster
             PickOne41("个人兵甲",book.All.Where(p=>p.Active || items.Contains(p.No)),
                 p=>Personal42(p,Action42.Gear),"查看兵甲",p=>!items.Contains(p.No)?"沿用兵种原装":
                     (Book.IsMartyr(p)?"遗物 ":"已赐 ")+items[p.No].Count()+" 件");
-        }
-        public void ExecuteChangeMentor42()
-        {
-            if(!MaySwitch42 || !CanChange42 || activity42!=Action42.School)return;
-            PickOne41("拜师授艺",book.All,p=>Personal42(p,Action42.School),"查看师承",p=>book.Tutor40(p));
         }
         public void ExecuteChangeReward42()
         {

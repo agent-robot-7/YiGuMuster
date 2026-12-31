@@ -39,11 +39,11 @@ internal static partial class Scenarios
             vm.PickRows.First().ExecuteChoose();
             views["pick-multi"]=CaptureDesk(vm);
             vm.ExecutePickCancel();
-            vm.DutyPeople.First().ExecuteChoose();
+            vm.DutyPeople.First().ExecuteChoose();PickSkill50(vm);
             vm.DutyPosts.Single(x=>x.Title=="主将").ExecuteChoose();
-            vm.DutySearch="关羽";vm.DutyPeople.Single().ExecuteChoose();
+            vm.DutySearch="关羽";vm.DutyPeople.Single().ExecuteChoose();PickSkill50(vm);
             vm.DutyPosts.Single(x=>x.Title=="副将").ExecuteChoose();
-            vm.DutySearch="张飞";vm.DutyPeople.Single().ExecuteChoose();
+            vm.DutySearch="张飞";vm.DutyPeople.Single().ExecuteChoose();PickSkill50(vm);
             vm.ExecuteDutyClear();
             views["hall-general"]=CaptureDesk(vm);
             vm.ExecuteDutyTeams();vm.DutyPosts.First().ExecuteChoose();

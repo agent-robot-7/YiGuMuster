@@ -138,6 +138,8 @@ internal class MovieProbe
         Expect(PointerTarget(ui,name,"MousePressed")!=button && PointerTarget(ui,name,"MouseReleased")!=button,
             "reading a name cannot issue an order");
         PressDuty(ui,root,tick,action,1);
+        Expect(vm.Order50,"uncommitted appointment");
+        PressDuty(ui,root,tick,"骑术");
         Expect(vm.DutyOpen && !vm.DutyPlan && vm.DutyIncumbent==chosen.Title,"appointed the selected row: "+chosen.Title);
         return chosen.Title;
     }
@@ -170,6 +172,9 @@ internal class MovieProbe
         }
         finally{InformationManager.OnShowTooltip-=show42;InformationManager.OnHideTooltip-=hide42;}
         press("伍长");press("第1伍");press("任命");
+        Expect(vm.Order50 && !book.Commands40.ContainsKey(camp),"choice before a direct appointment");
+        press("返回任免");Expect(!vm.Desk50 && !book.Commands40.ContainsKey(camp),"cancel a specialty resets offer");
+        press("任命");press("骑术");
         Expect(book.Commands40[camp].Posts.Values.Count(x=>x.Chief!=0)==1,"direct appointment without auto button");
         press("撤销");Expect(!book.Commands40.ContainsKey(camp),"restore pristine camp");
         press("分伍");Expect(vm.DutyTeams42 && vm.DutyPeople.Count==5,"five in first file");
@@ -178,7 +183,7 @@ internal class MovieProbe
         Expect(vm.PickOpen && !vm.PickCanAccept,"partial file opens transfer picker");
         press("取消");press("返回任免");press("自动补任");
         Expect(vm.DutyPlan && !book.Commands40.ContainsKey(camp),"no seats committed before approval");
-        press("确认补任");
+        press("确认补任");press("弓术");
         var c=book.Commands40[camp];
         Expect(vm.DutyOpen && !vm.DutyPlan && c.Seats.Count==12 && c.Posts.Count==3 &&
             c.Posts.Values.All(p=>p.Chief!=0),"twelve soldiers yield two squads and one section");
@@ -374,7 +379,7 @@ internal class MovieProbe
         vm.AttributeSource43=(source,person)=>new AttributeSnapshot43{
             Tier=6,Level=31,Limit=100,Skills=Enumerable.Range(0,18).Select(i=>i*25).ToArray()
         };
-        foreach(string shortcut in new[]{"个人属性","拜师授艺","封赏"})
+        foreach(string shortcut in new[]{"个人属性","封赏"})
         {
             duty(shortcut);
             Expect(!vm.PickOpen && vm.HallBrowse && vm.HallSubject==officer.Name,"direct from dossier "+shortcut);
@@ -415,16 +420,15 @@ internal class MovieProbe
         duty("取消");
         Expect(vm.DutyOpen && !vm.DutyPlan && book.Commands40.Count==0 && book.All.Sum(p=>p.History.Count)==lines,"cancel organization without appointing");
         duty("返回部曲");duty("返回名册");Expect(!vm.DutyOpen && !vm.HallOpen && vm.Card.Person==officer,"return from duty preview");
-        duty("拜师授艺");
-        Expect(vm.HallBrowse && vm.HallSubject==officer.Name,"choose pupil from hall");
-        duty("择师");
-        Expect(vm.PickOpen && vm.PickNext && vm.PickRows.Any(r=>r.Person==friend),"teacher candidates");
-        vm.ExecutePickNext();tick();Expect(vm.PickPrev && !vm.PickNext,"second page of teachers");
-        vm.ExecutePickPrev();tick();pickOne(friend);
-        Expect(vm.HallRows.Count==7 && shows("弓术") && shows("带兵"),"all seven disciplines");
-        click("骑战");Expect(vm.HallAsk && shows("立下师约") && shows("确认"),"review training contract");
-        click("取消");Expect(vm.HallBrowse && vm.HallTitle=="选择研习方向" && !book.IsPupil40(officer,friend),"mentor cancellation");
-        duty("返回上页");duty("返回军籍");duty("封赏");duty("赐予装备");Expect(vm.KitOpen41 && vm.HallSubject==officer.Name,"inspect personal equipment");
+        duty("领兵与传习");
+        Expect(vm.Desk50 && vm.Head50=="军中所学","training page");
+        duty("历任长官");Expect(vm.Head50=="历任长官","chain of command");
+        duty("返回军籍");Expect(vm.ShowCard && !vm.Desk50,"training back");
+        duty("部曲");duty("营旗与传承");duty("亲赐营号");
+        Expect(vm.Ask50 && vm.Write50,"custom company name");
+        duty("取消");duty("整军");Expect(vm.Head50=="整军出阵","livery and signals");
+        duty("返回营册");duty("返回名册");
+        duty("封赏");duty("赐予装备");Expect(vm.KitOpen41 && vm.HallSubject==officer.Name,"inspect personal equipment");
         Expect(vm.KitOpen41 && shows("护手") && shows("披风") && shows("兵器一"),"all personal slots visible");
         duty("换人");Expect(vm.PickOpen && shows("查看兵甲") && !shows("部队背包"),"kit hidden during change of subject");
         duty("取消");Expect(vm.KitOpen41 && shows("部队背包"),"cancel does not lose place");

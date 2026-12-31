@@ -71,6 +71,7 @@ namespace YiGuMuster
                 string label=lost?"追授称号":"赐予称号";
                 Row40(label,p.CustomTitle==""?"尚未赐号":"现称 "+p.CustomTitle+"，留空可撤号。",
                     ()=>Input40(label,p.Name+" · 留空恢复自动称号。",p.CustomTitle,8,s=>{
+                        if(s!="" && book.StandardTitle50(s)){Rebuild40("此号用于部曲，请另取个人称号。");return;}
                         if(s!=p.CustomTitle)
                         {
                             p.Note(date,s==""?"撤号 · "+p.CustomTitle:(lost?"追授 · ":"赐号 · ")+s);
@@ -162,16 +163,24 @@ namespace YiGuMuster
         {
             Page40("战场与加成","",()=>{
                 var modes=new[]{"关闭播报","重要军情","详细战况"};
-                var notes=new[]{"静默记录，不显示战场消息。","击败敌将、军官倒下与重要战功。","另报高阶斩杀、师徒联手与初次斩敌。"};
+                var notes=new[]{"静默记录，不显示战场消息。","击败敌将、军官倒下与重要战功。","另报高阶斩杀、将士联手与初次斩敌。"};
                 for(int i=0;i<modes.Length;i++)
                 {
                     int choice=i;
                     Row40(modes[i],notes[i],()=>{book.HeraldMode40=choice;Refresh40("已选择"+modes[choice]+"。");},
                         book.HeraldMode40==i?"当前":"选择");
                 }
-                Row40("军官与师承加成","合计至多五点生命，不影响任职、拜师与战绩记录。",
+                Row40("军官护持","同队军官出阵时，所部生命上限至多加三点。",
                     ()=>{book.Training40=!book.Training40;Refresh40(book.Training40?"已开启作战加成。":"已关闭作战加成。");},
                     book.Training40?"开启":"关闭");
+                Row40("所学技艺","训练永久记入军籍。此项控制实战中的个人训练增益。",
+                    ()=>{book.Skills50=!book.Skills50;Refresh40("所学技艺已"+(book.Skills50?"开启":"关闭")+"。");},book.Skills50?"开启":"关闭");
+                Row40("临阵指点","长官在场时，所部可获兵器、骑术、跑动或防护增益。",
+                    ()=>{book.Presence50=!book.Presence50;Refresh40("临阵指点已"+(book.Presence50?"开启":"关闭")+"。");},book.Presence50?"开启":"关闭");
+                Row40("将校士气","同阵军官鼓舞部属，直属长官倒下会动摇军心。",
+                    ()=>{book.Morale50=!book.Morale50;Refresh40("将校士气已"+(book.Morale50?"开启":"关闭")+"。");},book.Morale50?"开启":"关闭");
+                Row40("制式衣色","按各营指定的军服配色出阵，保留个人装备。",
+                    ()=>{book.Uniform50=!book.Uniform50;Refresh40("制式衣色已"+(book.Uniform50?"开启":"关闭")+"。");},book.Uniform50?"开启":"关闭");
                 Row40("老兵加成","每项荣誉加一点生命上限，最多五点。",
                     ()=>{book.VeteranBonus=!book.VeteranBonus;Notify("BonusLabel");Refresh40(book.VeteranBonus?"已开启老兵加成。":"已关闭老兵加成。");},
                     book.VeteranBonus?"开启":"关闭");

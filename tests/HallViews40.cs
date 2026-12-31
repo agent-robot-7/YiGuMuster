@@ -7,7 +7,7 @@ internal static partial class Scenarios
 {
     private static void CheckHallViews40(Dictionary<string,object> views)
     {
-        // Use the same command appointments, school contracts and battle rows as a
+        // Use the same command appointments, specialty instruction and battle rows as a
         // campaign. No preview writes into the main sample or opens a native trader.
         var b=new Book(407);
         const int veterans=25;
@@ -46,8 +46,10 @@ internal static partial class Scenarios
         b.Appoint40(c,Command40.Key(c.Seats[chief.No].Slot,1),chief,0,first);
         foreach(int i in new[]{1,10,20})
             b.Appoint40(c,Command40.Key(c.Seats[b.All[i].No].Slot,0),b.All[i],0,first);
-        Check(b.Duty40(chief)=="什长" && b.Apprentice40(teacher,chief,5,first)=="","preview mentor and command");
-        b.RenameSchool40(teacher,"飞羽门",first);
+        Check(b.Duty40(chief)=="什长","preview command");
+        b.ObservePosts50(first);
+        b.Basis50=(x,i)=>x.No<3?185:90;
+        foreach(var officer in b.Leaders50.Values)officer.Spec=officer.No==2?3:6;
         var arms=new MockBag40{Qty=3};
         Check(b.Issue40(chief,new Arm40{Item="sample_spear",Name="精制长槊",Slot=0},arms,first)==null &&
             b.Issue40(chief,new Arm40{Item="sample_bow",Name="角弓",Slot=1},arms,first)==null &&
@@ -75,8 +77,8 @@ internal static partial class Scenarios
         }
         const string today="建安六年三月十六";
         Check(b.EnlistCorps(camp,today,b.All.Skip(veterans))==null && b.Pending40(camp).Count==15,"new troops awaiting formation");
-        Check(b.Apprentice40(chief,b.All[2],0,today)=="" && b.Apprentice40(chief,b.All[3],4,today)=="",
-            "preview school has three generations");
+        Check(b.Officer50(chief).Followers.Count>0 && b.All[2].Training50.Gain[3]>0,
+            "preview demonstrates genuine joint training");
         var vm=new RosterVM(b,66,today,"徐凤年",x=>{},(k,n)=>"");
         vm.OfficerSource=()=>generals;
         vm.OpenReport(b.Reports.Last());
@@ -114,17 +116,11 @@ internal static partial class Scenarios
         vm.SearchText="#"+chief.Number;
         if(!vm.ShowCard){vm.Sections[0].ExecuteChoose();vm.SearchText="#"+chief.Number;}
         Check(vm.ShowCard && vm.Card.Person==chief,"selected soldier");
-        vm.ExecuteDossierMentor();snapshot("mentor");
-        pick("师门谱系");snapshot("school");
-        vm.ExecuteHallBack();pick("收徒");
-        Check(vm.PickOpen && vm.PickRows.Count>1,"apprentice candidates in the common picker");
+        vm.ExecuteDossierReward();vm.ExecuteSwitchPerson42();
+        Check(vm.PickOpen && vm.PickRows.Count>1,"full picker for granting honors");
         vm.PickRows[1].ExecuteChoose();
         views["pick-person"]=CaptureDesk(vm);
-        vm.PickSearch=b.All[4].Number;
-        Check(vm.PickOpen && vm.PickRows.Count==1,"choose an apprentice by service number");
-        vm.PickRows[0].ExecuteChoose();vm.ExecutePickAccept();
-        Check(vm.HallRows.Count==7,"preview all seven disciplines");
-        snapshot("lesson");
+        vm.ExecutePickCancel();
         vm.ExecuteHallClose();vm.ExecuteDossierReward();pick("赐予装备");
         var items41=(List<KeyValuePair<Arm40,int>>)typeof(RosterVM).GetField("kitStock",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(vm);
         var names41=new[]{"大汉围巾","玄色兜鍪","两当铠","精制环首刀","步弓","雕翎箭","坚固的精铁护臂","牛皮战靴","虎纹重甲"};

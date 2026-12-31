@@ -46,7 +46,7 @@ internal static partial class Scenarios
         };
 
         Check(vm.CampaignTools42 && !vm.ReportTools42,"campaign tools are distinct from debrief actions");
-        vm.ExecuteChangeGear42();vm.ExecuteChangeMentor42();vm.ExecuteChangeReward42();
+        vm.ExecuteChangeGear42();vm.ExecuteChangeReward42();
         vm.ExecuteDebrief42();vm.ExecuteRelief42();
         backAtCard();
         vm.ExecuteDossierAttributes43();personal(card.Person,"个人属性");
@@ -55,7 +55,7 @@ internal static partial class Scenarios
         vm.ExecuteDossierReward();personal(card.Person,"封赏");
         vm.HallRows.Single(x=>x.Title=="赐予装备").ExecuteChoose();
         Check(vm.KitOpen41 && vm.KitPersonInfo.Contains(card.Person.Number),"the current soldier wears the preview");
-        vm.ExecuteChangeMentor42();vm.ExecuteChangeReward42();
+        vm.ExecuteChangeReward42();
         Check(!vm.PickOpen,"only equipment switching is available on the equipment screen");
         vm.ExecuteChangeGear42();
         vm.PickSearch=other.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickCancel();
@@ -67,20 +67,14 @@ internal static partial class Scenarios
         accept(fallen,"个人兵甲");
         Check(vm.KitOpen41 && vm.KitPersonInfo.Contains(fallen.Number),"the fallen owner's equipment can be inspected");
         vm.KitWeapons41.Single(x=>x.Title=="兵器一").ExecuteChoose();
-        Check(vm.HallBack=="返回上页" && vm.HallRows.Any(x=>x.Title=="传给弟子"),"open the actual relic in the weapon slot");
+        Check(vm.HallBack=="返回上页" && vm.HallRows.Any(x=>x.Title=="传给旧部"),"open the actual relic in the weapon slot");
         vm.ExecuteChangeGear42();
         Check(!vm.PickOpen,"a nested gear inspection cannot change its owner");
         vm.ExecuteHallBack();personal(fallen,"个人兵甲");
         vm.ExecuteHallBack();backAtCard();
 
-        vm.ExecuteDossierMentor();personal(card.Person,"师承");
-        Check(vm.MaySwitch42,"mentor page exposes the switch-person button");
-        vm.ExecuteSwitchPerson42();accept(wounded,"师承");
-        vm.HallRows.Single(x=>x.Title=="传习章程").ExecuteChoose();
-        vm.ExecuteChangeMentor42();
-        Check(vm.HallBack=="返回上页" && !vm.MaySwitch42 && !vm.PickOpen,"nested rules have one parent and no picker");
-        vm.ExecuteHallBack();personal(wounded,"师承");
-        Check(vm.DismissDetail(),"escape from direct mentor page");backAtCard();
+        vm.ExecuteDossierTraining50();Check(vm.Desk50 && !vm.PickOpen,"training is immediately accessible");
+        Check(vm.DismissDetail(),"return from the personal roll");backAtCard();
 
         vm.ExecuteDossierReward();personal(card.Person,"封赏");
         vm.ExecuteSwitchPerson42();accept(fallen,"封赏");
@@ -106,8 +100,8 @@ internal static partial class Scenarios
             "a successful edit affects the chosen recipient and keeps the previous roster focus");
 
         vm.SearchText="查无此人";
-        vm.ExecuteDossierAttributes43();vm.ExecuteDossierMentor();vm.ExecuteDossierReward();
-        Check(!vm.HaveCard && !vm.PickOpen && !vm.HallOpen,"no actions through a blank card");
+        vm.ExecuteDossierAttributes43();vm.ExecuteDossierTraining50();vm.ExecuteDossierReward();
+        Check(!vm.HaveCard && !vm.PickOpen && !vm.HallOpen && !vm.Desk50,"no actions through a blank card");
         vm.ExecuteArmory42();
         Check(vm.IsArmory42 && vm.HallBack=="返回名册" && vm.HallRows.Single().Count=="遗物",
             "the full armory still works with an empty search result");

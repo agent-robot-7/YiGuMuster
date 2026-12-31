@@ -91,12 +91,12 @@ namespace YiGuMuster
         internal string Transfer40(Person p,Person heir,Arm40 gear,string date)
         {
             if(moving40 || Lock40 || !Holds40(p,gear) || !Known40(heir) || !IsMartyr(p) ||
-                !IsPupil40(heir,p) || !heir.Active || Slot40(heir,gear.Slot)!=null)
-                return "须由在队弟子承继，且对应兵甲栏须空。";
+                !Heir50(p,heir) || !heir.Active || Slot40(heir,gear.Slot)!=null)
+                return "须由在队旧部或继任者承继，且对应兵甲栏须空。";
             gear.Owner=heir.No;gear.Start=Reports.Count;
             gear.Note(date,p.Name+" 传予 "+heir.Number+" "+heir.Name);
-            p.Note(date,"传器 · "+gear.Label+" 归弟子"+heir.Name);
-            heir.Note(date,"承继 · 先师"+p.Name+"遗物 "+gear.Label);
+            p.Note(date,"传器 · "+gear.Label+" 归"+heir.Name);
+            heir.Note(date,"承继 · 故将"+p.Name+"遗物 "+gear.Label);
             Award40(heir,"遗甲传心",date);
             return null;
         }

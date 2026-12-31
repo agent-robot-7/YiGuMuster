@@ -18,7 +18,8 @@ namespace YiGuMuster
             foreach(var u in items)
             {
                 var n=MemberCount42(u);
-                Row27(u.Name,u.Name,"主将  "+CampOfficer42(u,false),u.Name.Substring(0,1),n+" 人",
+                string flag=book.Colours50(u).Title;
+                Row27(u.Name,u.Name,flag!=""?"营号  "+flag:"主将  "+CampOfficer42(u,false),u.Name.Substring(0,1),n+" 人",
                     ()=>{camp27=u;CampPage(0);});
             }
             if(camp27!=null)archiveKey=camp27.Name;
@@ -42,6 +43,7 @@ namespace YiGuMuster
                 Action27("现役成员",()=>OpenCampMembers(u));
                 Action27(tab==1?"返回营册":"历次战事",()=>CampPage(tab==1?0:1));
                 Action27(tab==2?"返回营册":"历代成员",()=>CampPage(tab==2?0:2));
+                Action27("营旗与传承",()=>OpenBanner50(u));
                 Action27("设为战斗自选队",SelectCompany);
                 Action27("军职任免",OpenCampDuty);
                 Action27("补入本营",()=>PickCamp41(u,false));
@@ -51,7 +53,7 @@ namespace YiGuMuster
             }
             Action27("新建部曲",NewCamp);
             Info27((current!=null && current!=u?Clip(subject27.Name,6)+" 所属 "+current.Name+"\n":"")+
-                "先选操作，再勾选将士。\n已有营籍者须先调离。\n可搜「自选队」选兵。");
+                "军职任免可定传习专精。\n营旗与传承可赐号、整军。");
         }
         private void NewCamp(){PickCamp41(null,false);}
         private void PickCamp41(CorpsUnit target,bool remove)

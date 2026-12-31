@@ -138,7 +138,7 @@ internal static partial class Scenarios
         Check(vm.DutyPlan && b.Commands40.Count==0 && b.Pending40(u).Count==10,"command preview is read-only");
         vm.ExecuteDutyBack();
         Check(vm.DutyDesk && !vm.DutyPlan && b.Commands40.Count==0,"cancel formation");
-        vm.ExecuteDutyAuto();vm.ExecuteDutyConfirm();
+        vm.ExecuteDutyAuto();vm.ExecuteDutyConfirm();PickSkill50(vm);
         Check(vm.DutyDesk && b.Commands40[u].Seats.Count==10 && b.Commands40[u].Posts.Values.Count(x=>x.Chief>0)==3,
             "command menu organizes and fills all three offices");
         vm.ExecuteDutyFiles();

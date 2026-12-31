@@ -13,7 +13,7 @@ internal static partial class Scenarios
         {
             string text=ranks[i].Text;
             Check(text.Contains(Command40.Rank[i]) && text.Contains("满 "+Command40.Width[i]+" 人") &&
-                text.Contains("+"+Math.Min(i+1,3)) && text.Contains("授徒 "+new[]{2,3,5,5}[i]+" 人"),
+                text.Contains("+"+Math.Min(i+1,3)) && text.Contains("同队同阵"),
                 "rank hints agree with file width, non-stacking health and pupil limits");
         }
         b.Training40=false;
@@ -26,7 +26,7 @@ internal static partial class Scenarios
         vm.ExecuteDutyAuto();
         Check(vm.DutyOnlyHint42.Text.Contains("10 人") && vm.DutyConfirmHint42.Text.Contains("3 职") &&
             b.Commands40.Count==0,"preview hints never change command state");
-        vm.ExecuteDutyConfirm();vm.ExecuteDutyFiles();
+        vm.ExecuteDutyConfirm();PickSkill50(vm);vm.ExecuteDutyFiles();
         var row=vm.DutyPosts[0];row.ExecuteChoose();
         var candidate=vm.DutyPeople[0];
         Check(row.DutyPostHint42.Text.Contains("伍长") && candidate.DutyPersonHint42.Text.Contains(candidate.Person.Number) &&

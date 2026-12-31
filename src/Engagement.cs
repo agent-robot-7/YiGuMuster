@@ -37,6 +37,7 @@ namespace YiGuMuster
         private sealed class Fight
         {
             internal BattleLedger Ledger;
+            internal readonly Witness50 Witness=new Witness50();
             internal readonly Dictionary<PartyBase,BattleContext> Sides=new Dictionary<PartyBase,BattleContext>();
             internal readonly Dictionary<PartyBase,MapEventParty> Parties=new Dictionary<PartyBase,MapEventParty>();
             internal readonly Dictionary<PartyBase,ColumnBattle> Columns=new Dictionary<PartyBase,ColumnBattle>();
@@ -387,6 +388,7 @@ namespace YiGuMuster
                 }
                 var details=new BattleDetails();
                 details.Report.Own=own;
+                details.Report.Witness=f.Witness;
                 details.Report.Capture43(battle);
                 if(perspective==null && f.Sides.Count==1)perspective=f.Sides.Keys.First();
                 if(perspective!=null && f.Sides.ContainsKey(perspective))

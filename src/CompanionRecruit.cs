@@ -53,10 +53,17 @@ namespace YiGuMuster
             hero.PreferredUpgradeFormation=unit.DefaultFormationClass;
             hero.BattleEquipment.FillFrom(equipment,true);
         }
-        internal static void ApplySkills(Hero hero,CharacterObject unit,System.Collections.Generic.IEnumerable<SkillObject> skills)
+        internal static void ApplySkills(Hero hero,CharacterObject unit,System.Collections.Generic.IEnumerable<SkillObject> skills,Person soldier=null)
         {
             foreach(var skill in skills)
-                hero.HeroDeveloper.SetInitialSkillLevel(skill,unit.GetSkillValue(skill));
+                ApplyInitial50(hero,unit,skill,soldier,soldier==null?-1:Drill50.Index(skill));
+        }
+        internal static void ApplyInitial50(Hero hero,CharacterObject unit,SkillObject skill,Person soldier,int index)
+        {
+            // Set an absolute level on the new hero. Retries never add to a
+            // previously awarded level, and the shared template remains intact.
+            hero.HeroDeveloper.SetInitialSkillLevel(skill,unit.GetSkillValue(skill)+
+                (soldier==null?0:soldier.Permanent50(index)));
         }
         public void Prepare()
         {
@@ -79,7 +86,7 @@ namespace YiGuMuster
             var dev=hero.HeroDeveloper;
             hero.Level=1;
             dev.ResetCharacterStats();
-            ApplySkills(hero,unit,Skills.All);
+            ApplySkills(hero,unit,Skills.All,record);
             dev.InitializeHeroDeveloper();
             hero.HitPoints=hero.MaxHitPoints;
             if(!Commission.Space(clan.Companions.Count,clan.CompanionLimit))

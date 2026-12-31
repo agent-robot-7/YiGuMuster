@@ -154,14 +154,14 @@ internal static partial class Scenarios
         Check(vm.DutyIncumbent=="赵云" && vm.DutyPeople.Count==3 && vm.DutyPeople.Count(x=>x.Title=="周平")==2,
             "both namesakes are available to replace the chief");
         var staleChief=vm.DutyPeople[0];
-        vm.DutyPeople[0].ExecuteChoose();
+        vm.DutyPeople[0].ExecuteChoose();PickSkill50(vm);
         Check(book.Corps[0].ChiefId=="demo1" && book.Corps[0].ChiefName=="周平","hero appointment");
         vm.DutyPosts[1].ExecuteChoose();
         Check(vm.DutyIncumbent=="张承" && vm.DutyPeople.Count==2 && vm.DutyPeople.Count(x=>x.Title=="周平")==1,
             "exclude the appointed hero by id and retain his namesake");
         staleChief.ExecuteChoose();
         Check(book.Corps[0].ChiefId=="demo1" && book.Corps[0].DeputyId=="second27","stale row cannot appoint the same officer twice");
-        vm.DutyPeople[0].ExecuteChoose();
+        vm.DutyPeople[0].ExecuteChoose();PickSkill50(vm);
         Check(book.Corps[0].DeputyId=="demo2" && book.Corps[0].ChiefId=="demo1" &&
             book.Corps[0].DeputyName==book.Corps[0].ChiefName,"same name, different heroes");
         vm.ExecuteDutyBack();

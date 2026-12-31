@@ -1,6 +1,7 @@
 // node ui/Layout.mjs. Generates the shipped Gauntlet prefab and its private brushes.
 // The mod consumes XML directly. Neither Node nor this file is required to play.
 import fs from 'node:fs'
+import officers50 from './Officers50.mjs'
 import attributes43 from './Attributes43.mjs'
 import campaign43 from './Campaign43.mjs'
 import {fileURLToPath} from 'node:url'
@@ -224,7 +225,7 @@ const personActions=bar(34,791,640,rule)+layer(0,797,708,60,'@NoOfficerRecord',w
 // Keep the personnel controls on the root view model, outside the Card binding.
 // This strip ends above the statistics even with the longer eight-row history.
 const dossierLinks=b('DossierAttributes43',34,144,156,45,'个人属性','Tan',21)+
-    b('DossierMentor',198,144,156,45,'拜师授艺','Tan',21)+
+    b('DossierTraining50',198,144,156,45,'领兵与传习','Tan',21)+
     b('DossierReward',362,144,128,45,'封赏','Tan',21)+
     b('Record41',498,141,178,51,'@RecordAction','Edict',21,'@CanOpenRecord','@CanOpenRecord')+
     center(498,141,178,51,'@RecordAction',20,fade,'@NoRecordAction')
@@ -260,7 +261,8 @@ const brief=layer(0,0,708,788,'@Brief',
         ink(152,1,470,35,'@Count',21,black,'Left','@HasSubline')+ink(152,34,470,30,'@Subtitle',18,fade,'Left','@HasSubline')+bar(7,64,607,'92704445'),'Day'),false,'YgmCitations')+
     ink(47,655,441,43,'@SummaryScope',19,fade)+
     b('BattleOfficers',492,654,175,48,'@OfficerButton','Tan',21,'','@BattleOfficers','',warm)+
-    b('Leader',34,715,201,57,'查看首功','Jade',22)+b('BattleFallen',250,715,201,57,'@FallenAction','Tan',22)+b('BattleElite',466,715,201,57,'高阶明细','Tan',22))
+    b('Leader',34,715,151,57,'查看首功','Tan',21)+b('BattleFallen',193,715,151,57,'@FallenAction','Tan',21)+
+    b('BattleElite',352,715,151,57,'高阶明细','Tan',21)+b('Merits50',511,715,156,57,'战后点将','Jade',21))
 const fieldPages=layer(0,0,708,785,'@FieldPage',
     layer(0,0,708,783,'@Situation',
         ink(43,117,484,53,'@FieldHead',24,pine)+right(530,117,131,53,'@FieldVerdict',24,warm)+
@@ -499,10 +501,10 @@ const pageBottom=ink(44,744,873,42,'@LedgerFoot',19,fade)+bar(35,792,891,rule)+
     b('ReadSheet',721,798,208,57,'@ReadLabel','Jade',21,'','@CanRead')
 const archiveOps=layer(1444,114,333,847,'',
     t(13,1,305,52,'@TaskTitle',26,ivory)+bar(14,62,302,'E3BE7B88')+
-    list('ArchiveActions',2,81,325,570,act('Choose',0,0,325,57,
-        active(325,57)+wash('choice',0,1,325,55,'@Highlight')+box(0,10,4,37,gold,'@Highlight')+
-        box(11,19,4,19,'D77858FF','@Somber')+t(26,0,234,57,'@Title',21,ivory)+right(242,0,64,57,'@Count',20,gold)+
-        box(295,24,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:45})+box(295,31,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:-45})+bar(14,56,299,'D0C9A42A')))+
+    list('ArchiveActions',2,74,325,605,act('Choose',0,0,325,55,
+        active(325,55)+wash('choice',0,1,325,53,'@Highlight')+box(0,10,4,37,gold,'@Highlight')+
+        box(11,19,4,19,'D77858FF','@Somber')+t(26,0,234,55,'@Title',21,ivory)+right(242,0,64,55,'@Count',20,gold)+
+        box(295,24,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:45})+box(295,31,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:-45})+bar(14,54,299,'D0C9A42A')))+
     bar(12,688,307)+t(14,702,303,137,'@ArchiveNote',19,mist,'Left','',textFace,true))
 const archive=layer(0,0,w,h,'@ArchiveShown41',archiveTabs+index+layer(462,108,962,864,'',paperTop+lines+annals+pageText+pageBottom)+archiveOps)
 const colorA='FFD18AFF',colorB='80D9C6FF'
@@ -613,6 +615,7 @@ const generals42=layer(0,0,w,h,'@GeneralOpen42',
             ink(17,0,141,49,'@Title',21,fade)+right(168,0,99,49,'@Count',24,pine)+vert(319,9,31,rule)+
             ink(370,0,141,49,'@Subtitle',21,fade)+right(515,0,99,49,'@Status',24,pine)))+
         bar(31,764,645,rule)+b('GeneralRecord42',42,781,222,62,'查看军籍','Tan',22,'','@GeneralHasRecord42')+
+        b('OfficerRoll50',272,781,154,62,'领兵录','Tan',22)+
         b('GeneralCamp42',443,781,219,62,'前往部曲','Jade',23,'','@GeneralHasCamp42'))+
     layer(1066,108,708,864,'@GeneralMissing42',wash('mountains',16,491,676,329)+title(35,292,638,89,'未寻得此人',31,fade,'Center')))
 const dutyHeader=stamp(30,23,56,'令',34)+title(101,16,205,66,'军职任免',40,ivory)+vert(310,28,45)+
@@ -641,8 +644,11 @@ const dutyManage=layer(0,0,1124,864,'@DutyManage',
     title(197,10,355,73,'@DutyPostName',32,black)+
     ink(560,16,350,65,'@DutyDescription',21,fade)+b('DutySection',928,22,157,50,'所部名册','Day',20,'','@DutyMilitary')+
     wash('lead',197,84,253,5)+bar(197,86,888,rule)+
-    title(197,91,246,67,'@DutyStandings42',27,pine)+
-    ink(450,92,471,67,'@DutyCurrentInfo',20,black)+b('DutyRemove',944,99,127,53,'卸任','Tan',21,'','@DutyHasChief','',warm)+
+    layer(197,91,239,67,'@DutyNeedsChief',title(0,0,239,67,'@DutyStandings42',27,pine))+
+    act('FieldRecord50',197,91,239,67,title(1,0,233,64,'@DutyStandings42',26,pine)+bar(1,56,87,rule),'Day','','@DutyHasChief')+
+    ink(446,92,322,67,'@DutyCurrentInfo',19,black)+
+    b('DutyArt50',771,98,151,54,'@DutyArt50','Jade',20,'','@DutyHasChief')+
+    b('DutyRemove',936,99,139,53,'卸任','Tan',20,'','@DutyHasChief','',warm)+
     bar(36,166,1049,rule)+
     ink(45,179,249,51,'@DutyCount',23,black)+layer(332,175,434,57,'@DutyMilitary',
         right(0,0,107,57,'筛选',18,fade)+map(['Role','Rank','Culture','Name'],(cmd,i)=>
@@ -693,6 +699,7 @@ const dutyPreview=layer(0,0,w,h,'@DutyPlan',
 const duty41=layer(0,0,w,h,'@DutyShown41',layer(0,0,w,h,'@DutyDesk',dutyHeader+dutyIndex+
     layer(650,108,1124,864,'',paper41(1124,864)+dutyManage+team42+dutyNotFound+
         bar(35,776,1051,rule)+ink(45,786,871,59,'@DutyStatus',19,pine)+
+        b('DutyCatchup50',923,789,161,53,'补定专精','Jade',21,'','@DutyCatchup50')+
         b('DutyUndo',945,789,138,53,'撤销','Tan',21,'','@DutyUndo')))+dutyPreview)
 // Same reading order as the roster. Only display inert dossier details, plus
 // its working history pager. A preview must never start another unrelated task.
@@ -796,7 +803,9 @@ const jump=layer(0,0,w,h,'@JumpOpen',box(0,0,w,h,'030C10A8')+
             b('Jump'+cmd,36+124*i,252,118,55,['首页','前十页','后十页','末页'][i],'Slate',21))))
 const tools43={w,h,tag,geo,layer,t,title,ink,center,right,b,stamp,bar,vert,box,wash,mug,list,widget,ivory,mist,gold,pine,warm,black,fade,rule,parchment,act,field,pager,map,active}
 const stats43=attributes43(tools43),story43=campaign43(tools43)
-const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+hall+generals42+duty41+pick41+pickOrder41+kit41+stats43+story43+frame+sortMenu+jump)
+const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+
+    layer(0,0,w,h,'@Under50',main+archive+graph+hall+generals42+duty41+kit41+stats43+story43+sortMenu+jump)+
+    officers50(tools43)+pick41+pickOrder41+frame)
 const out=tag('Widget',{WidthSizePolicy:'StretchToParent',HeightSizePolicy:'StretchToParent',Sprite:'BlankWhiteSquare_9',Color:'#070D10CD'},sheet)
 function pretty(s) {
     let n=0

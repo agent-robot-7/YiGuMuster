@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>士兵名册 4.3.1 · 个人属性与征战图</title>
+<title>士兵名册 5.0.0 · 将卒同心</title>
 <style>
 :root{color-scheme:dark;--gold:#ebc78c;--line:#43514c;--ink:#13201f;--cream:#faf0dc;--muted:#c3cec9}
 *{box-sizing:border-box}
@@ -69,8 +69,8 @@ a{color:var(--gold);text-underline-offset:5px}
 </style>
 </head>
 <body>
-<header><div class="title"><i aria-hidden="true">军</i><h1>士兵名册</h1><p>界面对照</p></div>
-<div class="modes" aria-label="显示版本"><button id="before">2.7.2 旧版</button><button id="compare">拖动对比</button><button id="after">4.3.1 新版</button></div></header>
+<header><div class="title"><i aria-hidden="true">军</i><h1>士兵名册</h1><p>将卒同心</p></div>
+<div class="modes" aria-label="显示版本"><button id="before">2.7.2 旧版</button><button id="compare">拖动对比</button><button id="after">5.0.0 新版</button></div></header>
 <main>
 <div class="menu">
 <nav id="shortcut" aria-label="常用页面"></nav>
@@ -80,20 +80,23 @@ a{color:var(--gold);text-underline-offset:5px}
 <img id="modern" alt="新版预览">
 <div id="mask" class="mask" hidden><img id="legacy" alt="旧版预览"></div>
 <input id="position" hidden aria-label="旧版占比" type="range" min="0" max="100" value="50" step=".25">
-<div id="cut" hidden></div><span id="old" hidden>2.7.2</span><span id="now" hidden>4.3.1</span>
+<div id="cut" hidden></div><span id="old" hidden>2.7.2</span><span id="now" hidden>5.0.0</span>
 </div></div>
 <div id="hint" hidden>左为旧版，右为新版。拖动分界线可对照同一页的排版。</div>
 </main>
 <footer>
 <p aria-live="polite"><strong id="heading"></strong>离线样例用姓氏代替肖像。<span id="skill-note" hidden>技能图标为示意，游戏内显示原版图标。</span></p>
-<div class="tools"><a id="direct" href="previews/attributes.webp">单独看图</a><a href="sample.html">可操作的导出样例</a><a href="origins.html">入伍故事</a></div>
+<div class="tools"><a id="direct" href="previews/specialty.webp">单独看图</a><a href="sample.html">可操作的导出样例</a><a href="origins.html">入伍故事</a></div>
 </footer>
 <script>
 'use strict'
 const sections={
+ "5.0 授职与同阵传习":{"specialty":"选择统兵专精","lessons":"军中所学","trained":"受训后的个人属性","captains":"历任长官","officer":"旧部名录","service-roll":"履职","officer-traits":"统兵之道","trait-guide":"特性条件","old-guard":"召集旧部"},
+ "5.0 战后点将":{"merits":"战后举荐","promotion-order":"比选军官","battle-drill":"领兵与传习","command-loss":"殉职将校","memorial50":"故将遗风","posthumous":"追授军职"},
+ "5.0 营旗与传承":{"colours":"营旗与传承","custom-banner":"亲赐营号","standards":"战功授旗","founders":"开营元老","captain-roll":"历任将校","glory":"名战留旗","camp-orders":"整军出阵","livery":"制式衣色","signals":"全军阵令"},
  "4.3 行伍纪略与征战图":{"atlas":"征战图","atlas-pass":"城镇、城堡与关隘","service-summary":"行伍纪略","attributes":"个人属性","grade-prompt":"战役题名","grade-edit":"改定级别","silver-morale":"赏钱与士气"},
- "4.2 军职任免与选人":{"hall-duty":"军职任免","pick-person":"点选将士 · 为师父选徒","pick-grant":"战后论功行赏","hall-start":"直接点将","hall-plan":"编伍补任建议","hall-general":"主副将任免","generals":"武将名录","camp-leaders":"将领入营","camp-teams":"分伍对调","camp-add":"调入缺额","pick-multi":"组合筛选","kit-name":"兵甲赐名"},
- "兵甲与师承":{"personal-post":"军籍授职","hall-mentor":"拜师授艺","hall-lesson":"七种研习方向","hall-school":"师门谱系","hall-gear":"赐装与试穿","hall-grant":"封赏与荣誉"},
+ "4.2 军职任免与选人":{"hall-duty":"军职任免","pick-person":"点选将士 · 换人封赏","pick-grant":"战后论功行赏","hall-start":"直接点将","hall-plan":"编伍补任建议","hall-general":"主副将任免","generals":"武将名录","camp-leaders":"将领入营","camp-teams":"分伍对调","camp-add":"调入缺额","pick-multi":"组合筛选","kit-name":"兵甲赐名"},
+ "兵甲与封赏":{"personal-post":"军籍授职","hall-gear":"赐装与试穿","hall-grant":"封赏与荣誉"},
  "3.5 名册与军报":{"personal-reports":"从个人军籍查军报","dispatch-leaders":"并列首功名单","officer-rank":"击败敌将排行","page-jump":"直接跳到指定页"},
  "3.4 名册":{"sort-menu":"下拉排序","filter-menu":"军报筛选","kill-tally":"击杀汇总","kill-fights":"逐战记录","kill-legacy":"旧档明细"},
  "3.3 军报":{"dispatch-front":"对手与战果","dispatch-sides":"战况详表","dispatch-units":"兵种战绩","dispatch-rivals":"交锋记录","dispatch-legacy":"旧军报战况"},
@@ -110,14 +113,14 @@ const sections={
 const previous=new Set("layout honors title dispatch elite statistics trends companion dossier garrison recall orders orderDetail awards incidentCard incident tavern comrades companions-rank shared shrine memorial tribute corps corps-history members camp-confirm annals details annals-filter annals-empty".split(" "))
 const flat=Object.assign({},...Object.values(sections)),ids=Object.keys(flat),$=id=>document.getElementById(id)
 const modes=['before','compare','after']
-let key='attributes',mode='after'
+let key='specialty',mode='after'
 const file=(id,was=false)=>'previews/'+(was?'old-':'')+id+'.webp'
 for(const [group,items] of Object.entries(sections)){
  const g=document.createElement('optgroup');g.label=group
  for(const [id,name] of Object.entries(items))g.append(new Option(name+(previous.has(id)?'':'  ·  新'),id))
  $('pick').append(g)
 }
-for(const [id,name] of Object.entries({"atlas":"征战图","atlas-pass":"查地名","attributes":"个人属性","service-summary":"行伍纪略","grade-prompt":"战役题名","grade-edit":"改定级别","silver-morale":"赏钱","hall-duty":"军职任免","pick-person":"选人","hall-start":"直接点将","hall-plan":"补任建议","hall-general":"将领","generals":"武将名录","camp-teams":"分伍","pick-multi":"组合筛选","kit-name":"兵甲赐名","personal-post":"个人授职","hall-mentor":"师承","hall-gear":"兵甲","hall-grant":"封赏",layout:"名册",dispatch:"军报",dossier:"同伴",comrades:"同袍",memorial:"英烈",corps:"部曲",annals:"编年史","history-tags":"五条","history-expanded":"八条","camp-roster":"营册","by-role":"选兵","select-all":"全选"})){
+for(const [id,name] of Object.entries({"specialty":"定专精","lessons":"受训","officer":"旧部","trait-guide":"特性","merits":"战后点将","memorial50":"身后事","colours":"营旗","camp-orders":"阵令","livery":"衣色","atlas":"征战图","atlas-pass":"查地名","attributes":"个人属性","service-summary":"行伍纪略","grade-prompt":"战役题名","grade-edit":"改定级别","silver-morale":"赏钱","hall-duty":"军职任免","pick-person":"选人","hall-start":"直接点将","hall-plan":"补任建议","hall-general":"将领","generals":"武将名录","camp-teams":"分伍","pick-multi":"组合筛选","kit-name":"兵甲赐名","personal-post":"个人授职","hall-gear":"兵甲","hall-grant":"封赏",layout:"名册",dispatch:"军报",dossier:"同伴",comrades:"同袍",memorial:"英烈",corps:"部曲",annals:"编年史","history-tags":"五条","history-expanded":"八条","camp-roster":"营册","by-role":"选兵","select-all":"全选"})){
  const button=document.createElement("button");button.dataset.key=id;button.textContent=name
  button.onclick=()=>show(id);$('shortcut').append(button)
 }
@@ -134,16 +137,16 @@ function choose(next){
  split()
 }
 function show(id) {
- key=ids.includes(id)?id:'attributes'
+ key=ids.includes(id)?id:'specialty'
  $('pick').value=key
  $('modern').src=file(key)
- $('modern').alt='4.3.1 '+flat[key]
+ $('modern').alt='5.0.0 '+flat[key]
  if(previous.has(key)){
    $('legacy').src=file(key,true)
    $('legacy').alt='2.7.2 '+flat[key]
  }
  $('heading').textContent=flat[key]
- $('skill-note').hidden=key!=='attributes'
+ $('skill-note').hidden=!['attributes','specialty','lessons','promotion-order','trained'].includes(key)
  const nav=$('shortcut')
  for(const b of nav.children){
    const current=b.dataset.key===key

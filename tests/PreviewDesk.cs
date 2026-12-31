@@ -24,7 +24,7 @@ internal static partial class Scenarios
     private static void PreviewDesk(Book b,string sample)
     {
         var views=new Dictionary<string,object>();
-        CheckHallViews40(views);Views42(views);MoraleView43(views);CheckCampaign43(views);
+        CheckHallViews40(views);Views42(views);MoraleView43(views);CheckCampaign43(views);Views50(views);
         CheckPageJump(views);
         CheckRosterLinks(views);
         CheckFallenList(views);
@@ -123,6 +123,6 @@ internal static partial class Scenarios
         FieldPreview330(views);
         VictimCombatTests();
         VictimPreview340(views);
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(sample),"preview.json"),new JavaScriptSerializer{MaxJsonLength=16000000}.Serialize(views));
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(sample),"preview.json"),new JavaScriptSerializer{MaxJsonLength=32000000}.Serialize(views));
     }
 }

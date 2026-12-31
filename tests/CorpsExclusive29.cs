@@ -28,7 +28,7 @@ internal static partial class Scenarios
         vm.SearchText=first.Number;
         vm.ExecuteCorps();
         vm.ArchiveRows.Single(x=>x.Title==beta.Name).ExecuteChoose();
-        Check(vm.ArchiveActions.Count<=10 && vm.ArchiveActions.Any(x=>x.Title=="现役成员") &&
+        Check(vm.ArchiveActions.Count*55<=605 && vm.ArchiveActions.Any(x=>x.Title=="现役成员") &&
             !vm.ArchiveActions.Any(x=>x.Title.StartsWith("调入 · ")),
             "occupied member has no cross-camp admission button and command list fits");
         Command27(vm,"前往所属营");

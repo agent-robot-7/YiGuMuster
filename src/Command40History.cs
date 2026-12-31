@@ -21,7 +21,7 @@ namespace YiGuMuster
             settledCommand40=report;
             var rows=new Dictionary<int,WarRow>();
             foreach(var row in r.Rows)
-                if(row.No>0 && row.No<=All.Count && (row.Fought || row.Dead || row.Wounded))
+                if(row.No>0 && row.No<=All.Count && !row.Inferred && (row.Fought || row.Dead || row.Wounded))
                     rows[row.No]=row;
             foreach(var c in Commands40.Values)
             {

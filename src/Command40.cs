@@ -215,11 +215,6 @@ namespace YiGuMuster
             bool unused;
             return !Regular40(p) || p.Wounded?0:Math.Min(3,Rank40(p,true,out unused)+1);
         }
-        internal int PupilLimit40(Person p)
-        {
-            if(p!=null && p.Exit==Commission.Granted)return 8;
-            bool acting;int level=Rank40(p,false,out acting);
-            return level<0?1:level==0?2:level==1?3:5;
-        }
+
     }
 }

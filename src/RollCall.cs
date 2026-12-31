@@ -124,7 +124,7 @@ namespace YiGuMuster
             // Expose the finished mapping before the engine refreshes visuals.
             // A conversation lookup in a refresh callback must not assign twice.
             assigned=true;
-            if(book.Lock40 || book.Gear40.Count==0)return;
+            if(book.Lock40 || (book.Gear40.Count==0 && (!book.Uniform50 || book.Banners50.Count==0)))return;
             var gear=new ParadeGear41(book);
             foreach(var a in bodies)
             {
@@ -135,8 +135,12 @@ namespace YiGuMuster
                     if(a.Mission!=Mission || !a.IsActive() || a.Character==null)continue;
                     var kit=gear.Take(tag.Person,a.Character.StringId);
                     // Never invoke the combat path (health and battle bonuses).
-                    if(kit==null)continue;
-                    Stock40.Outfit(a,kit,true);
+                    bool coloured=false;
+                    try{coloured=Livery50.Prepare(book,a,tag.Person);}
+                    catch(Exception ex){Debug.Print("[YiGuMuster] Parade colours: "+ex.Message);}
+                    if(kit==null){if(coloured)Stock40.Refresh41(a,a.SpawnEquipment);continue;}
+                    var desired=Stock40.Prepare41(a,kit,true);
+                    if(desired!=null || coloured)Stock40.Refresh41(a,desired??a.SpawnEquipment);
                     Debug.Print("[YiGuMuster] Parade kit #"+tag.Person.Number+" "+tag.Person.Name+
                         " agent="+a.Index+" "+String.Join(", ",kit.ConvertAll(g=>CombatGear41.Trace(a.SpawnEquipment,g))));
                 }

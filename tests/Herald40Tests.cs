@@ -38,7 +38,7 @@ internal static partial class Scenarios
     {
         var kind=new UnitKind{Id="herald40",Label="西凉铁骑"};
         var b=new Book(7440);b.Reconcile(Stock(kind,12));
-        var p=b.All[0];var apprentice=b.All[1];var ordinary=b.All[2];
+        var p=b.All[0];var apprentice=b.All[1];var ordinary=b.All[11];
         var actor=BattleObject<Agent>();var other=BattleObject<Agent>();
         b.HeraldMode40=0;
         var h=new Herald40(b);
@@ -70,16 +70,16 @@ internal static partial class Scenarios
         h.Down(actor);notice=h.Next(2);
         Check(notice.Warning && notice.Text.Contains("伍长") && !notice.Text.Contains("阵亡") &&
             Herald40.Obituary(b,p)=="" && p.Active && !p.Wounded,"officer down is never final campaign death");
-        Check(b.Apprentice40(p,apprentice,0,"初三")=="","herald apprentice");
+        b.ObservePosts50("初二");
         h.Victory(apprentice,true,null,null,1,1);
-        Check(h.Next(2).Text.Contains("师从"+p.Name),"important pupil first kill");
+        Check(h.Next(2).Text.Contains("随"+p.Name+"出阵"),"important soldier first kill");
         b.HeraldMode40=2;h=new Herald40(b);
         h.Victory(ordinary,true,null,null,1,1);h.Victory(p,false,null,"乐进",0,0);
         Check(h.Next(0).Text.Contains("乐进") && h.Next(1.2f).Text.Contains("首次斩敌"),"priority over ordinary messages");
         h.Victory(ordinary,true,Tiger,null,2,2);
         Check(h.Next(1.2f).Text.Contains("虎豹骑"),"elite kill in expanded feed");
         h.Victory(p,true,null,null,2,2);h.Victory(apprentice,true,null,null,2,2);
-        Check(h.Next(1.2f).Text.Contains("与弟子"+apprentice.Name),"master and apprentice fight together");
+        Check(h.Next(1.2f).Text.Contains("与部属"+apprentice.Name),"commander and soldier fight together");
         foreach(var soldier in b.All)h.Victory(soldier,true,Tiger,null,3,3);
         h.Victory(p,false,null,"吕布",3,3);
         Check(h.Next(1.2f).Text.Contains("吕布") && h.Next(10)==null,"mass combat retains priority and discards stale messages");

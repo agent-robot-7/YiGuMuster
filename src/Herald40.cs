@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
@@ -98,8 +99,8 @@ namespace YiGuMuster
             {
                 if(all && previous!=null && previous!=p && clock-lastAt<=8f)
                 {
-                    if(book.IsPupil40(p,previous)){master=previous;pupil=p;}
-                    else if(book.IsPupil40(previous,p)){master=p;pupil=previous;}
+                    if(book.Serves50(p,previous)){master=previous;pupil=p;}
+                    else if(book.Serves50(previous,p)){master=p;pupil=previous;}
                 }
                 previous=p;lastAt=clock;
             }
@@ -117,12 +118,13 @@ namespace YiGuMuster
             if(milestone || streak){Push(p,who+" "+note+"。",Merit,false);return;}
             if(master!=null)
             {
-                Push(p,master.Name+"与弟子"+pupil.Name+"先后斩敌。",Merit,false);
+                Push(p,master.Name+"与部属"+pupil.Name+"先后斩敌。",Merit,false);
                 return;
             }
             if(first)
             {
-                string relation=book.Tutor40(p);
+                var captain=book.Chain50(p).Select(x=>x.Key).FirstOrDefault();
+                string relation=captain==null?"":"随"+book.OfficerName50(captain)+"出阵";
                 if(!all && duty.Length==0 && !p.Favorite && relation.Length==0 && p.Career==null)return;
                 Push(p,who+" "+note+"。"+(relation.Length==0?"":"  "+relation),Ordinary,false);
             }

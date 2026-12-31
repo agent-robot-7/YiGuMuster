@@ -28,6 +28,8 @@ namespace YiGuMuster
         private readonly Dictionary<Agent,Person> members=new Dictionary<Agent,Person>();
         private readonly HashSet<Agent> placed=new HashSet<Agent>();
         private int slot=-1;
+        private readonly string colour;
+        internal MusterSquad(string name=null){colour=name;}
         internal const int Slots=(int)FormationClass.NumberOfRegularFormations;
 
         internal static bool Pressed()
@@ -38,9 +40,9 @@ namespace YiGuMuster
                 !Input.IsKeyDown(InputKey.LeftAlt) && !Input.IsKeyDown(InputKey.RightAlt);
         }
 
-        private static bool Chosen(Person p)
+        private bool Chosen(Person p)
         {
-            return p!=null && p.Squad && p.Active && !p.Wounded;
+            return p!=null && (p.Squad || colour!=null) && p.Active && !p.Wounded;
         }
         internal void Register(Agent body,Person person)
         {
@@ -78,11 +80,12 @@ namespace YiGuMuster
                player.Team!=team || !team.IsPlayerGeneral || team.PlayerOrderController==null ||
                team.PlayerOrderController.Owner!=player)
             {
-                MusterBehavior.Message("部署结束后，在你指挥全军的陆战中按 Ctrl+B 集合自选队。",Colors.Yellow);
+                MusterBehavior.Message("部署结束后，在你指挥全军的陆战中按 "+(colour==null?"Ctrl+B 集合自选队。":"Shift+B 集合部曲。"),Colors.Yellow);
                 return;
             }
             bool success;
             string text=Gather(new NativeSquadField(team,player,party),out success);
+            if(colour!=null)text=text.Replace("自选队",colour).Replace("Ctrl+B","Shift+B");
             MusterBehavior.Message(text,success?Colors.Green:Colors.Yellow);
         }
 

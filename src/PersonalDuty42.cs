@@ -133,9 +133,10 @@ namespace YiGuMuster
                     if(move!="")question+=" 跨伍由"+move+"。";
                     if(pending>0)question+=" 同时编入本营待编军士 "+pending+" 人。";
                     if(!remove && p.Wounded)question+=" 养伤期间可由本部军士代理。";
-                    Confirm40("确认"+action+" · "+title,question,()=>{
+                    PersonalOrder50(p,unit,key,"确认"+action+" · "+title,question,remove,choice=>{
                         Func<bool> undo;
                         var message=book.Appoint42(view,key,remove?null:p,old,date,out undo);
+                        if(undo!=null && !remove)book.Install50(unit,key,book.Officer50(p,true),choice,date,undo);
                         PersonalRefresh42(undo==null || remove?message:p.Name+" 出任"+title+"。");
                     });
                 },action);
@@ -224,7 +225,7 @@ namespace YiGuMuster
                 Row40(role,remove?"本人在任 · 改任"+(deputy?"主将":"副将")+"须先卸任":filled?"现任 "+prior:"空缺",()=>{
                     string question=remove?"确认卸去"+prior+"的"+unit.Name+role+"一职？":
                         (filled?"将卸去"+prior+"的现职。":"")+"确认由"+name+"担任"+unit.Name+role+"？";
-                    Confirm40("确认"+action+" · "+role,question,()=>{
+                    PersonalOrder50(p,unit,deputy?-2:-1,"确认"+action+" · "+role,question,remove,choice=>{
                         string current;
                         if(!same() || (!remove && (PersonalGeneral42(p,out current)!=null || current!=name)))
                         {PersonalChanged42();return;}
@@ -236,6 +237,7 @@ namespace YiGuMuster
                                 var replaced=book.All.Where(x=>x.Exit==Commission.Granted && x.HeroId==id).Take(2).ToArray();
                                 if(replaced.Length==1)replaced[0].Note(date,"卸任 · "+unit.Name+" · "+role);
                             }
+                            if(!remove)book.Install50(unit,deputy?-2:-1,book.Officer50(p,true),choice,date,null);
                             p.Note(date,(remove?"卸任":"任命")+" · "+unit.Name+" · "+role);
                         }
                         PersonalRefresh42(err??(remove?"已卸任"+role+"。":name+" 出任"+unit.Name+role+"。"));

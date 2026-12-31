@@ -44,7 +44,7 @@ internal static partial class Scenarios
         vm.ExecuteDutyGenerals();
         vm.DutySearch="关羽";
         var oldChief=vm.DutyPeople.Single();
-        oldChief.ExecuteChoose();
+        oldChief.ExecuteChoose();PickSkill50(vm);
         Check(u.ChiefId=="demo1" && vm.DutyIncumbent=="关羽" && vm.DutyHasImage42 &&
             vm.DutyCurrentInfo.Contains("统御") && vm.DutyCurrentInfo.Contains("战术") && !b.Commands40.Any(),
             "general assigned without enrolling any fictitious soldier");
@@ -52,14 +52,14 @@ internal static partial class Scenarios
         oldChief.ExecuteChoose();
         vm.DutySearch="关羽";
         Check(vm.DutyNoApplicants && u.DeputyId=="","stale chief row cannot occupy a second office");
-        vm.DutySearch="张飞";vm.DutyPeople.Single().ExecuteChoose();
+        vm.DutySearch="张飞";vm.DutyPeople.Single().ExecuteChoose();PickSkill50(vm);
         Check(vm.MemberCount42(u)==13 && u.DeputyId=="demo2" && vm.DutyUndo,"new deputy counted once");
         vm.ExecuteDutyUndo();
         Check(u.DeputyId=="" && u.ChiefId=="demo1" && !vm.DutyUndo && vm.MemberCount42(u)==12,"undo deputy only");
-        vm.DutySearch="张飞";vm.DutyPeople.Single().ExecuteChoose();
+        vm.DutySearch="张飞";vm.DutyPeople.Single().ExecuteChoose();PickSkill50(vm);
         vm.DutySearch="赵云";var departed=vm.DutyPeople.Single();
         source.Single(x=>x.Id=="demo3").Role=General42.Former;
-        departed.ExecuteChoose();
+        departed.ExecuteChoose();PickSkill50(vm);
         Check(u.DeputyId=="demo2" && vm.DutyStatus.Contains("无法任职") && !b.Commands40.Any(),"candidate left before appointment");
         vm.ExecuteDutyAll();
         vm.DutyPosts.Single(x=>x.Key=="0").ExecuteChoose();
@@ -67,14 +67,14 @@ internal static partial class Scenarios
         vm.DutySearch="#"+tail.Number;
         var foreign=vm.DutyPeople.Single();
         Check(foreign.Person==tail && !b.Commands40.Any(),"full camp can supply an outsider for a file");
-        foreign.ExecuteChoose();
+        foreign.ExecuteChoose();PickSkill50(vm);
         var c=b.Commands40[u];
         Check(c.Posts[0].Chief==tail.No && c.Holds(0,tail.No) && vm.DutyUndo && c.Seats.Count==11 && c.Posts.Count==3,
             "cross-file appointment moves the named candidate");
         vm.ExecuteDutyUndo();foreign.ExecuteChoose();
         Check(!b.Commands40.Any() && before.SequenceEqual(CommandArchive40(b)) && notes.SequenceEqual(b.All.Select(x=>x.History.Count)) &&
             u.ChiefId=="demo1" && u.DeputyId=="demo2","undo restores initial seats, rejects detached row and keeps both generals");
-        vm.DutySearch="#"+tail.Number;vm.DutyPeople.Single().ExecuteChoose();
+        vm.DutySearch="#"+tail.Number;vm.DutyPeople.Single().ExecuteChoose();PickSkill50(vm);
         c=b.Commands40[u];
         vm.ExecuteDutyTeams();vm.DutyPosts.Single(x=>x.Key=="0").ExecuteChoose();
         Check(!vm.TeamCanAdd42 && vm.DutyPeople.Count==5 && vm.DutyPeople.Single(x=>x.Person==tail).TeamLocked42,

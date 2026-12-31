@@ -45,8 +45,8 @@ namespace YiGuMuster
         public void ExecuteDutyProposed(){if(DutyPlan){showRecruits41=false;right41=0;RefreshDuty41(false);}}
         public void ExecuteDutySoldiers(){if(DutyPlan){showRecruits41=true;right41=0;RefreshDuty41(false);}}
         public void ExecuteDutyOnly(){if(DutyOnly)Approve41(true);}
-        public void ExecuteDutyConfirm(){Approve41(false);}
-        private void Approve41(bool only)
+        public void ExecuteDutyConfirm(){DecidePlan50();}
+        private void Approve41(bool only,int spec=-1)
         {
             if(!DutyPlanReady || doing41 || book.Lock40)return;
             doing41=true;
@@ -55,6 +55,8 @@ namespace YiGuMuster
                 var plan=proposal41;
                 string text=!only?book.ApplyPlan41(plan,date):plan.Accept(book.Plan41(camp41))?
                     book.Arrange40(camp41,plan.Recruits,date):"名册已变，未更动编制。";
+                if(!only && spec>=0 && text.StartsWith("编入",StringComparison.Ordinal))
+                    foreach(var pair in plan.Nominations)book.Install50(plan.Camp,pair.Key,book.Officer50(pair.Value,true),spec,date,null);
                 proposal41=null;undo41=null;level41=-1;empty41=false;key41=None41;hallDirty=true;
                 AfterAction41(text);
             }
@@ -66,7 +68,7 @@ namespace YiGuMuster
             int seat=key41,was=Chief41;
             var camp=camp41;
             PickOne41("选任 "+DutyPostName,Book.Recommend40(CampTroops42().Where(p=>p.No!=was && book.CanAppoint42(roster41,seat,p)==null)),p=>{
-                if(DutyMilitary && seat==key41 && camp==camp41)Soldier41(p,was);
+                if(DutyMilitary && seat==key41 && camp==camp41)SelectSoldier50(p,was);
             },DutyHasChief?"改任":"任命",p=>InFile42(p)+"    "+Clip(March.Origin(p),8)+"    "+book.Duty40(p));
             grouping();
         }

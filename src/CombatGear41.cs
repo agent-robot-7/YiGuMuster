@@ -47,7 +47,8 @@ namespace YiGuMuster
         internal void Build(Agent a,Person p)
         {
             Arm40[] kit;
-            if(a==null || p==null || !issued.TryGetValue(p.No,out kit) || pending.ContainsKey(a))return;
+            if(a==null || p==null || pending.ContainsKey(a))return;
+            if(!issued.TryGetValue(p.No,out kit) && Livery50.Scheme(book,p)==0)return;
             if(book.Lock40 || !book.Known40(p) || !p.Active || !a.IsHuman || a.IsHero ||
                 a.Mission==null || a.Mission.DoesMissionRequireCivilianEquipment ||
                 a.Mission.CombatType!=Mission.MissionCombatType.Combat)
@@ -55,10 +56,19 @@ namespace YiGuMuster
                 Debug.Print("[YiGuMuster] Kit #"+p.Number+" skipped: ineligible scene or roster");
                 return;
             }
+            bool coloured=false;
+            try{coloured=Livery50.Prepare(book,a,p);}
+            catch(Exception ex){Debug.Print("[YiGuMuster] Colours: "+ex.Message);}
+            if(kit==null)
+            {
+                if(coloured)Stock40.Refresh41(a,a.SpawnEquipment);
+                return;
+            }
             var check=new Check{Owner=p,Kit=kit,Spawn="failed"};
             spawned.Add(p.No);
             pending.Add(a,check);
             var desired=Stock40.Prepare41(a,kit,false);
+            if(coloured && desired==null)desired=a.SpawnEquipment;
             check.Spawn=desired==null?"unchanged":Stock40.Refresh41(a,desired)?"applied":"failed";
         }
 

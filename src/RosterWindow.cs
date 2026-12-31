@@ -95,6 +95,13 @@ namespace YiGuMuster
                 {CancelDrag41();return true;}
                 var input=layer.Input;
                 if(input.IsHotKeyReleased("Exit")){CancelDrag41();return model.DismissDetail();}
+                if(model.Desk50)
+                {
+                    float scroll=input.GetDeltaMouseScroll();
+                    if(scroll>0 || input.IsKeyPressed(InputKey.PageUp))model.ExecuteBackward50();
+                    else if(scroll<0 || input.IsKeyPressed(InputKey.PageDown))model.ExecuteForward50();
+                    return true;
+                }
                 if(model.BattleEdit43)
                 {
                     // Enter may confirm an IME candidate. Only the seal commits a new title.
@@ -130,7 +137,7 @@ namespace YiGuMuster
                     return true;
                 }
                 atlasHeld43=false;
-                if(model.GeneralOpen42)
+                if(model.GeneralOpen42 && !model.PickOpen)
                 {
                     float turn=input.GetDeltaMouseScroll();
                     if(turn>0 || input.IsKeyPressed(InputKey.PageUp))model.ExecuteGeneralPrev42();

@@ -110,25 +110,25 @@ console.log("origins loaded")
 await page.setViewportSize({width:1440,height:930})
 await local("compare.html")
 const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x=>x.value))
-assert.equal(opts.length,115)
+assert.equal(opts.length,136)
 assert.equal(new Set(opts).size,opts.length)
-assert(['personal-post','hall-duty','pick-person','hall-start','hall-plan','hall-general','hall-mentor','hall-lesson','hall-school','hall-gear','hall-grant'].every(k=>opts.includes(k)))
+assert(['personal-post','hall-duty','pick-person','hall-start','hall-plan','hall-general','lessons','specialty','trait-guide','merits','colours','old-guard','battle-drill','hall-gear','hall-grant'].every(k=>opts.includes(k)))
 assert(['page-jump','dispatch-leaders','personal-reports','officer-rank'].every(k=>opts.includes(k)))
 assert(opts.includes("dispatch-sides") && opts.includes("dispatch-rivals") && opts.includes("officer-battle") && opts.includes("posting") && opts.includes("posting-return"))
 assert(opts.includes("history-expanded") && opts.includes("kill-fights") && opts.includes("kill-legacy") && opts.includes("sort-menu") && opts.includes("filter-menu"))
-assert.equal(await page.locator('#pick').inputValue(),'attributes')
+assert.equal(await page.locator('#pick').inputValue(),'specialty')
 assert(await page.locator('#skill-note').isVisible())
-assert.match(await page.locator('#after').textContent(),/4\.3\.1/)
-for(const key of ['atlas','atlas-pass','attributes','grade-edit','grade-prompt','silver-morale','service-summary','pick-person','hall-start','hall-plan','hall-general','generals','camp-teams','pick-multi','kit-name','hall-duty','personal-post']){
+assert.match(await page.locator('#after').textContent(),/5\.0\.0/)
+for(const key of ['lessons','officer','trait-guide','merits','colours','livery','camp-orders','memorial50','specialty','atlas','atlas-pass','attributes','grade-edit','grade-prompt','silver-morale','service-summary','pick-person','hall-start','hall-plan','hall-general','generals','camp-teams','pick-multi','kit-name','hall-duty','personal-post']){
     await click('[data-key="'+key+'"]')
     assert.equal(await page.locator('#pick').inputValue(),key)
-    assert.equal(await page.locator('#skill-note').isVisible(),key==='attributes')
+    assert.equal(await page.locator('#skill-note').isVisible(),['attributes','lessons','specialty'].includes(key))
     assert.equal(await page.locator('#direct').getAttribute('href'),'previews/'+key+'.webp')
     assert.equal(await page.locator('#modern').getAttribute('src'),'previews/'+key+'.webp')
     assert(await page.isDisabled('#compare'))
 }
-await click('[data-key="hall-mentor"]')
-assert.equal(await page.locator('#pick').inputValue(),'hall-mentor')
+await click('[data-key="officer"]')
+assert.equal(await page.locator('#pick').inputValue(),'officer')
 assert(await page.isDisabled('#compare'))
 let old=0
 for(const value of opts){
@@ -159,7 +159,7 @@ await click('#next');assert.equal(await page.locator('#pick').inputValue(),'home
 assert(await page.isDisabled('#compare'))
 await click('#prev')
 await page.setViewportSize({width:345,height:712});await fit("comparison")
-console.log('115 local previews, 31 baseline matches, appointment and hall shortcuts, version toggles, slider, zoom and narrow layout passed')
+console.log('136 local previews, 31 baseline matches, appointment and hall shortcuts, version toggles, slider, zoom and narrow layout passed')
 
 if(errors.length)console.log(JSON.stringify(errors.slice(0,7)))
 

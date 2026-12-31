@@ -76,6 +76,7 @@ namespace YiGuMuster
 
     public sealed partial class RosterChoiceVM
     {
+        [DataSourceProperty] public string SkillGain50 {get;internal set;}
         [DataSourceProperty] public string SkillId431 {get;internal set;}
         [DataSourceProperty] public bool SkillMuted431 {get{return Count=="0" || Count=="未详";}}
         [DataSourceProperty] public bool SkillNormal431 {get{return !Active && !SkillMuted431;}}
@@ -140,9 +141,11 @@ namespace YiGuMuster
             AttributeName43=Clip(p.Name,10);
             AttributeTitle43=Clip(p.DisplayTitle,10);
             AttributeService43=Clip(Parts42(SubjectCamp42,HallDuty),16);
-            AttributeKind43=raised?"武将属性":Book.Regular40(p)?"兵种属性":"原兵种属性";
+            bool trained=!raised && p.Training50.Gain.Any(n=>n>0);
+            AttributeKind43=raised?"武将属性":trained?"个人本领":Book.Regular40(p)?"兵种属性":"原兵种属性";
             AttributeRank43=Parts42(stats.Tier>=0 && !raised?stats.Tier+" 阶":"",
                 stats.Level>0?stats.Level+" 级":"");
+            if(trained)AttributeRank43+=(book.Skills50?"     绿字为受训所得，已计入总值":"     含受训所得，战场效果已停用");
             HealthLabel43=raised?(stats.Health>=0?"当前生命":"生命上限"):"兵种生命上限";
             AttributeHealth43=stats.Limit<=0?"未详":
                 (raised && stats.Health>=0?stats.Health+" / ":"")+stats.Limit;
@@ -152,27 +155,28 @@ namespace YiGuMuster
             bool field=p.Active && !p.Wounded && !book.Lock40;
             int veteran=field && book.VeteranBonus?MusterBehavior.Bonus(p):0;
             int command=field && book.Training40?book.CommandBonus40(p):0;
-            int mentor=field && book.Training40?book.MentorBonus40(p):0;
-            int training=Math.Min(5,command+mentor);
+            int training=command;
             int silver=field && p.Inspired40?1:0;
             int total=veteran+training+silver;
             HealthGain43=total>0?"+"+total:"无";
-            string drill=command+mentor>5?"统带与师承+5":
-                Parts42(command>0?"统带+"+command:"",mentor>0?"师承+"+mentor:"");
+            string drill=command>0?"统带+"+command+"（同阵）":"";
             HealthSources43=Parts42(veteran>0?"老兵+"+veteran:"",drill,silver>0?"军赏+1":"");
             int morale=Book.Regular40(p) && !book.Lock40?p.MoraleBonus43(day):0;
             MoraleGain43=morale>0?"+"+morale:"无";
             MoraleTerm43=morale>0?(p.Wounded?"待伤愈":p.Detached?"随分队":!p.Active?"待归队":"军赏")+" · 余 "+p.MoraleDays43(day)+" 日":"";
-            int peak=stats.Skills.Max();
+            var values=(int[])stats.Skills.Clone();
+            for(int k=0;k<8;k++)if(values[k]>=0 && !raised)values[k]+=p.Permanent50(k);
+            int peak=values.Max();
             for(int i=0;i<6;i++)
             {
                 abilities43[i]=abilityNames43[i]+(raised && stats.Points[i]>=0?"  "+stats.Points[i]:"");
                 skills43[i].Clear();
                 for(int j=i*3;j<i*3+3;j++)
                 {
-                    int n=stats.Skills[j];
+                    int n=values[j];
                     var r=new RosterChoiceVM(j.ToString(),skillNames43[j],n>0 && n==peak,null,count:n<0?"未详":n.ToString());
                     r.SkillId431=skillIds431[j];
+                    r.SkillGain50=!raised && n>=0 && p.Permanent50(j)>0?"+"+p.Permanent50(j):"";
                     skills43[i].Add(r);
                 }
             }

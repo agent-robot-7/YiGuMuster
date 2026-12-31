@@ -46,7 +46,7 @@ internal static partial class Scenarios
         var r=new WarReport{Day=43,Date="初三",Title="虎牢关",Own=true};
         r.Rows.Add(new WarRow{No=1,Fought=true,Unit=p.Unit});r.Rows.Add(new WarRow{No=2,Fought=true,Unit=q.Unit});
         b.Reports.Add(r);b.Audit40("初三");b.Audit40("初三");
-        Check(g.Fights==1 && !b.Lock40 && b.Study40(q).Practice==1,"new report only once");
+        Check(g.Fights==1 && !b.Lock40 && b.Study40(q).Practice==0,"new report advances gear once and freezes the legacy apprenticeship");
         b=ViaSave(b);p=b.All[0];q=b.All[1];g=b.Gear40.Single();
         Check(!b.Lock40 && g.Modifier=="rare" && g.Alias=="定军" && b.IsPupil40(q,p),"quality and school survive");
         Check(b.Transfer40(p,q,g,"初四")!=null,"living mentor cannot be looted");
@@ -90,7 +90,7 @@ internal static partial class Scenarios
         vm.HallRows.Single(x=>x.Count=="遗物").ExecuteChoose();
         Check(vm.HallBack=="返回上页","relic inspection returns to the equipment ledger");
         Action choose=()=>{
-            CommandClick40(vm,"传给弟子");
+            CommandClick40(vm,"传给旧部");
             Check(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept && vm.PickRows.Single().Person==heir &&
                 vm.PickInfo.Contains("定军"),"only the actual pupil can inherit a relic, not a namesake");
             vm.PickRows[0].ExecuteChoose();
@@ -102,7 +102,7 @@ internal static partial class Scenarios
         heir.Post="";
         var spare=Blade40();var bag=new MockBag40();
         Check(b.Issue40(heir,spare,bag,"初四")==null,"fill the intended slot");
-        CommandClick40(vm,"传给弟子");
+        CommandClick40(vm,"传给旧部");
         Check(!vm.PickOpen && vm.HallHint.Contains("已占用"),"occupied slots prevent inheritance");
         Check(b.Recover40(heir,spare,bag,"初四")==null,"free the slot");
         choose();vm.ExecutePickAccept();

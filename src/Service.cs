@@ -46,6 +46,7 @@ namespace YiGuMuster
                 p.Note(date,"开国元勋 · "+kingdom+"立国时在册");
                 count++;
             }
+            roster.Kingdom50(date);
             return count;
         }
 

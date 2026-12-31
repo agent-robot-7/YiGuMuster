@@ -36,7 +36,7 @@ namespace YiGuMuster
         [DataSourceProperty] public string HallSubject {get{return subject40==null?"全军":Clip(subject40.Name,7);}}
         [DataSourceProperty] public string HallRole {get{return subject40==null?"军中事务":subject40.Number+"   "+Clip(subject40.Unit,10);}}
         [DataSourceProperty] public string HallDuty {get{return subject40==null?"":Clip(book.Duty40(subject40),15);}}
-        [DataSourceProperty] public string HallTutor {get{return subject40==null?"":Clip(book.Tutor40(subject40),16);}}
+        [DataSourceProperty] public string HallTutor {get{return subject40==null?"":Clip(TrainingLabel50(subject40),16);}}
         [DataSourceProperty] public string HallStamp {get{return subject40==null || String.IsNullOrEmpty(subject40.Name)?"军":subject40.Name.Substring(0,1);}}
         [DataSourceProperty] public bool HallPerson {get{return subject40!=null && HallBrowse && !book.Lock40;}}
         [DataSourceProperty] public string HallHint {get{return FontText.Visible(hallTip);}}

@@ -80,6 +80,8 @@ namespace YiGuMuster
             else if(Opens(head,"册封"))Tag(HistoryKind.Camp,"册封");
             else if(Opens(head,"任职","就任","卸任","任命","出任","职务","代理","交还军职","编伍"))Tag(HistoryKind.Camp,"职务");
             else if(Opens(head,"领兵"))Tag(HistoryKind.Camp,"统兵");
+            else if(Opens(head,"演训"))Tag(HistoryKind.Camp,"传习");
+            else if(Opens(head,"殉职","雪恨"))Tag(HistoryKind.Camp,"忠烈");
             else if(Opens(head,"拜师","师承","收徒","传艺","出师","解约","承志","授业","传授"))Tag(HistoryKind.Camp,"师承");
             else if(Opens(head,"赐装","缴还","收回兵甲","承继","移交兵甲","赐名","传器"))Tag(HistoryKind.Camp,"兵甲");
             else if(Opens(head,"授勋","抚恤","设宴","赏金","追授","犒赏","犒军"))Tag(HistoryKind.Other,"封赏");

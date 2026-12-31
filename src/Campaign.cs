@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("3.4.2.0")]
+[assembly: AssemblyVersion("3.5.0.0")]
 
 namespace YiGuMuster
 {

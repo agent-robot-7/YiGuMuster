@@ -110,10 +110,11 @@ console.log("origins loaded")
 await page.setViewportSize({width:1440,height:930})
 await local("compare.html")
 const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x=>x.value))
-assert.equal(opts.length,86)
+assert.equal(opts.length,90)
+assert(['page-jump','dispatch-leaders','personal-reports','officer-rank'].every(k=>opts.includes(k)))
 assert(opts.includes("dispatch-sides") && opts.includes("dispatch-rivals") && opts.includes("officer-battle") && opts.includes("posting") && opts.includes("posting-return"))
 assert(opts.includes("history-expanded") && opts.includes("kill-fights") && opts.includes("kill-legacy") && opts.includes("sort-menu") && opts.includes("filter-menu"))
-assert.equal(await page.locator('#pick').inputValue(),'officer-card')
+assert.equal(await page.locator('#pick').inputValue(),'personal-reports')
 let old=0
 for(const value of opts){
     await page.selectOption('#pick',value)
@@ -143,7 +144,7 @@ await click('#next');assert.equal(await page.locator('#pick').inputValue(),'home
 assert(await page.isDisabled('#compare'))
 await click('#prev')
 await page.setViewportSize({width:345,height:712});await fit("comparison")
-console.log('86 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
+console.log('90 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
 
 if(errors.length)console.log(JSON.stringify(errors.slice(0,7)))
 

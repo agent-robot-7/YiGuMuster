@@ -75,6 +75,11 @@ namespace YiGuMuster
                 if(ScreenManager.FocusedLayer!=layer || InformationManager.IsAnyInquiryActive())return true;
                 var input=layer.Input;
                 if(input.IsHotKeyReleased("Exit"))return model.DismissDetail();
+                if(model.JumpOpen)
+                {
+                    if(input.IsKeyPressed(InputKey.Enter) || input.IsKeyPressed(InputKey.NumpadEnter))model.ExecuteJumpGo();
+                    return true;
+                }
                 if(toggle && !layer.IsFocusedOnInput())return false;
                 if(model.SortOpen)return true;
                 if(model.Editing && !model.ArchiveOpen)return true;

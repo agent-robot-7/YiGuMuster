@@ -105,7 +105,7 @@ namespace YiGuMuster
         public void ExecuteOrders()
         {
             SwitchSection(11);
-            Tip("点选姓名后点「查看调令」，可查进度、撤销个人调令或整批撤令。");
+            Tip("点「查看调令」查进度。驻军召回可逐人撤销，分队调遣还可整批撤令。");
         }
         private string OrderStatus(Person p)
         {

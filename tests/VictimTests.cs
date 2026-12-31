@@ -59,6 +59,10 @@ internal static partial class Scenarios
         vm.ExecuteBack();Check(vm.HonorsFront,"return to honors");
         vm.ExecuteBack();vm.Card.ExecuteKillDetails();vm.VictimRows[0].ExecuteChoose();vm.VictimRows[3].ExecuteChoose();
         Check(vm.Brief && vm.Card.Person==regular && vm.SummaryPlace.Contains("濮阳"),"drill to exact report");
+        Check(vm.CanReturnFromReport && vm.DismissDetail() && vm.KillFights && vm.KillAmount=="共 10 杀" &&
+            vm.VictimRows[3].Title.Contains("濮阳"),"return to the same victim ledger after reading a dispatch");
+        vm.ExecuteBack();vm.ExecuteBack();
+        Check(vm.ShowCard && vm.Card.Person==regular && !vm.CanReturnFromReport,"linked report cleanup");
         vm.OnFinalize();
 
         old.All.Single().Kills+=5;
@@ -103,6 +107,8 @@ internal static partial class Scenarios
             "commission lifetime kills, paginated");
         vm.VictimRows[0].ExecuteChoose();vm.ExecuteDetailNext();
         Check(vm.VictimRows.Count==2 && vm.KillFights && vm.PriorPages,"fight pagination");
+        vm.VictimRows[1].ExecuteChoose();vm.ExecuteReturnFromReport();
+        Check(vm.KillFights && vm.PriorPages && vm.VictimRows.Count==2,"return to the same fight page");
         vm.ExecuteBack();vm.ExecuteDetailNext();
         Check(vm.VictimRows.Count==4 && vm.PriorPages,"same labels with different unit IDs");
         vm.VictimRows[1].ExecuteChoose();vm.ExecuteBack();

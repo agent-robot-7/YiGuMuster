@@ -33,7 +33,7 @@ namespace YiGuMuster
             }
         }
         private const int VictimPageSize=7;
-        private int killOrigin,killReturnPage;
+        private int killOrigin,killReturnPage,killTypeIndex;
         private readonly MBBindingList<RosterChoiceVM> victimRows=new MBBindingList<RosterChoiceVM>();
         private readonly List<RosterChoiceVM> victimTypes=new List<RosterChoiceVM>(),victimFights=new List<RosterChoiceVM>();
         private string victimSummary;
@@ -114,7 +114,10 @@ namespace YiGuMuster
                 var item=g;
                 string rank=g.Tier==-2?"未详":g.Tier==-1?"武将":g.Tier+" 阶";
                 int fights=g.Fights.Count(x=>x.Key!=null);
-                victimTypes.Add(new RosterChoiceVM("",Clip(g.Name,13),false,x=>ShowVictimFights(item),
+                victimTypes.Add(new RosterChoiceVM("",Clip(g.Name,13),false,x=>{
+                    if(!KillTypes || !victimRows.Contains(x))return;
+                    killTypeIndex=victimTypes.IndexOf(x);ShowVictimFights(item);
+                },
                     rank,"","",fights==0?"未记":fights+" 场",g.Total.ToString()){
                     KillBar=Math.Max(2f,271f*g.Total/p.TotalKills)});
             }
@@ -146,7 +149,7 @@ namespace YiGuMuster
         {
             if(!KillFights)return;
             var p=Card.Person;
-            OpenReport(battle);
+            FollowReport(battle);
             int index=visible.IndexOf(p);
             if(index<0)return;
             soldierPage=index/PageSize;ShowPeople(index%PageSize);

@@ -66,6 +66,8 @@ internal static partial class Scenarios
         vm.ExecuteBack();vm.ExecuteRecord();vm.ExecuteServiceReports();
         Check(vm.SearchText=="#0001" && vm.Groups.Count==2 && vm.Soldiers.Count==1 && vm.Soldiers[0].Person==p,
             "war links match service number, not battle name");
+        vm.ExecuteReturnFromReport();
+        Check(vm.Dossier && vm.Card.Person==p && vm.SearchText=="","return to commission dossier");
         vm.Sections[7].ExecuteChoose();vm.ExecuteTitle();vm.EditText="护军";vm.ExecuteCommit();
         Check(vm.Card.Badge=="护军"&&p.History.Any(line=>line.Contains("册封时荣誉")&&line.Contains("白马先锋")),"rename does not alter old honors");
         p.Career.Died(p,"初九",21,"阵亡");

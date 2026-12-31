@@ -87,12 +87,13 @@ namespace YiGuMuster
         private void SetDetail(int kind)
         {
             ExecuteCloseSort();
+            ExecuteJumpCancel();
             if(kind!=30){reviewedPosting=null;reviewedSite=null;}
             detail=kind;detailPage=0;
             NotifyRecall();NotifyMarch();
             UpdateFolio();
             if(kind==0){pages.Clear();EditText="";}
-            Notify("CanSelect","CanSelectAll","SelectAllLabel","AllowName","FavoriteLabel","SquadLabel");
+            Notify("CanSelect","CanSelectAll","SelectAllLabel","AllowName","FavoriteLabel","SquadLabel","CanReturnFromReport","ReportBackLabel");
             Notify("OrderPanel","TextPanel","OriginLabel","CalledName","CalledNumber","CalledUnit","CalledState","ArrivalText","OrderHint");
             Notify("ShowCard","Blank","Panel","Editing","Stats","Brief","Dossier","RegularPanel","Confirmable","EditHint","EditCount","EditLabel","EditHeight","CommitLabel",
                 "BackLabel","DetailTitle","DetailStamp","Body","DetailPage","MorePages","PriorPages","Paging");
@@ -105,10 +106,20 @@ namespace YiGuMuster
         }
         internal bool DismissDetail()
         {
+            if(JumpOpen){ExecuteJumpCancel();return true;}
             if(SortOpen){ExecuteCloseSort();return true;}
             if(ArchiveOpen){ExecuteArchiveBack();return true;}
             if(GraphOpen){ExecuteGraphBack();return true;}
             if(!Panel && picking31){ExecuteMarchPick();return true;}
+            if(!Panel && recallPicking){ExecuteBatch();return true;}
+            if(!Panel && batch){ExecuteBatch();return true;}
+            if(InBattle && detail==1)
+            {
+                if(!CanReturnFromReport)return false;
+                ExecuteReturnFromReport();return true;
+            }
+            if(InBattle && !Panel && currentReport!=null){ShowBrief();BattleListHint();return true;}
+            if(!Panel && CanFriendBack){ExecuteFriendBack();return true;}
             if(!Panel)return false;
             ExecuteBack();return true;
         }
@@ -134,8 +145,9 @@ namespace YiGuMuster
             UpdateFolio();
             Notify("Body","DetailPage","MorePages","PriorPages");
         }
-        private void SwitchSection(int target)
+        private void SwitchSection(int target,bool linkedReport=false)
         {
+            if(!linkedReport)reportTrail.Clear();
             ResetMarchChoice();
             if(section==1 || target==1){ClearRecallSelection();batch=false;}
             bool changedMode=section>=8 || target>=8;
@@ -184,6 +196,7 @@ namespace YiGuMuster
                 case 6:metric=p=>p.Peak;break;
 
                 case 7:metric=p=>p.EliteTotal;break;
+                case 8:metric=OfficerDefeats;break;
                 default:metric=p=>p.No;break;
             }
             return view.OrderByDescending(metric).ThenBy(p=>p.No);
@@ -198,6 +211,7 @@ namespace YiGuMuster
                 case 6:return "最高 "+p.Peak;
 
                 case 7:return "高阶 "+p.EliteTotal;
+                case 8:return "击败 "+OfficerDefeats(p)+" 次";
                 default:return Score(p)+" 杀";
             }
         }
@@ -250,9 +264,25 @@ namespace YiGuMuster
         }
         private void Redraw(bool membership)
         {
-            int index=HaveCard?visible.IndexOf(Card.Person):0;
-            if(membership){RefreshGroups(true);return;}
-            ShowPeople(Math.Max(0,index)%PageSize);
+            var person=HaveCard?Card.Person:null;
+            int index=person==null?0:Math.Max(0,visible.IndexOf(person));
+            if(!membership){ShowPeople(index%PageSize);return;}
+            var report=currentReport;
+            RefreshGroups(true);
+            if(InBattle)
+            {
+                // Re-filtering can drop the edited soldier or even the whole battle.
+                // Never open another person's card in place of the one just edited.
+                if(currentReport==null || currentReport!=report || person==null)return;
+                int at=visible.IndexOf(person);
+                if(at<0)return;
+                soldierPage=at/PageSize;
+                ShowPeople(at%PageSize);
+                return;
+            }
+            if(person==null || visible.Count==0)return;
+            // Keep the same service record, or the nearest row after a removal.
+            FocusListedMember(visible.Contains(person)?person:visible[Math.Min(index,visible.Count-1)]);
         }
         public void ExecuteFavorite()
         {

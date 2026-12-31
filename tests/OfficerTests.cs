@@ -38,6 +38,7 @@ internal static partial class Scenarios
         Check(OfficerStorage.Pack(bare).Length==0 && bare.All.Single(p=>p.No==first).History.Last().Contains("击败敌将 张辽、徐晃"),
             "base v5 retains the feat as plain text without the optional index");
         Check(bare.All.All(p=>!p.Badges.Contains("折将先锋")),"plain history alone cannot grant an officer honor");
+        CheckLegacyOfficerRanking(bare);
         // Simulate an older save whose battle line predates the award.
         var legacy=bare.All.Single(p=>p.No==second);
         legacy.History[legacy.History.Count-1]=legacy.History.Last().Replace(" · 获誉 折将先锋","");
@@ -54,6 +55,7 @@ internal static partial class Scenarios
         Check(rows.Sum(r=>r.Officers.Length)==5,"sparse index applies to correct rows");
         Check(legacy.Honors=="折将先锋" && legacy.History.SequenceEqual(oldHistory) &&
             bare.All.Count(p=>p.Badges.Contains("折将先锋"))==4,"restore old officer honors without rewriting history");
+        CheckRestoredOfficerRanking(bare,first,second);
         b=ViaSave(b);
         var report=b.Reports.Single();
         Check(report.Rows.Single(r=>r.No==first).Officers.SequenceEqual(new[]{"张辽","徐晃"}) &&
@@ -105,6 +107,8 @@ internal static partial class Scenarios
         Check(vm.OfficerRows.Count==2 && vm.OfficerRows[0].Count=="曹操","personal report newest first");
         vm.OfficerRows[1].ExecuteChoose();
         Check(vm.Brief && vm.OfficerButton.Contains("5"),"link goes to older battle");
+        Check(vm.CanReturnFromReport && vm.DismissDetail() && vm.OfficerPage && vm.OfficerRows[0].Count=="曹操",
+            "return from a battle to the exact officer record");
         vm.OnFinalize();
         report=b.Reports[0];
 
@@ -150,6 +154,9 @@ internal static partial class Scenarios
         Check(vm.OfficerPage && vm.OfficerRows.Count==4 && vm.Body.Contains("许褚") && vm.Body.Contains("夏侯惇"),
             "both sides of promotion retained");
         vm.ExecuteBack();Check(vm.Dossier,"officer details return to dossier");
+        vm.ExecuteBack();RankOfficerVictories(vm);
+        Check(vm.Soldiers.Single().Count=="击败 4 次","soldier and companion officer victories use one service number");
         vm.OnFinalize();
+        CheckOfficerRankingAndSelection(a);
     }
 }

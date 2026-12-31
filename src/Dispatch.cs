@@ -9,8 +9,14 @@ namespace YiGuMuster
     public sealed partial class RosterVM
     {
         private static readonly string[] scopes={"全部","参战","初功","阵亡","负伤","推荐","随军","高阶斩杀","击败敌将"};
+        // The two summary-only shortcuts do not add rows to the dropdown.
+        private const int KillScope=10,LeaderScope=11;
+        private string BattleFilterTitle
+        {
+            get{return scope==UnitScope?"兵种":scope==KillScope?"斩敌":scope==LeaderScope?"首功":scopes[scope];}
+        }
         private int scope;
-        private WarReport currentReport;
+        private WarReport currentReport,reportBeforeMiss;
         private readonly Dictionary<int,WarRow> rows=new Dictionary<int,WarRow>();
         private bool InBattle {get{return section==10 || AwayReports;}}
         private int topScore;
@@ -51,9 +57,12 @@ namespace YiGuMuster
             return term.Length==0 || Contains(r.Title,term) || Contains(r.Date,term) ||
                 (r.Field!=null && (Contains(r.Field.Leader,term)||Contains(r.Field.Foe,term)));
         }
-        private void FilterBattles()
+        private void FilterBattles(bool preserve)
         {
             string term=search.Trim();
+            // An intermediate query can match no reports. Clearing it should
+            // return to the same battle, even on a later page of the index.
+            var preferred=currentReport??(preserve?reportBeforeMiss:null);
             groups.Clear();groupPage=0;
             int match=-1;
             for(int i=book.Reports.Count-1;i>=0;i--)
@@ -61,18 +70,21 @@ namespace YiGuMuster
                 var r=book.Reports[i];
                 if(AwayReports && r.Own)continue;
                 if(!MatchTitle(r,term) && !r.Rows.Any(x=>RowMatches(r,x,term)))continue;
-                if(r==currentReport)match=groups.Count;
+                if(r==preferred)match=groups.Count;
                 groups.Add(BattleChoice(i,r));
             }
-            scope=0;
             if(match<0)match=0;
             groupPage=match/PageSize;
-            SelectReport(groups.Count==0?-1:Int32.Parse(groups[match].Key));
+            SelectReport(groups.Count==0?-1:Int32.Parse(groups[match].Key),preserve?preferred:null);
         }
-        private void SelectReport(int index)
+        private void SelectReport(int index,WarReport prior=null)
         {
             currentReport=index>=0?book.Reports[index]:null;
-            rows.Clear();source=new List<Person>();scope=0;group=index.ToString();topScore=0;
+            reportBeforeMiss=currentReport==null?prior:null;
+            // A deliberate battle selection starts fresh. While typing, keep
+            // the roster filter, but a drilldown names a unit in one battle.
+            if(prior==null || (scope==UnitScope && currentReport!=null && currentReport!=prior))scope=0;
+            rows.Clear();source=new List<Person>();group=index.ToString();topScore=0;
             string term=search.Trim();
             if(currentReport!=null)
             {
@@ -89,7 +101,39 @@ namespace YiGuMuster
                     if(match||RowMatches(currentReport,r,term))source.Add(p);
                 }
             }
-            ShowGroups(); SortPeople(); ShowBrief();
+            ShowGroups(); SortPeople(); ShowBrief(); BattleListHint();
+        }
+        private string BattleEmptyHint
+        {
+            get
+            {
+                bool searching=search.Trim().Length>0;
+                if(currentReport==null)return searching?"未找到匹配的军报，请清空搜索。":"尚无军报。";
+                if(scope==3 && !rows.Values.Any(r=>r.Dead))
+                    return currentReport.Dead==0?"本场无人阵亡。":"本场阵亡 "+currentReport.Dead+" 人，暂无可核对的个人军籍。";
+                if(scope==4 && !rows.Values.Any(r=>r.Wounded))
+                    return currentReport.Wounded==0?"本场无人负伤。":"本场负伤 "+currentReport.Wounded+" 人，暂无可核对的个人军籍。";
+                if((scope==KillScope || scope==LeaderScope) && topScore==0)return "本场在册将士暂无斩获。";
+                if(scope==7 && !currentReport.EliteKnown)return "旧军报未记高阶斩杀。";
+                if(scope==0)return "本场暂无可核对的个人军籍。";
+                var label=scope==UnitScope?Clip(selectedUnit,12):BattleFilterTitle;
+                return searching?"本场「"+label+"」中无人符合搜索条件，请清空搜索或改选「全部」。":
+                    "本场暂无「"+label+"」记录，可切换至「全部」。";
+            }
+        }
+        private void BattleListHint()
+        {
+            Tip(visible.Count==0?BattleEmptyHint:scope!=0 || search.Trim().Length!=0?
+                "中栏列出符合条件的将士  ·  军报摘要统计全场战果":"点姓名查看军籍  ·  军报按时间倒序");
+        }
+        private void ShowBattleScope(int filter)
+        {
+            if(!Brief)return;
+            // Figures describe the full battle. Keep the summary available for
+            // comparing several lists without having to reopen it each time.
+            if(search.Length!=0)SearchText="";
+            scope=filter;
+            SortPeople();ShowBrief();BattleListHint();
         }
         private bool InScope(WarRow row)
         {
@@ -104,6 +148,8 @@ namespace YiGuMuster
                 case 7:return row.Elites.Count!=0;
                 case 8:return row.Officers.Length!=0;
                 case UnitScope:return TroopLabel(row)==selectedUnit;
+                case KillScope:return row.TotalKills>0;
+                case LeaderScope:return topScore>0 && row.TotalKills==topScore;
                 default:return true;
             }
         }

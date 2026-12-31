@@ -24,6 +24,8 @@ internal static partial class Scenarios
     private static void PreviewDesk(Book b,string sample)
     {
         var views=new Dictionary<string,object>();
+        CheckPageJump(views);
+        CheckRosterLinks(views);
         CheckFallenList(views);
         CheckColumnViews(views);
         CheckMarchView(views);
@@ -39,7 +41,7 @@ internal static partial class Scenarios
         var vm=new RosterVM(b,313,"建安九年八月初六","陈昭",x=>{},(k,n)=>"");
         views["home"]=CaptureDesk(vm);
         vm.ExecuteSort();
-        Check(vm.SortOpen && vm.SortOptions.Count==8 && vm.SortOptions.Single(x=>x.Active).Title=="军籍","open ordering menu without cycling");
+        Check(vm.SortOpen && vm.SortOptions.Count==9 && vm.SortOptions.Single(x=>x.Active).Title=="军籍","open ordering menu without cycling");
         views["sort-menu"]=CaptureDesk(vm);
         var current=vm.Card.Person;
         vm.Scroll(590,460,true);

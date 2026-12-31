@@ -7,6 +7,26 @@ namespace YiGuMuster
 {
     public sealed partial class RosterVM
     {
+        // A former posting, birthplace or battlefield must not put a soldier
+        // into a cross-page recall. Historical text remains searchable in 全册.
+        private bool CurrentStationMatch(Person p,string q)
+        {
+            int n;
+            if(q.StartsWith("#",StringComparison.Ordinal) && Int32.TryParse(q.Substring(1),out n))
+                return p.No==n;
+            if(q.StartsWith("驻地 ",StringComparison.Ordinal))
+                return p.Stationed && Contains(Place(p),q.Substring(3).Trim());
+            if(q=="未分批")return p.Stationed && p.Posting==null;
+            if((q.StartsWith("第",StringComparison.Ordinal) && q.EndsWith("批",StringComparison.Ordinal) &&
+                Int32.TryParse(q.Substring(1,q.Length-2),out n)) ||
+                (q.StartsWith("批次",StringComparison.Ordinal) && Int32.TryParse(q.Substring(2),out n)))
+                return p.Stationed && p.Posting!=null && p.Posting.Id==n;
+            if(OrdersList && (Contains(March.Origin(p),q) || (p.OnMarch && Contains(p.Marching.Route,q)) ||
+                (p.Ordered && Contains("主队",q))))return true;
+            return (p.Stationed && Contains(Place(p),q)) || Contains(p.Number,q) || Contains(p.Name,q) ||
+                Contains(p.Unit,q) || Contains(p.DisplayTitle,q) || InUnit(p,q);
+        }
+
         // Selection is temporary and completely separate from a soldier's battle squad.
         private readonly HashSet<Person> recallPicked=new HashSet<Person>();
         private bool recallPicking;

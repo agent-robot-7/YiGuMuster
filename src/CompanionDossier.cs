@@ -36,11 +36,12 @@ namespace YiGuMuster
         }
         public void ExecuteServiceReports()
         {
-            if(!Dossier)return;
+            if(!Dossier && !ShowCard)return;
             var p=Card.Person;
-            OpenReport(null);
+            FollowReport(null);
             SearchText="#"+p.Number;
-            Tip(p.Name+"  ·  军籍 "+p.Number+"  ·  仅列有本人记录的军报，点「清空」查看全军。");
+            Tip(p.Name+"  ·  军籍 "+p.Number+"  ·  "+(groups.Count==0?"暂无可查的个人军报，按 Esc 返回。":
+                "共 "+groups.Count+" 场，含随军。中栏列本人战绩，右页为全场战果。"));
         }
     }
 }

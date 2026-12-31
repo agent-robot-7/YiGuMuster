@@ -72,6 +72,12 @@ namespace YiGuMuster
         }
         private static RosterChoiceVM Figure(string title,object value,string minor="",string extra="")
         {return new RosterChoiceVM("",title,false,null,minor,"","",extra,value.ToString());}
+        private RosterChoiceVM BattleFigure(int filter,string title,object value,string minor="")
+        {
+            return new RosterChoiceVM("",title,false,row=>{
+                if(BattleFigures.Contains(row) || BattleCitations.Contains(row))ShowBattleScope(filter);
+            },minor,"","","",value.ToString());
+        }
         private void SetBattleFigures(WarReport r,int fought,string leader,string loss)
         {
             string[] parts=r.Title.Split(new[]{" · "},StringSplitOptions.RemoveEmptyEntries);
@@ -89,18 +95,18 @@ namespace YiGuMuster
             SummaryTroops=!r.EliteKnown?"旧军报未记敌军兵种。":kills.Count==0?"本场未斩杀六阶及以上敌兵。":
                 Clip(String.Join("、",kills.Select(e=>e.Name+"×"+e.TotalKills)),30);
             BattleFigures.Clear();
-            BattleFigures.Add(Figure("参战",fought));
-            BattleFigures.Add(Figure("随军",rows.Count-fought));
-            BattleFigures.Add(Figure("阵亡",r.Dead));
-            BattleFigures.Add(Figure("负伤",r.Wounded));
-            BattleFigures.Add(Figure("斩敌",rows.Values.Sum(x=>(long)x.TotalKills)));
-            BattleFigures.Add(Figure("高阶",r.EliteKnown?kills.Sum(x=>(long)x.TotalKills).ToString():"未记"));
+            BattleFigures.Add(BattleFigure(1,"参战",fought));
+            BattleFigures.Add(BattleFigure(6,"随军",rows.Count-fought));
+            BattleFigures.Add(BattleFigure(3,"阵亡",r.Dead));
+            BattleFigures.Add(BattleFigure(4,"负伤",r.Wounded));
+            BattleFigures.Add(BattleFigure(KillScope,"斩敌",rows.Values.Sum(x=>(long)x.TotalKills)));
+            BattleFigures.Add(BattleFigure(7,"高阶",r.EliteKnown?kills.Sum(x=>(long)x.TotalKills).ToString():"未记"));
             BattleCitations.Clear();
             var lines=loss.Split('\n');
-            BattleCitations.Add(Figure("本场首功",leader));
-            BattleCitations.Add(Figure("初立战功",Names(rows.Values.Where(t=>t.First))));
-            BattleCitations.Add(Figure("阵亡将士",lines[0],lines.Length>1?lines[1].Trim():""));
-            BattleCitations.Add(Figure("建议册封",Names(rows.Values.Where(t=>t.Recommended))));
+            BattleCitations.Add(BattleFigure(LeaderScope,"本场首功",leader));
+            BattleCitations.Add(BattleFigure(2,"初立战功",Names(rows.Values.Where(t=>t.First))));
+            BattleCitations.Add(BattleFigure(3,"阵亡将士",lines[0],lines.Length>1?lines[1].Trim():""));
+            BattleCitations.Add(BattleFigure(5,"建议册封",Names(rows.Values.Where(t=>t.Recommended))));
             Notify("SummaryDate","SummaryPlace","SummaryResult","SummaryScope","SummaryTroops","Victory","OtherResult");
         }
         private void SetArmyFigures(IList<WarReport> own)

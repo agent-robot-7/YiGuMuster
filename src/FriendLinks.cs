@@ -100,7 +100,7 @@ namespace YiGuMuster
             internal int Shelf,Index,Leaf,Reading,CampTab;
             internal Person Subject,Card;
             internal CorpsUnit Camp,RosterCamp;
-            internal string Selected,Query,Group,GroupTitle,GroupMark,Search;
+            internal string Selected,Query,Group,GroupTitle,GroupMark,Search,Unit;
             internal int Section,GroupPage,Sort,Scope;
             internal bool Batch;
             internal WarReport Report;
@@ -109,7 +109,7 @@ namespace YiGuMuster
         private readonly List<FriendPage> previousFriends=new List<FriendPage>();
         [DataSourceProperty] public bool CanFriendBack
         {
-            get{return previousFriends.Count!=0 && !ArchiveOpen && !Panel;}
+            get{return previousFriends.Count!=0 && !ArchiveOpen && !Panel && !CanReturnFromReport;}
         }
         [DataSourceProperty] public string FriendBackLabel
         {
@@ -122,29 +122,33 @@ namespace YiGuMuster
         }
         private void RememberFriendPage()
         {
-            var activeGroup=groups.FirstOrDefault(x=>x.Key==group);
             if(previousFriends.Count>=24)previousFriends.RemoveAt(0);
-            previousFriends.Add(new FriendPage{
+            previousFriends.Add(CaptureRoster());
+        }
+        private FriendPage CaptureRoster()
+        {
+            var activeGroup=groups.FirstOrDefault(x=>x.Key==group);
+            return new FriendPage{
                 Shelf=shelf,Index=indexPage,Leaf=leaf,Reading=reading==null?-1:readPage,
                 CampTab=campTab,Subject=subject27,Camp=camp27,RosterCamp=rosterCamp,
                 Selected=archiveKey,Query=archiveQuery,
                 Card=HaveCard?Card.Person:null,Section=section,Group=group,GroupPage=groupPage,
                 GroupTitle=activeGroup==null?"":activeGroup.Title,GroupMark=activeGroup==null?"":activeGroup.Mark,
-                Search=search,Sort=sort,Scope=scope,Batch=batch,Report=currentReport,
+                Search=search,Sort=sort,Scope=scope,Unit=selectedUnit,Batch=batch,Report=currentReport,
                 Grouping=grouping,PostGrouping=postGrouping,ColumnGrouping=columnGrouping
-            });
+            };
         }
-        private void RestoreUnderlyingRoster(FriendPage prior)
+        private void RestoreUnderlyingRoster(FriendPage prior,bool linkedReport=false)
         {
             grouping=prior.Grouping;postGrouping=prior.PostGrouping;columnGrouping=prior.ColumnGrouping;
             currentReport=prior.Report;batch=prior.Batch;
             rosterCamp=prior.RosterCamp;
-            SwitchSection(prior.Section);
+            SwitchSection(prior.Section,linkedReport);
             sort=prior.Sort;
             search=prior.Search;OnPropertyChangedWithValue(SearchText,"SearchText");
             currentReport=prior.Report;
             Filter();
-            if(InBattle)scope=prior.Scope;
+            if(InBattle){scope=prior.Scope;selectedUnit=prior.Unit;}
             else if(prior.Group!="")
             {
                 // Renaming someone on the destination card can empty the old

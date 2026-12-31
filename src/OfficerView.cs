@@ -77,7 +77,7 @@ namespace YiGuMuster
                 if(search.Length!=0)SearchText="";
                 scope=8;SortPeople();
             }
-            else OpenReport(battle);
+            else FollowReport(battle);
             int index=visible.IndexOf(person);
             if(index<0)return;
             soldierPage=index/PageSize;ShowPeople(index%PageSize);

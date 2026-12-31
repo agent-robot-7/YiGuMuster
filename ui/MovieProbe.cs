@@ -152,7 +152,8 @@ internal class MovieProbe
         Console.WriteLine("Gauntlet "+width+"x"+height+" at "+root.GlobalPosition+", book "+root.Size+", scale "+ui.Scale);
         Action tick=()=>{movie.Update();ui.Update(.016f);ui.LateUpdate(.016f);};
         Func<string,bool> shows=s=>Visible(root).OfType<TextWidget>().Any(t=>t.Text==s);
-        Action<string> click=name=>{ Click(root,name);tick(); };
+        // The dossier may also display a button named 击败敌将 behind the menu.
+        Action<string> click=name=>{ Click(vm.SortOpen?root.FindChild("YgmSortChoices",true):root,name);tick(); };
         var soldiers=root.FindChild("YgmSoldiers",true);
         Expect(soldiers!=null && soldiers.ChildCount==8 && shows("43") && shows("白马先锋"),"initial character");
         var titles=Visible(root).OfType<TextWidget>().ToList();
@@ -162,11 +163,21 @@ internal class MovieProbe
         Expect(Math.Abs(soldiers.GetChild(7).GlobalPosition.Y-soldiers.GetChild(0).GlobalPosition.Y-525*ui.Scale)<2,"eight rows correctly arranged");
         click("下页");Expect(soldiers.ChildCount==4 && !shows("白马先锋"),"next page");
         click("上页");Expect(shows("已收藏"),"return page");
+        click("1 / 2");Expect(vm.JumpOpen && shows("后十页") && shows("前往"),"open jump selector");
+        vm.JumpInput="３";tick();click("前往");Expect(vm.JumpOpen && shows(vm.JumpHint),"invalid page remains editable");
+        click("末页");Expect(vm.SortClosed && vm.HavePrevious && soldiers.ChildCount==4,"jump to last page");
+        click("2 / 2");click("首页");Expect(vm.Card.Person==officer,"jump to first page");
+        click("查军报");Expect(vm.Brief && vm.SearchText=="#"+officer.Number && shows("返回个人军籍"),"individual dispatches");
+        Expect(vm.PersonalReportList && shows("当时兵种"),"individual battle stats");
+        click("建安三年二月初七");Expect(vm.Brief && vm.ServiceBattles.Single().Active,"select personal battle by date");
+        click("返回个人军籍");Expect(vm.ShowCard && vm.Card.Person==officer && vm.SearchText=="","personal link return");
         click("累计击杀");Expect(vm.KillTypes && shows("虎豹骑") && shows("共 43 杀") && shows("兵种未详"),"personal victim types");
         click("虎豹骑");Expect(vm.KillFights && shows("共 3 杀") && shows("虎牢关 · 守城战"),"victim battles");
         click("返回汇总");Expect(vm.KillTypes && shows("虎豹骑"),"return to victim types");
         click("查看军籍");Expect(vm.ShowCard,"back to soldier");
         click("排序 · 军籍");Expect(vm.SortRoster && shows("单场最高") && shows("高阶击杀"),"sort menu");
+        click("击败敌将");Expect(vm.Card.Person==officer && shows("击败 2 次"),"officer sort");
+        click("排序 · 击败敌将");
         click("单场最高");Expect(vm.SortClosed && shows("排序 · 单场最高"),"pick any sort");
         click("排序 · 单场最高");click("军籍");Expect(vm.SortClosed && shows("排序 · 军籍"),"restore military order");
         click("类别");click("弓箭手");Expect(vm.GroupRole&&vm.GroupFiltered&&shows("弩骑兵")&&vm.Groups.Count==10,"nine branches");
@@ -201,6 +212,9 @@ internal class MovieProbe
         click("下一页");Expect(vm.BookText && !shows("老兵荣誉"),"routes");
         click("查看军籍");Expect(vm.ShowCard,"return");
         click("军报");Expect(vm.Brief && shows("13") && shows("胜利") && shows("虎豹骑×3"),"battle");
+        click("斩敌");Expect(vm.Brief && shows("筛选 · 斩敌"),"open scoring soldiers");
+        click("本场首功");Expect(vm.Brief && shows("筛选 · 首功") && vm.Soldiers.Count==1,"open tied leaders");
+        click("筛选 · 首功");click("全部");click("军报摘要");
         Expect(shows("对阵 曹操") && shows("虎牢关 · 守城战"),"foe and battlefield");
         click("战况详表");Expect(vm.Situation && shows("当场在册战绩"),"field details");
         click("返回军报");click("兵种战绩");Expect(vm.UnitSheet && shows("战时兵种"),"units");

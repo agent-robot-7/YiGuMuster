@@ -146,39 +146,49 @@ namespace YiGuMuster
             {
                 if(!Arm40.ValidSlot(g.Slot))continue;
                 var e=lookup(g);
-                if(e.Item==null || original[g.Slot].IsEqualTo(e) || !fits(e,g.Slot))continue;
+                // IsEqualTo ignores the cosmetic mesh, yet MissionScreen draws
+                // it in preference to the base item. Compare both before skipping.
+                var prior=original[g.Slot];
+                if(e.Item==null || (prior.IsEqualTo(e) && prior.CosmeticItem==e.CosmeticItem) ||
+                    !fits(e,g.Slot))continue;
                 if(copy==null)copy=original.Clone(false);
                 copy[g.Slot]=e;
             }
             return copy;
         }
-        internal static void Outfit(Agent agent,IEnumerable<Arm40> entries)
+        internal static Equipment Prepare41(Agent agent,IEnumerable<Arm40> entries,bool parade)
         {
             var original=agent.SpawnEquipment;
-            if(original==null)return;
-            var personal=Personal(original,entries,Resolve,(e,n)=>Fits(e,n) &&
+            if(original==null)return null;
+            return Personal(original,entries,Resolve,(e,n)=>Fits(e,n) &&
+                (!parade || ParadeGear41.Permits(original,e,n)) &&
                 agent.Character!=null && Helpers.CharacterHelper.CanUseItem(agent.Character,e));
-            if(personal==null)return;
-            try{agent.UpdateSpawnEquipmentAndRefreshVisuals(personal);}
+        }
+        internal static bool Refresh41(Agent agent,Equipment personal)
+        {
+            var original=agent.SpawnEquipment;
+            if(personal==null || original==null)return false;
+            try{agent.UpdateSpawnEquipmentAndRefreshVisuals(personal);return true;}
             catch(Exception e)
             {
                 Debug.Print("[YiGuMuster] Agent gear: "+e);
                 agent.UpdateSpawnEquipmentAndRefreshVisuals(original);
+                return false;
             }
+        }
+        internal static void Outfit(Agent agent,IEnumerable<Arm40> entries,bool parade=false)
+        {
+            var personal=Prepare41(agent,entries,parade);
+            if(personal!=null)Refresh41(agent,personal);
         }
     }
     public sealed partial class MusterBehavior
     {
-        internal void Outfit40(Agent agent,Person p)
+        internal void Benefits40(Agent agent,Person p)
         {
             if(book.Lock40 || !p.Active || agent==null || !agent.IsHuman || agent.IsHero || agent.Health<=0 ||
                 agent.Mission==null || agent.Mission.DoesMissionRequireCivilianEquipment ||
                 agent.Mission.CombatType!=Mission.MissionCombatType.Combat)return;
-            try
-            {
-                if(book.Gear40.Count>0)Stock40.Outfit(agent,book.Gear40.Where(x=>x.Owner==p.No));
-            }
-            catch(Exception ex){Debug.Print("[YiGuMuster] Outfitting: "+ex);}
             int n=book.Training40?Math.Min(5,book.CommandBonus40(p)+book.MentorBonus40(p)):0;
             if(p.Inspired40)n++;
             float cap=agent.HealthLimit;

@@ -52,8 +52,24 @@ internal static partial class Scenarios
     private static RosterVM DemoArchiveVM(Book b)
     {
         var vm=new RosterVM(b,208,"建安七年三月十五","陈昭",x=>{},(k,n)=>"");
-        vm.OfficerSource=()=>new Dictionary<string,string>{{"demo1","周平"},{"demo2","周平"},{"demo3","李朗"}};
+        vm.OfficerSource=()=>new[]{new KeyValuePair<string,string>("demo1","周平"),
+            new KeyValuePair<string,string>("demo2","周平"),new KeyValuePair<string,string>("demo3","李朗")};
         return vm;
+    }
+    private static void SelectCamp27(RosterVM vm,string action,params Person[] chosen)
+    {
+        Command27(vm,action);
+        Check(vm.PickOpen && !vm.Drafting,"pick members after choosing "+action);
+        if(chosen.Length==0)vm.ExecutePickAll();
+        else foreach(var p in chosen)
+        {
+            vm.PickSearch="#"+p.Number;
+            var row=vm.PickRows.Single();
+            Check(row.Person==p,"resolve exact camp candidate "+p.Number);
+            row.ExecuteChoose();
+        }
+        vm.ExecutePickAccept();
+        Check(!vm.PickOpen && vm.AtCamp && !vm.CanBrowseArchive,"review members before "+action);
     }
     private static void Preview27(Dictionary<string,object> views)
     {
@@ -130,23 +146,46 @@ internal static partial class Scenarios
         Command27(vm,"变更番号");vm.ArchiveDraft="白马营";Command27(vm,"确认更名");
         Check(vm.Drafting && !vm.CanBrowseArchive && book.Corps[0].Name=="玄甲营","duplicate name refused");
         vm.ExecuteArchiveBack();
-        Command27(vm,"将领任免");Command27(vm,"任命主将");vm.ArchiveRows[0].ExecuteChoose();Command27(vm,"确认任命");
-        Check(book.Corps[0].ChiefId=="demo1","hero appointment");
-        Command27(vm,"将领任免");Command27(vm,"任命副将");
-        vm.ArchiveRows[1].ExecuteChoose();Command27(vm,"确认任命");
-        Check(book.Corps[0].DeputyId=="demo2","same name, different heroes");
+        Command27(vm,"军职任免");
+        Check(vm.DutyOpen && vm.DutyCamp=="玄甲营" && vm.DutyBack=="返回部曲","camp opens its own appointment page");
+        vm.ExecuteDutyGenerals();
+        Check(vm.DutyPosts.Count==2 && vm.DutyPosts[0].Title=="主将" && vm.DutyPosts[1].Title=="副将","both general posts");
+        vm.DutyPosts[0].ExecuteChoose();
+        Check(vm.DutyIncumbent=="赵云" && vm.DutyPeople.Count==3 && vm.DutyPeople.Count(x=>x.Title=="周平")==2,
+            "both namesakes are available to replace the chief");
+        var staleChief=vm.DutyPeople[0];
+        vm.DutyPeople[0].ExecuteChoose();
+        Check(book.Corps[0].ChiefId=="demo1" && book.Corps[0].ChiefName=="周平","hero appointment");
+        vm.DutyPosts[1].ExecuteChoose();
+        Check(vm.DutyIncumbent=="张承" && vm.DutyPeople.Count==2 && vm.DutyPeople.Count(x=>x.Title=="周平")==1,
+            "exclude the appointed hero by id and retain his namesake");
+        staleChief.ExecuteChoose();
+        Check(book.Corps[0].ChiefId=="demo1" && book.Corps[0].DeputyId=="second27","stale row cannot appoint the same officer twice");
+        vm.DutyPeople[0].ExecuteChoose();
+        Check(book.Corps[0].DeputyId=="demo2" && book.Corps[0].ChiefId=="demo1" &&
+            book.Corps[0].DeputyName==book.Corps[0].ChiefName,"same name, different heroes");
+        vm.ExecuteDutyBack();
+        Check(vm.AtCamp && !vm.HallOpen && vm.ArchiveTitle.Contains("玄甲营"),"return to the same camp after appointment");
         Command27(vm,"新建部曲");
-        Check(!vm.Drafting && vm.ArchiveNote.Contains("略过 9 人") &&
-            !vm.ArchiveActions.Any(a=>a.Title.StartsWith("用")),"occupied soldiers cannot found another camp");
-        Command27(vm,"返回部曲");Command27(vm,"调离本营");vm.ExecuteArchiveBack();
+        Check(!vm.PickOpen && !vm.Drafting && vm.ArchiveNote.Contains("暂无可入营") &&
+            vm.CanBrowseArchive,"occupied soldiers cannot found another camp");
+        Command27(vm,"调离本营");
+        Check(vm.PickOpen && vm.PickRows.Count==8 && vm.PickNext,"remove picker spans all nine members");
+        vm.ExecutePickCancel();
+        Check(vm.AtCamp && vm.CanBrowseArchive && !vm.PickOpen && book.All.Count(p=>p.Squad)==9,"cancel picker preserves detachment");
+        SelectCamp27(vm,"调离本营");
+        Check(vm.MoreLeaf && vm.ArchiveText.Contains("9 人"),"review all nine members across pages");
+        vm.ExecuteLeafNext();
+        Check(vm.PriorLeaf && vm.ArchiveText.Contains(book.All[9].Number),"last member visible on second review page");
+        vm.ExecuteArchiveBack();
         Check(book.Corps.Count==2 && book.CorpsMembers(book.Corps[0]).Count==9,"cancel moves nobody");
-        Command27(vm,"调离本营");Command27(vm,"确认调离");
-        Command27(vm,"新建部曲");Command27(vm,"用自选队");vm.ArchiveDraft="前锋营";Command27(vm,"确认建营");
+        SelectCamp27(vm,"调离本营");Command27(vm,"确认调离");
+        SelectCamp27(vm,"新建部曲");vm.ArchiveDraft="前锋营";Command27(vm,"确认建营");
         Check(book.Corps.Count==3 && book.CorpsMembers(book.Corps[2]).Count==9 && book.CorpsMembers(book.Corps[0]).Count==0,
             "former members can found after leaving explicitly");
-        Command27(vm,"调离本营");Command27(vm,"确认调离");
+        SelectCamp27(vm,"调离本营");Command27(vm,"确认调离");
         Check(book.CorpsMembers(book.Corps[2]).Count==0 && book.CorpsMembers(book.Corps[2],true).Count==9,"departures in archive");
-        Command27(vm,"补入自选");Command27(vm,"确认调入");
+        SelectCamp27(vm,"补入本营");Command27(vm,"确认调入");
         vm.ExecuteArchiveBack();vm.OnFinalize();
         book=ViaSave(book);
         Check(book.Corps.Count==3 && book.CorpsMembers(book.Corps[2]).Count==9 && book.CorpsStats(book.Corps[2]).Battles==0
@@ -156,12 +195,14 @@ internal static partial class Scenarios
         Check(empty.ArchiveOpen && empty.AtAnnals,"no troop campaign");
         empty.ExecuteArchiveBack();empty.OnFinalize();
         var small=new Book(27);small.Reconcile(Stock(k,1));
-        vm=DemoArchiveVM(small);vm.ExecuteCorps();Command27(vm,"新建部曲");Command27(vm,"用当前一人");
+        vm=DemoArchiveVM(small);vm.SearchText="#9999";vm.ExecuteCorps();
+        Check(!vm.HaveCard && !small.All.Any(p=>p.Squad),"found without a card or selected squad");
+        SelectCamp27(vm,"新建部曲",small.All.Single());
         vm.ArchiveDraft="破阵营";Command27(vm,"确认建营");
         Check(small.Corps.Single().Name=="破阵营"&&vm.CanBrowseArchive,"one-person camp");
-        Command27(vm,"调离 · ");Command27(vm,"确认调离");
+        SelectCamp27(vm,"调离本营",small.All.Single());Command27(vm,"确认调离");
         Check(small.CorpsOf(small.All.Single())==null,"personal departure");
-        Command27(vm,"调入 · ");Command27(vm,"确认调入");
+        SelectCamp27(vm,"补入本营",small.All.Single());Command27(vm,"确认调入");
         Check(small.CorpsOf(small.All.Single())==small.Corps.Single(),"personal return");
         vm.OnFinalize();
     }

@@ -62,7 +62,7 @@ namespace YiGuMuster
         }
         private void OpenCampMembers(CorpsUnit unit)
         {
-            if(!AtCamp || !CanBrowseArchive || selectingOfficer || unit==null ||
+            if(!AtCamp || !CanBrowseArchive || unit==null ||
                unit!=camp27 || !book.Corps.Contains(unit))return;
             var focus=subject27;
             RememberFriendPage();
@@ -102,6 +102,7 @@ namespace YiGuMuster
             internal CorpsUnit Camp,RosterCamp;
             internal string Selected,Query,Group,GroupTitle,GroupMark,Search,Unit;
             internal int Section,GroupPage,Sort,Scope;
+            internal bool Reverse;
             internal bool Batch;
             internal WarReport Report;
             internal RosterGrouping Grouping,PostGrouping,ColumnGrouping;
@@ -134,7 +135,7 @@ namespace YiGuMuster
                 Selected=archiveKey,Query=archiveQuery,
                 Card=HaveCard?Card.Person:null,Section=section,Group=group,GroupPage=groupPage,
                 GroupTitle=activeGroup==null?"":activeGroup.Title,GroupMark=activeGroup==null?"":activeGroup.Mark,
-                Search=search,Sort=sort,Scope=scope,Unit=selectedUnit,Batch=batch,Report=currentReport,
+                Search=search,Sort=sort,Reverse=reverse41,Scope=scope,Unit=selectedUnit,Batch=batch,Report=currentReport,
                 Grouping=grouping,PostGrouping=postGrouping,ColumnGrouping=columnGrouping
             };
         }
@@ -144,7 +145,7 @@ namespace YiGuMuster
             currentReport=prior.Report;batch=prior.Batch;
             rosterCamp=prior.RosterCamp;
             SwitchSection(prior.Section,linkedReport);
-            sort=prior.Sort;
+            sort=prior.Sort;reverse41=prior.Reverse;
             search=prior.Search;OnPropertyChangedWithValue(SearchText,"SearchText");
             currentReport=prior.Report;
             Filter();

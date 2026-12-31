@@ -131,13 +131,18 @@ internal static partial class Scenarios
         vm.PlanMarch=list=>new List<MarchPlan>{Plan31(list)};
         vm.ReadHour=()=>600;
         vm.ExecuteHall40();vm.ExecuteHallDuty();
-        CommandClick40(vm,"编伍");CommandClick40(vm,"确认编伍");
-        Check(vm.HallAsk && b.Commands40.Count==0,"command preview is read-only");
-        vm.ExecuteHallBack();Check(b.Commands40.Count==0,"cancel formation");
-        CommandClick40(vm,"确认编伍");vm.ExecuteHallYes();vm.ExecuteHallBack();
-        CommandClick40(vm,"举荐补缺");CommandClick40(vm,"一并任命");vm.ExecuteHallYes();vm.ExecuteHallBack();
-        Check(b.Commands40[u].Posts.Values.Count(x=>x.Chief>0)==3,"command menu multiple appointments");
-        CommandClick40(vm,"所部名册");CommandClick40(vm,"第1伍");
+        Check(vm.DutyIntro && vm.DutyCamp==u.Name && vm.DutyCanAuto,"selected soldier opens their unorganized company");
+        vm.ExecuteDutyAuto();
+        Check(vm.DutyPlan && b.Commands40.Count==0 && b.Pending40(u).Count==10,"command preview is read-only");
+        vm.ExecuteDutyBack();
+        Check(vm.DutyDesk && !vm.DutyPlan && b.Commands40.Count==0,"cancel formation");
+        vm.ExecuteDutyAuto();vm.ExecuteDutyConfirm();
+        Check(vm.DutyDesk && b.Commands40[u].Seats.Count==10 && b.Commands40[u].Posts.Values.Count(x=>x.Chief>0)==3,
+            "command menu organizes and fills all three offices");
+        vm.ExecuteDutyFiles();
+        Check(vm.DutyFiles && vm.DutyPosts.Count==2 && vm.DutyPosts[0].Title=="第1伍","show both files");
+        vm.DutyPosts[0].ExecuteChoose();vm.ExecuteDutySection();
+        Check(vm.HallBrowse && !vm.DutyOpen && vm.HallTitle.Contains("第1伍"),"open the selected file roster");
         b.All[9].Squad=true;
         CommandClick40(vm,"加入自选队");vm.ExecuteHallYes();
         Check(b.All.Count(x=>x.Squad)==6 && b.All[9].Squad && b.All.Take(5).All(x=>x.Squad),"append only selected file");

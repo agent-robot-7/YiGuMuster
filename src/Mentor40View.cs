@@ -53,18 +53,17 @@ namespace YiGuMuster
         }
         private void PickMentor40(Person p,bool chooseTeacher)
         {
-            Page40(chooseTeacher?"为"+p.Name+"择师":"为"+p.Name+"选徒","按资历列出可选将士，点姓名选择方向。拜师不改变兵种或经验。",delegate{
-                int n=0;
-                foreach(var member in Book.Recommend40(book.All.Where(book.ReadyMentor40)))
-                {
-                    var teacher=chooseTeacher?member:p;
-                    var student=chooseTeacher?p:member;
-                    if(book.CanTeach40(teacher,student)!="")continue;
-                    n++;
-                    Row40(member.Name,member.Number+" · "+member.Unit+" · "+member.CombatCount+" 战 "+member.TotalKills+" 杀",
-                        ()=>SelectLesson40(teacher,student),book.Duty40(member));
-                }
-                if(n==0)Row40("暂无合适人选","请核对健康、调令、师承和授业名额");
+            var eligible=book.All.Where(member=>
+                book.CanTeach40(chooseTeacher?member:p,chooseTeacher?p:member)=="");
+            PickOne41("为"+p.Name+(chooseTeacher?"择师":"选徒"),Book.Recommend40(eligible),member=>{
+                var teacher=chooseTeacher?member:p;
+                var student=chooseTeacher?p:member;
+                string reason=book.CanTeach40(teacher,student);
+                if(reason.Length!=0){Rebuild40(reason);return;}
+                SelectLesson40(teacher,student);
+            },"选研习方向",member=>{
+                string duty=book.Duty40(member);
+                return (duty.Length==0?"":duty+" · ")+member.CombatCount+" 战 "+member.TotalKills+" 杀";
             });
         }
         private void SelectLesson40(Person teacher,Person student)

@@ -216,7 +216,7 @@ namespace YiGuMuster
             return "胜负未明";
         }
 
-        internal string Describe(MapEvent battle,bool live,bool simulated)
+        internal string Describe(MapEvent battle,bool live,bool simulated,BattleContext withdrawn=null)
         {
             string place=location;
             Target objective=target;
@@ -240,7 +240,14 @@ namespace YiGuMuster
                 objective==Target.RaidVillage;
             if(place.Length!=0)label=place+(near && !village?"附近":"")+" · "+label;
             if(enemy.Length!=0)label+=" · 对阵"+enemy;
-            label+=" · "+Outcome(battle==null?BattleState.None:battle.BattleState,side,
+            // The native mission can confirm a player retreat while the map
+            // event still has neither a winner nor a retreating side. Never
+            // overwrite a campaign decision or infer from casualties alone.
+            if(live && battle!=null && battle.BattleState==BattleState.None &&
+                battle.RetreatingSide==Side.None && withdrawn!=null &&
+                (withdrawn==this || (side!=Side.None && withdrawn.side==side)))
+                label+=" · 我方撤退";
+            else label+=" · "+Outcome(battle==null?BattleState.None:battle.BattleState,side,
                 battle!=null && battle.EndedByRetreat?battle.RetreatingSide:Side.None);
             if(simulated)label+=live?" · 实战兼自动":" · 自动战斗";
             return label;

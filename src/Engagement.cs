@@ -11,6 +11,25 @@ using TaleWorlds.MountAndBlade;
 
 namespace YiGuMuster
 {
+    // A map event may span multiple deployments. Keep only the last one's
+    // evidence; an old recorder cannot mark a new deployment as withdrawn.
+    internal sealed class MissionWithdrawal
+    {
+        private bool resolved;
+        internal bool Confirmed {get;private set;}
+        internal void Cancel(){resolved=true;Confirmed=false;}
+        internal void Result(TaleWorlds.Core.MissionResult result)
+        {
+            if(result!=null && (result.BattleResolved || result.EnemyRetreated ||
+                result.BattleState!=TaleWorlds.Core.BattleState.None))Cancel();
+        }
+        internal void Retreat(TaleWorlds.Core.MissionResult result)
+        {
+            Result(result);
+            if(!resolved)Confirmed=true;
+        }
+    }
+
     public sealed partial class MusterBehavior
     {
         // One event can contain several missions. It can also be reported through
@@ -24,6 +43,7 @@ namespace YiGuMuster
             internal PrisonWatch Prison;
             internal readonly Dictionary<Person,PartyBase> Origins=new Dictionary<Person,PartyBase>();
             internal bool Live,Simulated,Done,Deployed;
+            internal MissionWithdrawal Withdrawal;
             internal readonly FieldForces Forces=new FieldForces();
         }
         private readonly ConditionalWeakTable<MapEvent,Fight> fights=new ConditionalWeakTable<MapEvent,Fight>();
@@ -176,7 +196,12 @@ namespace YiGuMuster
         internal void BeginMission(MapEvent battle)
         {
             var f=Join(battle,PartyBase.MainParty);
-            if(f!=null){ f.Deployed=true; f.Ledger.BeginMission(); }
+            if(f!=null){ f.Deployed=true; f.Withdrawal=null; f.Ledger.BeginMission(); }
+        }
+        internal void ObserveWithdrawal(MapEvent battle,MissionWithdrawal withdrawal)
+        {
+            Fight f;
+            if(battle!=null && fights.TryGetValue(battle,out f) && f.Deployed && !f.Done)f.Withdrawal=withdrawal;
         }
         internal void Fighting(MapEvent battle)
         {
@@ -218,6 +243,7 @@ namespace YiGuMuster
                 f=Join(battle,PartyBase.MainParty);
             }
             if(f==null||f.Done)return false;
+            f.Withdrawal=null;
             f.Simulated=true;
             return true;
         }
@@ -339,9 +365,10 @@ namespace YiGuMuster
                     return;
                 }
                 var titles=new Dictionary<PartyBase,string>();
+                var withdrawn=own && f.Live && f.Withdrawal!=null && f.Withdrawal.Confirmed?f.Sides[main]:null;
                 foreach(var pair in f.Sides)
                 {
-                    try {titles[pair.Key]=pair.Value.Describe(battle,f.Live,f.Simulated);}
+                    try {titles[pair.Key]=pair.Value.Describe(battle,f.Live,f.Simulated,withdrawn);}
                     catch(Exception error){Debug.Print("[YiGuMuster] Battle: "+error);titles[pair.Key]="交战（详情未明）";}
                 }
                 string title=own?titles[main]:"";

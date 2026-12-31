@@ -90,7 +90,9 @@ namespace YiGuMuster
     {
         internal Func<Person,RecallPlan> PlanRecall=MusterBehavior.QuoteRecall;
         internal Func<long> ReadHour=MusterBehavior.RecallHour;
-        private Person subject;
+        private Person subject,recallAnchor41;
+        private string recallPost41,recallOwner41;
+        private PostBatch recallPosting41;
         private int proposedDays;
         [DataSourceProperty] public string OrderLabel {get{return "调令 "+(book.Orders().Count()+book.Marching.Count(p=>p.OnMarch));}}
         [DataSourceProperty] public bool OrderPanel {get{return detail==12 || detail==13;}}
@@ -128,7 +130,26 @@ namespace YiGuMuster
         {
             if(!ShowCard || GraphOpen || !book.AtPost(Card.Person))return;
             if(Card.Person.OnMarch){ReadMarch(Card.Person,false);return;}
-            var p=subject=Card.Person;
+            ReviewRecall41(Card.Person);
+        }
+        private void PickRecall41()
+        {
+            if(!ShowCard || GraphOpen || PickOpen)return;
+            var candidates=book.Posts.Values.SelectMany(list=>list)
+                .Where(p=>p.Stationed && !p.OnMarch && !p.Ordered).OrderBy(p=>p.No).ToList();
+            if(candidates.Count==0){Tip("暂无可调回的驻军，请核对已有调令。");return;}
+            PickOne41("从驻军调回部队",candidates,p=>{
+                if(!ShowCard || !book.AtPost(p) || p.OnMarch || p.Ordered)
+                {Tip("驻军状态变化，请重新选择。");return;}
+                ReviewRecall41(p);
+            },"核对归期",p=>Place(p)+(p.Posting==null?"":" · 第"+p.Posting.Id+"批")+(p.Wounded?" · 负伤":""));
+        }
+        private void ReviewRecall41(Person p)
+        {
+            // Keep the roster selection untouched. The order belongs to the ID
+            // on the review sheet, even if the roster is filtered to another fort.
+            subject=p;recallAnchor41=Card.Person;
+            recallPost41=p.Post;recallOwner41=p.PostOwner;recallPosting41=p.Posting;
             if(p.Ordered)
             {
                 OpenDetail(13,"调令详情","令",new[]{""});
@@ -150,7 +171,7 @@ namespace YiGuMuster
             {
                 var plan=PlanRecall(p);
                 if(plan.Error.Length>0){Blocked(plan.Error);return;}
-                if(plan.Days!=proposedDays){SetDetail(0);ExecuteRecall();Tip("距离发生变化，请核对新的归队时间。");return;}
+                if(plan.Days!=proposedDays){ReviewRecall41(p);Tip("距离发生变化，请核对新的归队时间。");return;}
                 SetRecallOrder(p,plan.Hour,plan.Days);
             }
             subject=null;
@@ -160,7 +181,9 @@ namespace YiGuMuster
         }
         private bool ShowValidOrder()
         {
-            return subject!=null && Card.Person==subject && book.AtPost(subject) && !subject.OnMarch && subject.Ordered==(detail==13);
+            return subject!=null && Card.Person==recallAnchor41 && book.AtPost(subject) &&
+                subject.Post==recallPost41 && subject.PostOwner==recallOwner41 && subject.Posting==recallPosting41 &&
+                !subject.OnMarch && subject.Ordered==(detail==13);
         }
     }
 }

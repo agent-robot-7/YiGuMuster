@@ -48,7 +48,7 @@ internal static partial class Scenarios
         Check(vm.Card.Person==member && vm.GroupRole && vm.SearchText==member.Number && !vm.CanFriendBack,
             "return to initial person and original grouping");
         vm.ExecuteOwnCamp();Command27(vm,"现役成员");vm.ExecuteOwnCamp();
-        Command27(vm,"调离 · ");Command27(vm,"确认调离");vm.ExecuteArchiveBack();
+        SelectCamp27(vm,"调离本营",member);Command27(vm,"确认调离");vm.ExecuteArchiveBack();
         Check(b.CorpsOf(member)==null && vm.Soldiers.Count==8 && !vm.HaveNext &&
             vm.Soldiers.All(x=>x.Person!=member),"detaching selected soldier updates company roster");
         vm.ExecuteFriendBack();vm.ExecuteArchiveBack();

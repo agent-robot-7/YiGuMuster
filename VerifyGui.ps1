@@ -44,6 +44,7 @@ foreach($br in $brushDoc.Brushes.Brush){
     }
 }
 $vm=$Assembly.GetType("YiGuMuster.RosterVM",$true)
+$figure=$Assembly.GetType("YiGuMuster.ArmoryFigure41",$true)
 $row=$Assembly.GetType("YiGuMuster.RosterChoiceVM",$true)
 $card=$Assembly.GetType("YiGuMuster.SoldierCardVM",$true)
 $historySamples=Get-Content -Raw (Join-Path $PSScriptRoot 'preview.json') | ConvertFrom-Json -AsHashtable
@@ -61,7 +62,7 @@ foreach($e in $all){
     $kind=$e.LocalName
     $type=$types[$kind]
     if(!$type){throw "No widget $kind"}
-    $source=if($e.SelectSingleNode('ancestor::ItemTemplate')){$row}elseif($e.SelectSingleNode("ancestor::*[@DataSource='{Card}']")){$card}else{$vm}
+    $source=if($e.SelectSingleNode('ancestor::ItemTemplate')){$row}elseif($e.SelectSingleNode("ancestor::*[@DataSource='{ArmorFigure}']")){$figure}elseif($e.SelectSingleNode("ancestor::*[@DataSource='{Card}' or @DataSource='{PickCard}']")){$card}else{$vm}
     foreach($attr in $e.Attributes){
         $key=$attr.LocalName; $v=$attr.Value
         if($key -eq 'DataSource'){
@@ -92,7 +93,8 @@ foreach($e in $all){
     if(($e.PositionXOffset -like '@*' -or $e.PositionYOffset -like '@*' -or $e.Rotation -like '@*') -and
        $e.SelectSingleNode("ancestor::ItemTemplate/parent::*[@DataSource='{Points}']")){continue}
     $maxWidth=if($e.SuggestedWidth -in '@FatalWidth','@InjuryWidth'){200}elseif($e.SuggestedWidth -eq '@ForceWidth'){600}elseif($e.SuggestedWidth -eq '@KillBar'){271}elseif($e.SuggestedWidth -eq '@MeterWidth'){764}else{[double]$e.SuggestedWidth}
-    $states=if('@EditHeight' -in $e.SuggestedHeight,$parent.SuggestedHeight){@{EditHeight=68},@{EditHeight=132}}
+    $states=if($e.PositionXOffset -eq '@KitX'){@{KitX=0;KitY=0},@{KitX=1704;KitY=934}}
+        elseif('@EditHeight' -in $e.SuggestedHeight,$parent.SuggestedHeight){@{EditHeight=68},@{EditHeight=132}}
         elseif($e.SuggestedHeight -like '@History*' -or $parent.SuggestedHeight -like '@History*'){$historyStates}
         else{@{}}
     foreach($state in $states){
@@ -100,7 +102,8 @@ foreach($e in $all){
         $limit=if($parent.SuggestedHeight -like '@*'){$state[$parent.SuggestedHeight.Substring(1)]}else{[double]$parent.SuggestedHeight}
         $top=if($e.PositionYOffset -like '@*'){$state[$e.PositionYOffset.Substring(1)]}else{[double]$e.PositionYOffset}
         if($null -in $height,$limit,$top){throw "Missing layout binding $($e.OuterXml.Substring(0,125))"}
-        if([double]$e.PositionXOffset+$maxWidth -gt [double]$parent.SuggestedWidth -or
+        $left=if($e.PositionXOffset -eq '@KitX'){$state.KitX}else{[double]$e.PositionXOffset}
+        if($left+$maxWidth -gt [double]$parent.SuggestedWidth -or
            $top -lt 0 -or $top+$height -gt $limit){throw "Overflow $($e.OuterXml.Substring(0,125))"}
     }
 }

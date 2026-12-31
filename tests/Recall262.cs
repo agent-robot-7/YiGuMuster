@@ -81,18 +81,35 @@ internal static partial class Scenarios
         vm.Sections[1].ExecuteChoose();
         vm.Groups.Single(x=>x.Title=="洛阳").ExecuteChoose();
         vm.Soldiers.Single(x=>x.Person==injured).ExecuteChoose();
+        var elsewhere=book.Posts["id许昌"].First();
+        vm.ExecuteRecord41();
+        Check(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept && vm.PickNext,"choose across all garrisons");
+        vm.PickSearch="#"+elsewhere.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
+        Check(vm.OrderPanel && vm.OriginLabel=="许昌" && vm.CalledNumber.Contains(elsewhere.Number) && vm.Card.Person==injured,
+            "review another fort without changing the roster group or original soldier");
+        distance=98;vm.ExecuteCommit();
+        Check(!elsewhere.Ordered && !injured.Ordered && vm.CalledNumber.Contains(elsewhere.Number) && vm.ArrivalText.Contains("2 天"),
+            "route change re-quotes the chosen soldier");
+        var owner=elsewhere.PostOwner;elsewhere.PostOwner="lost";
+        vm.ExecuteCommit();elsewhere.PostOwner=owner;
+        Check(vm.ShowCard && vm.Card.Person==injured && !book.Orders().Any(),"changed post owner prevents stale order");
+        distance=200;
         vm.ExecuteRecord();
         Check(vm.OrderPanel && !vm.TextPanel && vm.CalledState=="负伤" && vm.ArrivalText.Contains("3 天") && !injured.Ordered,"preview before any move");
         vm.ExecuteBack();Check(!injured.Ordered && vm.ShowCard,"escape preview");
         vm.ExecuteRecord();vm.ExecuteCommit();
         Check(injured.Ordered && injured.DueHour==1082 && vm.OrderLabel=="调令 1","wounded order");
-        vm.Soldiers.Single(x=>x.Person==target).ExecuteChoose();
-        vm.ExecuteRecord();
+        vm.Soldiers.Single(x=>x.Person==healthy.First()).ExecuteChoose();
+        vm.ExecuteRecord41();vm.PickSearch="#"+injured.Number;
+        Check(vm.PickRows.Count==0,"do not select an existing order for another recall");
+        vm.PickSearch="#"+target.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
         Check(vm.OriginLabel=="洛阳" && vm.CalledUnit==a.Label && vm.CalledState=="健康" &&
             vm.Confirmable && vm.CommitLabel=="下达调令","show selected unit and destination");
         distance=98;vm.ExecuteCommit();
         Check(!target.Ordered && vm.ArrivalText.Contains("2 天"),"changed route quoted again");
         vm.ExecuteCommit();vm.ExecuteCommit();
+        Check(!healthy.First().Ordered && vm.Card.Person==healthy.First(),"no order for the card under the picker");
+        vm.Soldiers.Single(x=>x.Person==target).ExecuteChoose();
         Check(target.Ordered && injured.Ordered && target.DueHour==1058 && target.Stationed && vm.RecordAction=="查看调令" &&
             target.History.Count==history+1 && Sound(book),"parallel orders without native deduction");
         vm.ExecuteOrders();

@@ -78,5 +78,20 @@ internal static partial class Scenarios
         vm.ExecuteArchiveBack();
         Check(vm.ReadingReports&&vm.SortTitle==scope&&vm.Card.Person==before,"back to filtered report");
         vm.OnFinalize();
+
+        vm=DemoArchiveVM(b);vm.SearchText="#9999";vm.ExecuteComrades();
+        Check(!vm.HaveCard && vm.AtFriends && vm.PickOpen && !vm.PickMulti,"choose a subject from an empty roster search");
+        vm.ExecutePickCancel();Command27(vm,"换人查看");
+        vm.PickSearch="#"+field[1].Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
+        Check(vm.AtFriends && vm.ArchiveLabel.Contains(field[1].Name) && !vm.HaveCard,
+            "read a namesake's comrades without altering the main roster");
+        vm.ArchiveQuery=me.Number;
+        Command27(vm,"换人查看");vm.ExecutePickCancel();
+        Check(vm.ArchiveQuery==me.Number && vm.ArchiveRows.Single().Person==me,"cancel retains comrade search");
+        Command27(vm,"换人查看");vm.PickSearch="#"+me.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
+        Check(vm.ArchiveQuery=="" && vm.ArchiveLabel.Contains(me.Name) && vm.ArchiveRows.Count==8,"change reader in place");
+        vm.ExecuteArchiveBack();
+        Check(vm.SearchText=="#9999" && !vm.HaveCard,"archive switch leaves empty underlying search unchanged");
+        vm.OnFinalize();
     }
 }

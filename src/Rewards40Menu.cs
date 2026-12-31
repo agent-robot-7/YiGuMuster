@@ -8,30 +8,35 @@ namespace YiGuMuster
     {
         internal Func<Purse40> RewardPurse40=Purse40.Player;
 
-        private void ShowDebrief40(WarReport report)
+        private void ShowDebrief40(WarReport report,bool fallenOnly=false)
         {
             if(report==null || !book.Reports.Contains(report))return;
-            Page40("本场论功行赏","按击败敌将、斩敌和高阶斩杀排序。点姓名核对军籍与封赏，旧战功按现状办理。",()=>{
-                var records=report.Rows.Where(r=>r.No>0 && r.No<=book.All.Count && book.All[r.No-1].No==r.No &&
-                    (r.Fought || r.Wounded || r.Dead || r.TotalKills>0 || r.Officers.Length>0))
-                    .OrderByDescending(r=>r.Officers.Length).ThenByDescending(r=>r.TotalKills)
-                    .ThenByDescending(r=>r.Elites.Sum(e=>(long)e.TotalKills)).ThenBy(r=>r.No).ToList();
-                Row40(Clip(report.Date,12),report.Title,null,records.Count+" 人");
-                var fallen=records.Where(x=>x.Dead).ToList();
-                if(fallen.Count!=0)Row40("阵亡将士","点名追授称号或发放抚恤，已领者不会重复领取。",
-                    ()=>Page40("阵亡将士",report.Title,()=>{foreach(var r in fallen)RewardRow40(r);}),fallen.Count+" 人");
-                if(records.Count==0)Row40("无个人战功","本场尚无可核对的个人军籍。");
-                foreach(var row in records)RewardRow40(row);
-            });
+            // Rank on this report's snapshot. A veteran may have changed units
+            // or died in a later battle. Only a casualty here counts as fallen.
+            var records=report.Rows.Where(r=>r.No>0 && r.No<=book.All.Count && book.All[r.No-1].No==r.No &&
+                (fallenOnly?r.Dead:r.Fought || r.Wounded || r.Dead || r.TotalKills>0 || r.Officers.Length>0))
+                .OrderByDescending(r=>r.Officers.Length).ThenByDescending(r=>r.TotalKills)
+                .ThenByDescending(r=>r.Elites.Sum(e=>(long)e.TotalKills)).ThenBy(r=>r.No)
+                .GroupBy(r=>r.No).Select(g=>g.First()).ToList();
+            if(records.Count==0)
+            {
+                Rebuild40(fallenOnly?"本场没有在册将士阵亡。":"本场尚无可核对的个人军籍。");return;
+            }
+            var rows=records.ToDictionary(r=>r.No);
+            PickBattle41((fallenOnly?"本场阵亡":"本场论功行赏")+" · "+report.Title,records.Select(r=>book.All[r.No-1]),p=>{
+                if(!HallBrowse || book.Lock40)return;
+                if(!book.Reports.Contains(report) || !report.Rows.Contains(rows[p.No]))
+                {Rebuild40("军报有变，请重新核对。");return;}
+                ShowRewards40(p);
+            },"前往封赏",p=>RewardNote41(p,rows[p.No]),rows);
         }
-        private void RewardRow40(WarRow r)
+        private static string RewardNote41(Person p,WarRow r)
         {
-            var p=book.All[r.No-1];
             long elite=r.Elites.Sum(x=>(long)x.TotalKills);
-            string text=p.Number+" · "+r.Unit+" · "+r.TotalKills+" 杀"+(elite>0?" · 高阶 "+elite:"")+
-                (r.Officers.Length>0?" · 破将 "+r.Officers.Length:"");
-            string tag=r.Dead?(p.Compensated40?"已抚恤":"阵亡"):r.Wounded?"负伤":r.First?"初功":p.Inspired40?"已赏":"点名";
-            Row40(p.Name,text,()=>ShowRewards40(p),tag);
+            string tag=r.Dead?"本场阵亡":r.Wounded?"本场负伤":r.First?"本场初功":"本场";
+            return tag+" "+r.TotalKills+" 杀"+(r.Officers.Length>0?" · 破将 "+r.Officers.Length:"")+
+                (elite>0?" · 高阶 "+elite:"")+(r.Dead && p.Compensated40?" · 已抚恤":p.Inspired40?" · 已赏":"")+
+                " · "+r.Unit;
         }
 
         private void ShowRewards40(Person p)

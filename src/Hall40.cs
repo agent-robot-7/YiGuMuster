@@ -12,6 +12,8 @@ namespace YiGuMuster
             internal string Title,Info,Search="";
             internal int Index;
             internal Action Build;
+            internal bool Duty;
+            internal Person Armor;
         }
         private readonly List<HallPage> hallStack=new List<HallPage>();
         private readonly List<RosterChoiceVM> hallOptions=new List<RosterChoiceVM>();
@@ -24,7 +26,8 @@ namespace YiGuMuster
         private bool hallDirty,hallBusy;
         private const int HallSize=7;
         [DataSourceProperty] public bool HallOpen {get{return hallStack.Count!=0;}}
-        [DataSourceProperty] public bool HallBrowse {get{return HallOpen && hallConfirm==null;}}
+        [DataSourceProperty] public bool HallVisible {get{return HallOpen && !DutyOpen;}}
+        [DataSourceProperty] public bool HallBrowse {get{return HallVisible && hallConfirm==null;}}
         [DataSourceProperty] public bool HallAsk {get{return hallConfirm!=null;}}
         [DataSourceProperty] public bool HallEdit {get{return HallAsk && answerLimit>0;}}
         [DataSourceProperty] public string HallEntryLabel {get{return Brief?"论功行赏":"军府";}}
@@ -39,7 +42,7 @@ namespace YiGuMuster
         [DataSourceProperty] public string HallStamp {get{return subject40==null || String.IsNullOrEmpty(subject40.Name)?"军":subject40.Name.Substring(0,1);}}
         [DataSourceProperty] public bool HallPerson {get{return subject40!=null && HallBrowse && !book.Lock40;}}
         [DataSourceProperty] public string HallHint {get{return FontText.Visible(hallTip);}}
-        [DataSourceProperty] public string HallBack {get{return HallAsk?"取消":hallStack.Count>1?"返回上页":"返回名册";}}
+        [DataSourceProperty] public string HallBack {get{return HallAsk?"取消":direct41 && hallStack.Count==2?"返回军籍":hallStack.Count>1?"返回上页":"返回名册";}}
         [DataSourceProperty] public string HallCount {get{return !HallOpen?"":(CurrentHall.Index+1)+" / "+Math.Max(1,(hallHits+HallSize-1)/HallSize);}}
         [DataSourceProperty] public bool HallPrev {get{return HallBrowse && CurrentHall.Index>0;}}
         [DataSourceProperty] public bool HallNext {get{return HallBrowse && (CurrentHall.Index+1)*HallSize<hallHits;}}
@@ -69,7 +72,7 @@ namespace YiGuMuster
                 page.Index=Math.Max(0,Math.Min(page.Index,(hallHits-1)/HallSize));
                 foreach(var r in rows.Skip(page.Index*HallSize).Take(HallSize))hallRows.Add(r);
             }
-            Notify("NormalView","HallOpen","HallBrowse","HallAsk","HallEdit","HallPerson","HallEntry","HallEntryLabel",
+            Notify("KitOpen41","KitTitle","NormalView","HallOpen","HallVisible","DutyOpen","HallBrowse","HallAsk","HallEdit","HallPerson","HallEntry","HallEntryLabel",
                 "HallTitle","HallInfo","HallStamp","HallDuty","HallTutor","HallRole","HallSubject","HallHint",
                 "HallSearch","HallAnswer","HallBack","HallCount","HallPrev","HallNext","HallEmpty");
         }
@@ -77,15 +80,20 @@ namespace YiGuMuster
         {
             if(!HallOpen)return;
             hallOptions.Clear();hallTip=tip??"";
-            try{CurrentHall.Build();}
+            try
+            {
+                CurrentHall.Build();
+                if(KitPerson!=null)OpenKit41(KitPerson);
+                else if(kitBase!=null || kitBody.Count!=0)ResetKit41();
+            }
             catch(Exception ex){hallOptions.Clear();hallTip="此页暂时无法载入，请返回。";Debug.Print("[YiGuMuster] Hall: "+ex);}
             Paint40();
         }
         private void Refresh40(string tip){hallDirty=true;Rebuild40(tip);}
-        private void Page40(string title,string info,Action build)
+        private void Page40(string title,string info,Action build,Person armor=null)
         {
             if(hallStack.Count>=20)hallStack.RemoveAt(1);
-            hallStack.Add(new HallPage{Title=Clip(title,18),Info=Clip(info,95),Build=build});
+            hallStack.Add(new HallPage{Title=Clip(title,18),Info=Clip(info,95),Build=build,Armor=armor});
             Rebuild40("点条目查看详情    ·    可搜索军籍号或姓名    ·    Esc 返回");
         }
         private void Row40(string label,string note,Action click=null,string tag="")
@@ -121,15 +129,16 @@ namespace YiGuMuster
         public void ExecuteHallBack()
         {
             if(!HallOpen || hallBusy)return;
+            if(DutyOpen){ExecuteDutyBack();return;}
             if(HallAsk){hallConfirm=null;Rebuild40("已取消。");return;}
-            if(hallStack.Count==1){Leave40();return;}
+            if(hallStack.Count==1 || (direct41 && hallStack.Count==2)){Leave40();return;}
             hallStack.RemoveAt(hallStack.Count-1);Rebuild40("点条目查看详情    ·    Esc 返回");
         }
         public void ExecuteHallClose(){if(!hallBusy)Leave40();}
         private void Leave40()
         {
             if(!HallOpen)return;
-            hallConfirm=null;hallStack.Clear();hallOptions.Clear();subject40=null;
+            ResetKit41();hallConfirm=null;hallStack.Clear();hallOptions.Clear();subject40=null;
             if(hallDirty)
             {
                 bool brief=Brief;
@@ -151,18 +160,23 @@ namespace YiGuMuster
         public void ExecuteHall40()
         {
             if(!HallEntry || SortOpen || JumpOpen || HallOpen)return;
+            StartHall41(HaveCard?Card.Person:null);
+        }
+        private void StartHall41(Person focus)
+        {
             book.Audit40(date);
-            subject40=HaveCard?Card.Person:null;hallDirty=false;
-            Page40("军府",Brief?"按这场军报论功行赏，或在左侧管理所选将士。":"选中将士后，可在此编伍授职、拜师传艺、论功行赏和管理兵甲。",()=>{
+            direct41=false;subject40=focus;hallDirty=false;
+            Page40("军府",Brief?"按这场军报论功行赏，或在左侧管理所选将士。":"点选要办理的事务，再按兵种或军籍挑选将士。",()=>{
                 if(book.Lock40){Row40("军府封存","资料校验异常，暂停新功能。请保留本档并读取上次完整存档。");return;}
                 if(InBattle && currentReport!=null)Row40("本场论功行赏",currentReport.Title,()=>ShowDebrief40(currentReport),"点将");
+                if(InBattle && currentReport!=null)Row40("阵亡将士","本场阵亡，可追授称号或发放抚恤",()=>ShowDebrief40(currentReport,true),"抚恤");
                 if(subject40!=null)
                 {
                     var p=subject40;
-                    Row40("军职与编伍",book.Duty40(p)==""?"在部曲内编伍、任免军官、查阅任内战功":book.Duty40(p),()=>ShowCommand40(p),"军职");
-                    Row40("拜师与传承",book.Tutor40(p)==""?"择师授艺，查阅师门谱系":book.Tutor40(p),()=>ShowMentor40(p),"师承");
-                    Row40("个人兵甲",GearBrief40(p),()=>ShowArmory40(p),"赐装");
-                    Row40("封赏与荣誉",p.Name+"   "+p.Badges.Count+" 项荣誉   "+p.TotalKills+" 杀",()=>ShowRewards40(p),"封赏");
+                    Row40("军职任免","选职点将，或一键编伍并补齐空缺",()=>ShowCommand40(p),"任免");
+                    Row40("拜师与传承",book.Tutor40(p)==""?"择师授艺，查阅师门谱系":book.Tutor40(p),ExecuteDossierMentor,"师承");
+                    Row40("个人兵甲",GearBrief40(p),ExecuteDossierGear,"赐装");
+                    Row40("封赏与荣誉",p.Name+"   "+p.Badges.Count+" 项荣誉   "+p.TotalKills+" 杀",ExecuteDossierReward,"封赏");
                 }
                 Row40("全军军械簿","点验已赐兵甲、待领遗物与名器履历",ShowAllGear40,book.Gear40.Count+" 件");
                 Row40("战场与加成","播报、军官和师徒的作战加成",Settings40);
@@ -172,6 +186,6 @@ namespace YiGuMuster
         public void ExecuteHallMentor(){if(HallPerson){Base40();ShowMentor40(subject40);}}
         public void ExecuteHallReward(){if(HallPerson){Base40();ShowRewards40(subject40);}}
         public void ExecuteHallGear(){if(HallPerson){Base40();ShowArmory40(subject40);}}
-        public void ExecuteHallHome(){if(HallBrowse){Base40();Rebuild40("");}}
+        public void ExecuteHallHome(){if(HallBrowse){direct41=false;Base40();Rebuild40("");}}
     }
 }

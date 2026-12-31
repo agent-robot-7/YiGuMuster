@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
@@ -12,13 +13,17 @@ namespace YiGuMuster
     internal sealed class RosterWindow
     {
         const string MovieName="YiGuMusterRoster";
+        // In this engine build the focused layer survives Alt+Tab. The window
+        // flag changes even when ScreenManager.FocusedLayer stays the same.
+        private static readonly FieldInfo WindowFocus41=typeof(ScreenManager).GetField("_isWindowFocused",
+            BindingFlags.Static|BindingFlags.NonPublic);
         private readonly ScreenBase host;
         private readonly GameStateManager manager;
         private readonly MapState map;
         private GauntletLayer layer;
         private GauntletMovieIdentifier movie;
         private RosterVM model;
-        private bool paused,closeRequested,disposed;
+        private bool paused,closeRequested,disposed,waitKitUp41;
         internal WarReport AutoReport {get;private set;}
         internal Person Nominee {get;private set;}
         private RosterWindow(MapState state)
@@ -51,6 +56,7 @@ namespace YiGuMuster
                 view.manager.RegisterActiveStateDisableRequest(view);
                 view.paused=true;
                 ScreenManager.TrySetFocus(layer);
+                ScreenManager.FocusGained+=view.CancelDrag41;
                 return view;
             }
             catch(Exception e)
@@ -64,6 +70,17 @@ namespace YiGuMuster
         {
             closeRequested=true;
         }
+        private void CancelDrag41()
+        {
+            if(model==null)return;
+            if(model.KitOpen41)waitKitUp41=true;
+            model.CancelKitDrag41();
+        }
+        private static bool HasWindowFocus41()
+        {
+            try{return WindowFocus41==null || (bool)WindowFocus41.GetValue(null);}
+            catch{return false;}
+        }
         internal bool Tick(bool toggle)
         {
             try
@@ -72,9 +89,60 @@ namespace YiGuMuster
                    ScreenManager.TopScreen!=host || manager.ActiveState!=map ||
                    Mission.Current!=null || map.MapConversationActive || !host.HasLayer(layer))return false;
                 if(closeRequested){Nominee=model.Nominee;return false;}
-                if(ScreenManager.FocusedLayer!=layer || InformationManager.IsAnyInquiryActive())return true;
+                if(ScreenManager.FocusedLayer!=layer || InformationManager.IsAnyInquiryActive())
+                {CancelDrag41();return true;}
                 var input=layer.Input;
-                if(input.IsHotKeyReleased("Exit"))return model.DismissDetail();
+                if(input.IsHotKeyReleased("Exit")){CancelDrag41();return model.DismissDetail();}
+                if(model.KitOpen41)
+                {
+                    bool pressed=input.IsKeyPressed(InputKey.LeftMouseButton);
+                    bool held=input.IsKeyDown(InputKey.LeftMouseButton);
+                    // Regaining focus may reset the input context's key history.
+                    // Ignore a held button until it comes up once.
+                    if(waitKitUp41)
+                    {
+                        if(pressed || held)return true;
+                        waitKitUp41=false;
+                    }
+                    if(input.IsKeyPressed(InputKey.RightMouseButton) || input.IsKeyDown(InputKey.Escape))
+                    {CancelDrag41();return true;}
+                    float scroll=input.GetDeltaMouseScroll();
+                    bool prev=scroll>0 || input.IsKeyPressed(InputKey.PageUp);
+                    if(prev || scroll<0 || input.IsKeyPressed(InputKey.PageDown))
+                    {
+                        if(pressed || held || model.KitPointer41)CancelDrag41();
+                        if(prev)model.ExecuteKitPrev();else model.ExecuteKitNext();
+                        return true;
+                    }
+                    if(!pressed && !model.KitPointer41)return true;
+                    if(!HasWindowFocus41()){CancelDrag41();return true;}
+                    var panel=movie.Movie==null || movie.Movie.RootWidget==null?null:movie.Movie.RootWidget.FindChild("RosterSheet",true);
+                    if(panel==null || panel.Size.X<=0 || panel.Size.Y<=0){CancelDrag41();return true;}
+                    var mouse=layer.UIContext.EventManager.MousePosition;
+                    var pos=panel.GlobalPosition;
+                    model.TrackKit41((mouse.X-pos.X)*RosterVM.WindowWidth/panel.Size.X,
+                        (mouse.Y-pos.Y)*RosterVM.WindowHeight/panel.Size.Y,
+                        pressed,held,input.IsKeyReleased(InputKey.LeftMouseButton));
+                    return true;
+                }
+                if(model.PickOrderOpen)return true;
+                if(model.PickOpen || model.DutyOpen)
+                {
+                    float delta=input.GetDeltaMouseScroll();
+                    bool down=delta<0 || input.IsKeyPressed(InputKey.PageDown);
+                    if(!down && delta<=0 && !input.IsKeyPressed(InputKey.PageUp))return true;
+                    var panel=movie.Movie==null || movie.Movie.RootWidget==null?null:movie.Movie.RootWidget.FindChild("RosterSheet",true);
+                    float x=panel==null || panel.Size.X<=0?780:(layer.UIContext.EventManager.MousePosition.X-panel.GlobalPosition.X)*RosterVM.WindowWidth/panel.Size.X;
+                    if(model.PickOpen)
+                    {
+                        if(x<387){if(down)model.ExecutePickGroupNext();else model.ExecutePickGroupPrev();}
+                        else if(x>1066 && model.PickHasCard){if(down)model.PickCard.ExecuteOlder();else model.PickCard.ExecuteNewer();}
+                        else if(down)model.ExecutePickNext();else model.ExecutePickPrev();
+                    }
+                    else if(!model.DutyPlan && x<650){if(down)model.ExecuteDutyLeftNext();else model.ExecuteDutyLeftPrev();}
+                    else if(down)model.ExecuteDutyRightNext();else model.ExecuteDutyRightPrev();
+                    return true;
+                }
                 if(model.HallOpen)
                 {
                     if(model.HallBrowse)
@@ -142,6 +210,8 @@ namespace YiGuMuster
         {
             if(disposed) return;
             disposed=true;
+            Release(()=>ScreenManager.FocusGained-=CancelDrag41);
+            Release(CancelDrag41);
             if(paused)Release(()=>manager.UnregisterActiveStateDisableRequest(this));
             if(layer!=null)
             {

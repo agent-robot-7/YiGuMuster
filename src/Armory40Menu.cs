@@ -14,8 +14,9 @@ namespace YiGuMuster
         }
         private void ShowArmory40(Person p)
         {
+            kitPage=kitTab=0;kitFilter="";
             Page40(p.Name+" · 个人兵甲",p.Active?
-                "主队亲战时替换对应栏。兵种原装不入库，换装须先收回。弓弩请预留对应箭矢栏。":
+                "主队亲战时替换对应栏。兵种原装不入库，换装时退回旧赐物。弓弩请预留对应箭矢栏。":
                 "不在主队时保留军械簿。可收回原物，阵亡者可将遗物传给在队弟子。",()=>{
                 foreach(int n in new[]{0,1,2,3,5,6,7,8,9})
                 {
@@ -28,7 +29,7 @@ namespace YiGuMuster
                 }
                 if(!p.Active && !book.Gear40.Any(x=>x.Owner==p.No))
                     Row40("无留存兵甲",p.Exit==Commission.Granted?"已移交的兵甲请到同伴物品栏查看。":"只向在队的普通士兵赐装。");
-            });
+            },p);
         }
         private void ShowAllGear40()
         {
@@ -86,18 +87,21 @@ namespace YiGuMuster
         }
         private void Heirs40(Person p,Arm40 g)
         {
-            Page40("承继 · "+p.Name,"弟子须在主队且对应兵甲栏空闲。交接时直接更换持有人，不经过背包。",()=>{
-                var heirs=book.All.Where(x=>x.Active && book.IsPupil40(x,p)).ToList();
-                if(heirs.Count==0)Row40("暂无在队弟子","也可返回上页，将遗物收回背包。");
-                foreach(var heir in heirs)
-                {
-                    bool free=book.Slot40(heir,g.Slot)==null;
-                    Row40(heir.Name,heir.Number+" · "+heir.Unit+" · "+Arm40.Place(g.Slot),
-                        !free?null:(Action)(()=>Confirm40("承继 · "+heir.Name,
-                            "将先师"+p.Name+"的「"+g.Label+"」交给 "+heir.Number+"  "+heir.Name+"，沿用原军械号。",
-                            ()=>FinishArm40(book.Transfer40(p,heir,g,date),2))),free?"承继":"已占用");
-                }
-            });
+            var pupils=book.Pupils40(p).Where(b=>b.Closed<0 && b.Student.Active).Select(b=>b.Student).ToList();
+            var heirs=pupils.Where(x=>book.Slot40(x,g.Slot)==null).ToList();
+            string slot=Arm40.Place(g.Slot);
+            if(heirs.Count==0)
+            {
+                Rebuild40(pupils.Count==0?"暂无在队弟子，可将遗物收回背包。":"在队弟子的"+slot+"均已占用，请先收回原物。");return;
+            }
+            PickOne41("承继 · "+p.Name+"的遗物",heirs,heir=>{
+                if(!HallBrowse || book.Lock40)return;
+                if(book.Slot40(p,g.Slot)!=g || !Book.IsMartyr(p) || !heir.Active || !book.IsPupil40(heir,p) || book.Slot40(heir,g.Slot)!=null)
+                {Rebuild40("师承或兵甲栏有变，请重新核对。");return;}
+                Confirm40("承继 · "+heir.Name,
+                    "将先师"+p.Name+"的「"+g.Label+"」交给 "+heir.Number+"  "+heir.Name+"，置于"+slot+"，沿用原军械号。",
+                    ()=>FinishArm40(book.Transfer40(p,heir,g,date),1));
+            },"核对传承",heir=>slot+" 空闲 · "+g.Label);
         }
     }
 }

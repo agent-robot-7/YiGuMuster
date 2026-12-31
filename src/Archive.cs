@@ -18,7 +18,7 @@ namespace YiGuMuster
         private readonly List<RosterChoiceVM> index27=new List<RosterChoiceVM>();
         private readonly MBBindingList<RosterChoiceVM> indexView=new MBBindingList<RosterChoiceVM>();
         private readonly MBBindingList<RosterChoiceVM> commands27=new MBBindingList<RosterChoiceVM>();
-        private bool selectingOfficer,deputy27,refreshRoster;
+        private bool refreshRoster;
         private Action pending27;
         private CorpsUnit camp27;
         private int campTab;
@@ -31,7 +31,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool AtAnnals {get{return shelf==4;}}
         [DataSourceProperty] public bool Drafting {get;private set;}
         [DataSourceProperty] public bool CanBrowseArchive {get{return pending27==null;}}
-        [DataSourceProperty] public string ArchiveBack {get{return reading!=null?"返回概览":pending27!=null?"取消操作":selectingOfficer?"返回部曲":"返回名册";}}
+        [DataSourceProperty] public string ArchiveBack {get{return reading!=null?"返回概览":pending27!=null?"取消操作":"返回名册";}}
         [DataSourceProperty] public string ArchiveTitle {get;private set;}
         [DataSourceProperty] public string ArchiveStamp {get;private set;}
         [DataSourceProperty] public string ArchiveLabel {get;private set;}
@@ -40,7 +40,7 @@ namespace YiGuMuster
         [DataSourceProperty] public string ArchiveEmpty {get;private set;}
         [DataSourceProperty] public bool NoIndex {get{return index27.Count==0;}}
         [DataSourceProperty] public string ArchiveText {get{return leaf<leaves.Count?FontText.Visible(leaves[leaf]):"";}}
-        [DataSourceProperty] public string IndexCount {get{return "共 "+index27.Count+(AtAnnals?" 页":AtCamp && !selectingOfficer?" 营":" 人");}}
+        [DataSourceProperty] public string IndexCount {get{return "共 "+index27.Count+(AtAnnals?" 页":AtCamp?" 营":" 人");}}
         [DataSourceProperty] public string IndexPage {get{return Page(indexPage,index27.Count);}}
         [DataSourceProperty] public string LeafPage {get{return reading==null?PageText(leaf,leaves.Count):PageText(readPage,reading.Count);}}
         [DataSourceProperty] public bool IndexPaged {get{return index27.Count>PageSize;}}
@@ -55,7 +55,7 @@ namespace YiGuMuster
             {
                 if(!ArchiveOpen || !CanBrowseArchive || archiveQuery==(value??"") || ArchiveQuery==value)return;
                 SetArchiveQuery(value);
-                if(!selectingOfficer){camp27=null;campTab=0;}
+                camp27=null;campTab=0;
                 FillArchive();
             }
         }
@@ -135,12 +135,12 @@ namespace YiGuMuster
         public void ExecuteArchiveBack()
         {
             if(reading!=null){ExecuteReadSheet();return;}
-            if(pending27!=null || selectingOfficer){RestoreCamp27();return;}
+            if(pending27!=null){RestoreCamp27();return;}
             CloseArchive27();
         }
         private void CloseArchive27()
         {
-            shelf=0;pending27=null;selectingOfficer=false;Drafting=false;
+            shelf=0;pending27=null;Drafting=false;
             ResetPaper();
             commands27.Clear();index27.Clear();indexView.Clear();leaves.Clear();
             Paint27();
@@ -161,11 +161,23 @@ namespace YiGuMuster
         private void BeginArchive(int what,Person focus)
         {
             if(pending27!=null)return;
-            shelf=what;subject27=focus;friends27=null;campTab=0;selectingOfficer=false;
+            shelf=what;subject27=focus;friends27=null;campTab=0;
             camp27=AtCamp && focus!=null?book.CorpsOf(focus):null;
             SetArchiveQuery("");FillArchive();
         }
-        public void ExecuteComrades(){BeginArchive(1,HaveCard?Card.Person:null);}
+        public void ExecuteComrades()
+        {
+            if(PickOpen || !CanBrowseArchive)return;
+            BeginArchive(1,HaveCard?Card.Person:null);
+            if(subject27==null)PickComrade41();
+        }
+        private void PickComrade41()
+        {
+            if(!AtFriends || !CanBrowseArchive || PickOpen || book.All.Count==0)return;
+            PickOne41("查阅同袍录",book.All,p=>{
+                if(AtFriends && CanBrowseArchive)BeginArchive(1,p);
+            },"查看同袍",p=>Book.ComradeStatus(p)+" · 参战 "+p.CombatCount+" 场");
+        }
         public void ExecuteShrine(){BeginArchive(2,HaveCard?Card.Person:null);}
         public void ExecuteCorps(){BeginArchive(3,HaveCard?Card.Person:null);}
         public void ExecuteAnnals(){BeginArchive(4,null);}
@@ -176,7 +188,6 @@ namespace YiGuMuster
             if(AtFriends)FillFriends();
             else if(AtShrine)FillShrine();
             else if(AtAnnals)FillAnnals();
-            else if(selectingOfficer)FillOfficers();
             else FillCamps();
             int pos=index27.FindIndex(x=>x.Key==archiveKey);
             if(pos>0)indexPage=pos/PageSize;
@@ -200,8 +211,10 @@ namespace YiGuMuster
             ArchiveHint="搜同袍姓名、军籍或去向";
             if(p==null)
             {
-                Display27("袍","同袍",new List<string>{"请先返回名册，选中一名士兵或已册封同伴。"});
-                Info27("从个人军籍进入同袍页。");return;
+                bool any=book.All.Count>0;
+                Display27("袍","同袍",new List<string>{any?"点「换人查看」，选择要查阅同袍录的将士。":"尚无将士入册。"});
+                if(any)Action27("换人查看",PickComrade41);
+                Info27(any?"可按兵种、姓名或军籍查找。":"");return;
             }
             if(friends27==null)friends27=book.Comrades(p);
             foreach(var mate in friends27)
@@ -234,6 +247,7 @@ namespace YiGuMuster
                 Action27("查看战友的同袍",()=>BeginArchive(1,other));
             }
             var target=other??p;
+            Action27("换人查看",PickComrade41);
             if(Book.IsMartyr(target))Action27("前往英烈祠",()=>BeginArchive(2,target));
             if(book.CorpsOf(target)!=null)Action27("查看所属部曲",()=>BeginArchive(3,target));
             Info27("点左侧姓名对照两人战绩。\n点「军籍」或卷中姓名查看本人。");

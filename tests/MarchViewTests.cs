@@ -30,11 +30,44 @@ internal static partial class Scenarios
             foreach(var key in far.Travel.Keys.ToArray())far.Travel[key]=120;
             return new List<MarchPlan>{ready,full,busy,far};
         };
+        var original=vm.Card.Person;
+        bool direction=vm.Ascending41;
+        foreach(var edit in new Action[]{vm.ExecuteRename,vm.ExecuteMemo,vm.ExecuteTitle})
+        {
+            edit();vm.EditText="百战精兵";
+            vm.ExecuteSort();vm.ExecuteReverse41();vm.ExecuteMarchPick();vm.ExecuteMarchShortcut();
+            Check(vm.Editing && vm.EditText=="百战精兵" && vm.Card.Person==original && !vm.SortOpen &&
+                vm.Ascending41==direction && !vm.Picking31 && !vm.PickOpen && vm.Footer.Contains("保存"),
+                "sort and dispatch cannot discard a name, memo or title draft");
+            vm.ExecuteBack();
+        }
+        vm.ExecuteReverse41();
+        Check(vm.Ascending41!=direction,"reverse works after cancelling edits");
+        vm.ExecuteReverse41();vm.ExecuteSort();
+        Check(vm.SortOpen && vm.Card.Person==original,"sort menu re-enabled after cancelling edits");
+        vm.ExecuteCloseSort();
+        vm.ExecuteMarchShortcut();
+        Check(vm.PickOpen && vm.PickNext && !vm.PickCanAccept,"choose one soldier before picking a destination");
+        vm.PickSearch="#0012";vm.PickRows.Single().ExecuteChoose();vm.ExecutePickCancel();
+        Check(vm.Card.Person==original && !vm.MarchSheet && b.Marching.Count==0,"cancel single dispatch preserves roster focus");
+        var other=original==b.All[11]?b.All[10]:b.All[11];
+        vm.ExecuteMarchShortcut();vm.PickSearch="#"+other.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
+        vm.MarchRows[0].ExecuteChoose();
+        Check(vm.MarchReview && vm.MarchRows.Single().Person==other && vm.Card.Person==original && !b.Marching.Any(),
+            "review the picked service number, not the person underneath");
+        vm.ExecuteReverse41();vm.ExecuteSort();vm.ExecuteMarchPick();vm.ExecuteMarchShortcut();
+        Check(!vm.SortOpen && !vm.Picking31 && !vm.PickOpen && vm.Ascending41==direction &&
+            vm.MarchReview && vm.MarchRows.Single().Person==other && vm.Footer.Contains("调令"),
+            "do not interrupt the single-person order review");
+        vm.ExecuteBack();vm.ExecuteBack();
         vm.ExecuteMarchPick();vm.Soldiers[0].ExecuteChoose();vm.Soldiers[1].ExecuteChoose();
         vm.ExecuteNext();vm.Soldiers[0].ExecuteChoose();vm.ExecutePrevious();
         Check(vm.MarchSendLabel=="调遣 3 人" && vm.Soldiers.Count(x=>x.SelectedTroop)==2 && b.All[0].Squad,"cross-page selection independent from squad");
         vm.ExecuteMarchSend();
         Check(vm.MarchSheet && vm.MarchTargets && !vm.Confirmable && vm.MarchRows.Count==4,"destination panel");
+        vm.ExecuteSort();vm.ExecuteReverse41();vm.ExecuteMarchClear();vm.ExecuteMarchAll();vm.ExecuteMarchPick();
+        Check(!vm.SortOpen && vm.MarchTargets && vm.MarchSendLabel=="调遣 3 人" && vm.Ascending41==direction,
+            "retain the dispatch list while choosing a destination");
         vm.MarchRows[1].ExecuteChoose();Check(!vm.Confirmable && vm.Footer.Contains("名额"),"no overbooking");
         vm.MarchRows[0].ExecuteChoose();room=2;vm.ExecuteCommit();
         Check(vm.MarchTargets && b.Marching.Count==0,"capacity rechecked on confirmation");
@@ -45,6 +78,9 @@ internal static partial class Scenarios
         Check(vm.MarchReview && vm.Confirmable && vm.MarchRows.Count==6 && vm.MorePages,"dispatch review paged");
         views["march-review"]=CaptureDesk(vm);
         vm.ExecuteDetailNext();Check(vm.MarchRows[0].Person.No==7 && !vm.MorePages,"list second page");
+        vm.ExecuteMarchSend();vm.ExecuteReverse41();vm.ExecuteSort();
+        Check(vm.MarchReview && vm.MarchRows[0].Person.No==7 && !vm.SortOpen && vm.Ascending41==direction,
+            "retain review page when the player presses the dispatch button again");
         vm.ExecuteBack();vm.ExecuteBack();vm.ExecuteMarchPick();
         Check(!vm.Picking31 && b.Marching.Count==0 && vm.MarchTools,"back does not issue");
         vm.ExecuteOwnCamp();Command27(vm,"现役成员");
@@ -66,7 +102,11 @@ internal static partial class Scenarios
         vm.ReadHour=()=>600;vm.PlanMarch=people=>new List<MarchPlan>{Plan31(people,March.Main)};
         vm.SectionTabs[2].ExecuteChoose();
         Check(vm.RecordAction=="调回主队" && vm.CanOpenRecord,"personal recall");
-        vm.ExecuteRecord();vm.ExecuteCommit();
+        vm.ExecuteRecord41();
+        Check(vm.PickOpen && vm.PickRows.Single().Person.Detached,"only the detached soldier is eligible for this recall");
+        vm.PickRows[0].ExecuteChoose();vm.ExecutePickAccept();
+        Check(vm.MarchReview && !b.Marching.Any(),"review detached recall before issuing");
+        vm.ExecuteCommit();
         Check(b.Marching.Single().Detached && b.Marching.Single().Marching.To==March.Main,"recall issued from roster");
         vm.OnFinalize();
         var g=new Book(317){Initialized=true};
@@ -75,7 +115,9 @@ internal static partial class Scenarios
         g.GiveOrders(Plan31(g.All.Take(1)),"昨日");
         vm=new RosterVM(g,51,"今日","陈昭",x=>{},(id,no)=>"");
         vm.ReadHour=()=>600;vm.PlanRecall=p=>RecallPlan.Route(10,600);vm.Sections[1].ExecuteChoose();
-        vm.ExecuteSelectAll();vm.ExecuteCallGroup();vm.ExecuteCommit();
+        vm.ExecuteSelectAll();vm.ExecuteCallGroup();vm.ExecuteSort();vm.ExecuteReverse41();
+        Check(vm.RecallSheet && !vm.SortOpen && vm.Confirmable && !g.Orders().Any(),"pending recall remains uncommitted and visible");
+        vm.ExecuteCommit();
         Check(g.Orders().Single()==g.All[1] && !g.All[0].Ordered && g.All[0].OnMarch && vm.OrderLabel=="调令 2",
             "bulk garrison orders skip those already assigned to another party");
         vm.OnFinalize();

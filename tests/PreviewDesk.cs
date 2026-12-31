@@ -12,7 +12,7 @@ internal static partial class Scenarios
     // Feed the offline preview the same properties as the Gauntlet bindings.
     private static object CaptureDesk(object obj)
     {
-        if(obj==null || obj is string || obj is float || obj is bool || obj is int)return obj;
+        if(obj==null || obj is string || obj is float || obj is uint || obj is bool || obj is int)return obj;
         var list=obj as IEnumerable;
         if(list!=null)return list.Cast<object>().Select(CaptureDesk).ToArray();
         var output=new Dictionary<string,object>();

@@ -98,6 +98,28 @@ namespace YiGuMuster
                 return label+"  ·  "+visible.Count+" 人";
             }
         }
+        private bool reverse41;
+        [DataSourceProperty] public bool MetricView41 {get{return !InBattle;}}
+        [DataSourceProperty] public bool ScopeView41 {get{return InBattle;}}
+        [DataSourceProperty] public string SortMetric41 {get{return sorting[sort];}}
+        [DataSourceProperty] public bool Ascending41 {get{return reverse41!=(sort==3);}}
+        [DataSourceProperty] public bool Descending41 {get{return !Ascending41;}}
+        // Sorting rebuilds the card and clears the right-hand form. Preserve
+        // an unfinished edit or order until the player commits or backs out.
+        private bool KeepDraft41()
+        {
+            if(!Confirmable && !MarchSheet && !RecallSheet)return false;
+            Tip(Editing?"请先保存修改，或取消编辑。":
+                MarchSheet || RecallSheet || OrderPanel?"请先办完当前调令，或返回名册。":"请先确认或取消当前操作。");
+            return true;
+        }
+        public void ExecuteReverse41()
+        {
+            if(!NormalView || InBattle || PickOpen || SortOpen || JumpOpen || KeepDraft41())return;
+            reverse41=!reverse41;
+            SortPeople();
+            Tip(sorting[sort]+"  ·  "+(sort==0 || sort==3?(Ascending41?"从老到新":"从新到老"):(Ascending41?"从低到高":"从高到低")));
+        }
         [DataSourceProperty] public string SortTitle {get{return InBattle?"筛选 · "+BattleFilterTitle:"排序 · "+sorting[sort];}}
         private readonly MBBindingList<RosterChoiceVM> sortOptions=new MBBindingList<RosterChoiceVM>();
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> SortOptions {get{return sortOptions;}}
@@ -148,7 +170,34 @@ namespace YiGuMuster
             BuildSectionTabs();
             Filter();
         }
-        private void Notify(params string[] names) {foreach(var name in names) OnPropertyChanged(name);}
+        [DataSourceProperty] public bool MainShown41 {get{return NormalView && !PickOpen;}}
+        [DataSourceProperty] public bool HallShown41 {get{return HallVisible && !KitOpen41 && !PickOpen;}}
+        [DataSourceProperty] public bool ArchiveShown41 {get{return ArchiveOpen && !PickOpen;}}
+        [DataSourceProperty] public bool DutyShown41 {get{return DutyOpen && !PickOpen;}}
+        private void Notify(params string[] names)
+        {
+            foreach(var name in names)
+            {
+                OnPropertyChanged(name);
+                if(name=="NormalView")OnPropertyChanged("MainShown41");
+                if(name=="HallVisible")OnPropertyChanged("HallShown41");
+                if(name=="ArchiveOpen")OnPropertyChanged("ArchiveShown41");
+                if(name=="DutyOpen")OnPropertyChanged("DutyShown41");
+            }
+        }
+        public void ExecuteRecord41()
+        {
+            if(!ShowCard || PickOpen || Nominee!=null)return;
+            var current=Card.Person;
+            if(CompanionCard || current.OnMarch || current.Ordered || CanCallGroup)
+            {ExecuteRecord();return;}
+            if(current.Stationed){PickRecall41();return;}
+            if(current.Detached){PickMarch41(true);return;}
+            PickOne41("册封为同伴",book.All.Where(p=>Commission.Eligible(p)),p=>{
+                if(Nominee!=null || !Commission.Eligible(p))return;
+                Nominee=p;requestClose(false);
+            },"核对册封",p=>p.TotalKills+" 杀   ·   参战 "+p.CombatCount+" 场");
+        }
         private void ChooseSection(RosterChoiceVM tab)
         {
             SwitchSection(Int32.Parse(tab.Key));
@@ -217,7 +266,7 @@ namespace YiGuMuster
                 Soldiers.Add(SoldierRow(p));
             }
             ChoosePerson(Soldiers.Count==0?null:Soldiers[Math.Min(at,Soldiers.Count-1)]);
-            Notify("ListHeader","SortTitle","PeoplePaged","SoldierPage","HavePrevious","HaveNext","EmptyHint","FallenAction");
+            Notify("MetricView41","ScopeView41","SortMetric41","Ascending41","Descending41","ListHeader","SortTitle","PeoplePaged","SoldierPage","HavePrevious","HaveNext","EmptyHint","FallenAction");
         }
         private void ChoosePerson(RosterChoiceVM row)
         {
@@ -275,7 +324,7 @@ namespace YiGuMuster
         {
             if(JumpOpen)return;
             if(SortOpen){ExecuteCloseSort();return;}
-            if(!NormalView)return;
+            if(!NormalView || PickOpen || KeepDraft41())return;
             var labels=InBattle?scopes:sorting;
             sortOptions.Clear();
             for(int i=0;i<labels.Length;i++)
@@ -293,10 +342,10 @@ namespace YiGuMuster
         {
             if(!SortOpen || !sortOptions.Contains(option))return;
             ExecuteCloseSort();
-            if(option.Active)return;
+            if(option.Active || KeepDraft41())return;
             int value=Int32.Parse(option.Key);
             if(InBattle)scope=value;
-            else sort=value;
+            else {sort=value;reverse41=false;}
             SortPeople();
             if(InBattle)BattleListHint();
         }

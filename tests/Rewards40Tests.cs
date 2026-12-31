@@ -61,6 +61,7 @@ internal static partial class Scenarios
         report.Rows.Add(new WarRow{No=2,Unit=a.Unit,Fought=false});
         report.Rows.Add(new WarRow{No=3,Unit=a.Unit,Fought=true,Officers=new[]{"吕布"}});
         report.Rows.Add(new WarRow{No=4,Unit=a.Unit,Fought=true});
+        report.Rows.Add(new WarRow{No=dead.No,Unit=dead.Unit,Fought=true,Dead=true,Kills=2});
         a.Bolstered40=b.All[2].Bolstered40=true;
         b.Reports.Add(report);b.SettleRewards40(report);
         Check(!a.Inspired40 && !a.Bolstered40 && b.All[1].Inspired40 && !b.All[2].Inspired40 && b.All[3].Inspired40,
@@ -78,21 +79,35 @@ internal static partial class Scenarios
         var vm=new RosterVM(b,45,"今日","主公",_=>{},(k,n)=>"");
         vm.RewardPurse40=()=>purse;
         vm.OpenReport(report);vm.ExecuteHall40();
+        CommandClick40(vm,"阵亡将士");
+        Check(vm.PickOpen && !vm.PickMulti && vm.PickRows.Single().Person==dead && vm.PickInfo.Contains("已抚恤"),
+            "one-click fallen list uses the battle snapshot and current relief receipt");
+        vm.ExecutePickCancel();
         CommandClick40(vm,"本场论功行赏");
-        Check(vm.HallRows[1].Title==b.All[2].Name,"officer victory takes priority on the battle page");
-        CommandClick40(vm,b.All[2].Name);CommandClick40(vm,"赏赐军资");
+        Check(vm.PickOpen && !vm.PickCanAccept && vm.PickRows.Count==4 && vm.PickRows[0].Person==b.All[2] &&
+            vm.PickRows[1].Person==a && vm.PickInfo.Contains("破将 1"),"officer victory takes priority on the battle page");
+        vm.ExecutePickSort();vm.ExecutePickKills();
+        Check(vm.PickRows[0].Person==a && vm.PickRows[0].Count=="本场 5 杀" && vm.PickRows[1].Person==dead,
+            "ranking by kills uses the chosen battle's results");
+        vm.PickSearch="本场阵亡";
+        Check(vm.PickRows.Single().Person==dead && vm.PickInfo.Contains("2 杀"),"search casualties by report, not career");
+        vm.PickSearch="破将";
+        vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
+        Check(!vm.PickOpen && vm.HallSubject==b.All[2].Name,"reward the chosen soldier");
+        CommandClick40(vm,"赏赐军资");
         Check(vm.HallAsk && gold==1360,"review does not spend money");
         vm.ExecuteHallBack();Check(gold==1360 && !b.All[2].Inspired40,"cancel payment");
         CommandClick40(vm,"赏赐军资");gold=1380;vm.ExecuteHallYes();
         Check(gold==1380 && !b.All[2].Inspired40,"recheck player money on confirmation");
         CommandClick40(vm,"赏赐军资");vm.ExecuteHallYes();vm.ExecuteHallYes();
         Check(gold==1280 && b.All[2].Inspired40,"command confirms exact person once");
-        vm.ExecuteHallHome();CommandClick40(vm,"战场与加成");
+        vm.ExecuteHallHome();vm.HallSearch="战场与加成";CommandClick40(vm,"战场与加成");
         CommandClick40(vm,"详细战况");
         bool previous=b.Training40;
         CommandClick40(vm,"军官与师承加成");
         Check(b.HeraldMode40==2 && b.Training40!=previous,"configure feed and training");
-        vm.ExecuteHallClose();vm.Sections[3].ExecuteChoose();vm.ExecuteHall40();vm.ExecuteHallReward();
+        vm.ExecuteHallClose();vm.Sections[3].ExecuteChoose();vm.ExecuteHall40();vm.ExecuteDossierReward();
+        vm.PickSearch="#"+dead.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
         CommandClick40(vm,"追授称号");vm.HallAnswer="许昌义士";vm.ExecuteHallYes();
         Check(dead.CustomTitle=="许昌义士" && dead.History.Last().Contains("追授") && dead.Compensated40,
             "posthumous custom title and existing relief remain independent");

@@ -51,6 +51,7 @@ internal static partial class Scenarios
         Check(!b.Lock40 && g.Modifier=="rare" && g.Alias=="定军" && b.IsPupil40(q,p),"quality and school survive");
         Check(b.Transfer40(p,q,g,"初四")!=null,"living mentor cannot be looted");
         p.Exit="阵亡";p.LeftDay=44;b.Members(p.Kind).Remove(p);
+        CheckGearHeirs41(ViaSave(b));
         Check(b.Transfer40(p,b.All[2],g,"初四")!=null && b.Transfer40(p,q,g,"初四")==null &&
             b.Transfer40(p,q,g,"初四")!=null && bag.Qty==0 && b.Gear40.Count==1 && g.Owner==2,"one inherited receipt");
         b=ViaSave(b);q=b.All[1];g=b.Gear40.Single();
@@ -77,6 +78,37 @@ internal static partial class Scenarios
             writes==1 && b.Gear40.Count==0 && b.Recover40(q,g,bag,"初七")!=null && bag.Qty==0,"no second companion handoff or refund");
         bag.Qty=3;bag.Extra=true;
         Check(b.Issue40(b.All[2],Blade40(),bag,"初八")!=null && b.Lock40,"ambiguous inventory is frozen");
+    }
+    private static void CheckGearHeirs41(Book b)
+    {
+        var teacher=b.All[0];var heir=b.All[1];var g=b.Gear40.Single();
+        b.All[2].Name=heir.Name;
+        var vm=new RosterVM(b,44,"初四","主公",_=>{},(k,n)=>"");
+        vm.ExecuteHall40();CommandClick40(vm,"全军军械簿");
+        vm.HallRows.Single(x=>x.Count=="遗物").ExecuteChoose();
+        Action choose=()=>{
+            CommandClick40(vm,"传给弟子");
+            Check(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept && vm.PickRows.Single().Person==heir &&
+                vm.PickInfo.Contains("定军"),"only the actual pupil can inherit a relic, not a namesake");
+            vm.PickRows[0].ExecuteChoose();
+        };
+        choose();vm.ExecutePickCancel();
+        Check(!vm.PickOpen && g.Owner==teacher.No && vm.HallTitle.EndsWith("兵器一"),"cancel returns to the inspected relic");
+        choose();heir.Post="guard";vm.ExecutePickAccept();
+        Check(!vm.HallAsk && g.Owner==teacher.No,"recheck service when accepting a pupil");
+        heir.Post="";
+        var spare=Blade40();var bag=new MockBag40();
+        Check(b.Issue40(heir,spare,bag,"初四")==null,"fill the intended slot");
+        CommandClick40(vm,"传给弟子");
+        Check(!vm.PickOpen && vm.HallHint.Contains("已占用"),"occupied slots prevent inheritance");
+        Check(b.Recover40(heir,spare,bag,"初四")==null,"free the slot");
+        choose();vm.ExecutePickAccept();
+        Check(vm.HallAsk && vm.HallInfo.Contains(heir.Number) && g.Owner==teacher.No,"review does not change custody");
+        vm.ExecuteHallBack();
+        choose();vm.ExecutePickAccept();vm.ExecuteHallYes();vm.ExecuteHallYes();
+        Check(!vm.HallAsk && vm.HallTitle=="全军军械簿" && g.Owner==heir.No && b.Gear40.Count==1 &&
+            bag.Qty==1 && g.Trail.Count(x=>x.Contains("传予"))==1,"inherit once, then return to the equipment ledger");
+        vm.ExecuteHallClose();vm.OnFinalize();
     }
     private static void CheckRealBag40(Book b)
     {

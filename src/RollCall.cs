@@ -100,6 +100,8 @@ namespace YiGuMuster
         }
         private void AssignParade()
         {
+            if(!parade || assigned || owner!=MusterBehavior.Live || Mission==null ||
+                MissionType.Current!=Mission || Mission.MissionEnded || Mission.IsMissionEnding)return;
             // Yigu fills _soldiers after SpawnAgent returns. Wait for its
             // AfterStart batch before looking up troop types and assigning IDs.
             var bodies=new List<Agent>();
@@ -119,7 +121,27 @@ namespace YiGuMuster
                 if(p!=null) entries[a]=new Tag{Body=a,Person=p};
             }
             today=MusterBehavior.Today;
+            // Expose the finished mapping before the engine refreshes visuals.
+            // A conversation lookup in a refresh callback must not assign twice.
             assigned=true;
+            if(book.Lock40 || book.Gear40.Count==0)return;
+            var gear=new ParadeGear41(book);
+            foreach(var a in bodies)
+            {
+                Tag tag;
+                if(!entries.TryGetValue(a,out tag))continue;
+                try
+                {
+                    if(a.Mission!=Mission || !a.IsActive() || a.Character==null)continue;
+                    var kit=gear.Take(tag.Person,a.Character.StringId);
+                    // Never invoke the combat path (health and battle bonuses).
+                    if(kit==null)continue;
+                    Stock40.Outfit(a,kit,true);
+                    Debug.Print("[YiGuMuster] Parade kit #"+tag.Person.Number+" "+tag.Person.Name+
+                        " agent="+a.Index+" "+String.Join(", ",kit.ConvertAll(g=>CombatGear41.Trace(a.SpawnEquipment,g))));
+                }
+                catch(Exception e){Debug.Print("[YiGuMuster] Parade gear #"+tag.Person.No+": "+e);}
+            }
         }
         public override void OnMissionScreenInitialize()
         {

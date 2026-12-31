@@ -27,7 +27,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool MarchReview {get{return MarchSheet && detail!=31;}}
         [DataSourceProperty] public bool MarchSendable {get{return picking31 && picks31.Count!=0;}}
         [DataSourceProperty] public string MarchSendLabel {get{return "调遣 "+picks31.Count+" 人";}}
-        [DataSourceProperty] public string MarchShortcut {get{return section==12?"整营调遣":HaveCard && Card.Person.OnMarch?"调令列表":"调遣此人";}}
+        [DataSourceProperty] public string MarchShortcut {get{return section==12?"整营调遣":HaveCard && Card.Person.OnMarch?"调令列表":"单人调遣";}}
         [DataSourceProperty] public string MarchHead {get;private set;}
         [DataSourceProperty] public string MarchSub {get;private set;}
         [DataSourceProperty] public string MarchFoot {get;private set;}
@@ -49,7 +49,7 @@ namespace YiGuMuster
         }
         public void ExecuteMarchPick()
         {
-            if(!MarchTools && !picking31)return;
+            if((!MarchTools && !picking31) || PickOpen || KeepDraft41())return;
             bool next=!picking31;
             ResetMarchChoice();picking31=next;Redraw(false);
             Tip(next?"点姓名增减。切换兵种保留选择，切换名册栏目退出选兵。":"已退出调遣选兵，战斗自选队保持原样。");
@@ -62,19 +62,19 @@ namespace YiGuMuster
         }
         public void ExecuteMarchAll()
         {
-            if(!picking31)return;
+            if(!picking31 || KeepDraft41())return;
             int before=picks31.Count;
             foreach(var p in visible.Where(Available31))picks31.Add(p);
             Redraw(false);Tip("按当前筛选跨页新增 "+(picks31.Count-before)+" 人，保留其他兵种的选择。");
         }
         public void ExecuteMarchClear()
         {
-            if(!picking31)return;
+            if(!picking31 || KeepDraft41())return;
             picks31.Clear();Redraw(false);Tip("已清空调遣选择，未修改已有调令。");
         }
         public void ExecuteMarchShortcut()
         {
-            if(!MarchTools)return;
+            if(!MarchTools || PickOpen || KeepDraft41())return;
             if(section==12 && rosterCamp!=null)
             {
                 var all=book.CorpsMembers(rosterCamp);
@@ -86,11 +86,21 @@ namespace YiGuMuster
             }
             if(!HaveCard)return;
             if(Card.Person.OnMarch){ExecuteOrders();return;}
-            StartMarch(new List<Person>{Card.Person},false);
+            PickMarch41(false);
+        }
+        private void PickMarch41(bool home)
+        {
+            var pool=book.All.Where(p=>Available31(p) && (!home || p.Detached)).ToList();
+            if(pool.Count==0){Tip("暂无可调动的将士，请核对现役军籍和已有调令。");return;}
+            PickOne41(home?"从分队调回主队":"单人调遣",pool,p=>{
+                if(!HaveCard || !Available31(p) || (home && !p.Detached))
+                {Tip("军籍或调令已变，请重新选择。");return;}
+                StartMarch(new List<Person>{p},home);
+            },home?"核对调回":"选择去向",p=>March.Origin(p)+(p.Wounded?" · 负伤":""));
         }
         public void ExecuteMarchSend()
         {
-            if(MarchSendable)StartMarch(picks31.OrderBy(p=>p.No).ToList(),false);
+            if(MarchSendable && !KeepDraft41())StartMarch(picks31.OrderBy(p=>p.No).ToList(),false);
         }
         private void StartMarch(List<Person> selected,bool home)
         {

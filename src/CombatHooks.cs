@@ -206,6 +206,8 @@ namespace YiGuMuster
             private readonly HashSet<Agent> removed = new HashSet<Agent>();
             private readonly MusterSquad squad = new MusterSquad();
             private readonly Herald40 herald;
+            private readonly CombatGear41 gear;
+            private readonly MissionWithdrawal withdrawal=new MissionWithdrawal();
             private bool entered;
 
             internal BattleRecorder(MusterBehavior owner, MapEvent battle, PartyBase main)
@@ -214,6 +216,8 @@ namespace YiGuMuster
                 this.battle = battle;
                 this.main = main;
                 herald=new Herald40(owner.HeraldBook40);
+                gear=new CombatGear41(owner.HeraldBook40);
+                owner.ObserveWithdrawal(battle,withdrawal);
             }
 
             private bool Current
@@ -221,11 +225,35 @@ namespace YiGuMuster
                 get { return MusterBehavior.Live == owner && !battle.IsFinalized && main.MapEvent == battle; }
             }
 
+            // Called on an accepted withdrawal, unlike the leave request
+            // (which can be cancelled) and routine cleanup after a victory.
+            public override void OnRetreatMission()
+            {
+                if(entered && Current && Mission!=null && !Mission.MissionEnded)
+                    withdrawal.Retreat(Mission.MissionResult);
+            }
+            public override void OnMissionResultReady(MissionResult result)
+            {
+                withdrawal.Result(result);
+            }
+            public override void OnSurrenderMission()
+            {
+                withdrawal.Cancel();
+            }
+
             public override void OnMissionTick(float dt)
             {
+                if(gear.Waiting)
+                {
+                    try{if(Current)gear.Inspect(Mission,entered);else gear.Clear();}
+                    catch(Exception e){gear.Clear();Log(e);}
+                }
                 if(!entered && Current && Mission.CombatType==Mission.MissionCombatType.Combat &&
                     (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
-                {entered=true;owner.Fighting(battle);}
+                {
+                    entered=true;owner.Fighting(battle);
+                    try{gear.DeploymentLog();}catch(Exception e){Log(e);}
+                }
                 if(entered && herald.Enabled)
                 {
                     try
@@ -286,10 +314,15 @@ namespace YiGuMuster
                     soldiers.Add(agent, troop);
                     if(p!=null)
                     {
+                        // Clothing does not depend on labels, squad membership or
+                        // the battle herald. Only the initial build applies bonuses.
+                        try{gear.Build(agent,p);}
+                        catch(Exception e){Log(e);}
+                        try{owner.Benefits40(agent,p);}
+                        catch(Exception e){Log(e);}
                         herald.Bind(agent,p);
                         squad.Register(agent,p);
                         RollCall.InBattle(Mission,agent,p);
-                        owner.Outfit40(agent,p);
                     }
                 }
                 catch (Exception e) { Log(e); }
@@ -300,6 +333,7 @@ namespace YiGuMuster
             {
                 try
                 {
+                    gear.Forget(affectedAgent);
                     squad.Forget(affectedAgent);
                     bool died = agentState == AgentState.Killed;
                     if ((!died && agentState != AgentState.Unconscious) || !Current ||
@@ -365,12 +399,14 @@ namespace YiGuMuster
 
             public override void OnAgentDeleted(Agent agent)
             {
+                gear.Forget(agent);
                 squad.Forget(agent);
                 base.OnAgentDeleted(agent);
             }
 
             public override void OnClearScene()
             {
+                gear.Clear();
                 herald.Stop();
                 squad.Reset();
                 base.OnClearScene();

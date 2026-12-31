@@ -108,7 +108,10 @@ namespace YiGuMuster
         }
         internal bool DismissDetail()
         {
-            if(HallOpen){ExecuteHallBack();return true;}
+            if(PickOrderOpen){ExecutePickSort();return true;}
+            if(KitReady){ExecuteKitCancel();return true;}
+            if(PickOpen){ExecutePickCancel();return true;}
+            if(HallOpen){ExecuteHallBack();return true;} // includes the command desk
             if(JumpOpen){ExecuteJumpCancel();return true;}
             if(SortOpen){ExecuteCloseSort();return true;}
             if(ArchiveOpen){ExecuteArchiveBack();return true;}
@@ -155,7 +158,7 @@ namespace YiGuMuster
             if(section==1 || target==1){ClearRecallSelection();batch=false;}
             bool changedMode=section>=8 || target>=8;
             if(target!=12)rosterCamp=null;
-            section=target;sort=section==5?1:0;scope=0;
+            section=target;reverse41=false;sort=section==5?1:0;scope=0;
             if(changedMode){search="";OnPropertyChangedWithValue("","SearchText");}
             if(InBattle||ColumnTabs)batch=false;
             foreach(var tab in SectionTabs)tab.Active=tab.Key==section.ToString();
@@ -202,7 +205,7 @@ namespace YiGuMuster
                 case 8:metric=OfficerDefeats;break;
                 default:metric=p=>p.No;break;
             }
-            return view.OrderByDescending(metric).ThenBy(p=>p.No);
+            return reverse41?view.OrderBy(metric).ThenByDescending(p=>p.No):view.OrderByDescending(metric).ThenBy(p=>p.No);
         }
         private string Metric(Person p)
         {

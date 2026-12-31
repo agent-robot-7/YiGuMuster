@@ -83,23 +83,149 @@ internal class MovieProbe
         var button=Visible(root).OfType<ButtonWidget>().Single(b=>!b.IsDisabled &&
             (label!="收藏" || b.GlobalPosition.X>root.GlobalPosition.X+root.Size.X*.55f) &&
             Visible(b).OfType<TextWidget>().Any(t=>t.Text==label));
+        CheckButton(ui,button,label);
+    }
+    static void CheckButton(UIContext ui,ButtonWidget button,string label)
+    {
         var caption=Visible(button).OfType<TextWidget>().First(x=>x.Text==label);
-        var manager=ui.EventManager;
-        var find=manager.GetType().GetMethod("GetWidgetAtPositionForEvent",BindingFlags.NonPublic|BindingFlags.Instance);
         foreach(string name in new[]{"MousePressed","MouseReleased"})
         {
-            var evt=Enum.Parse(find.GetParameters()[0].ParameterType,name);
             var point=caption.GlobalPosition+caption.Size*.5f;
-            var hit=(Widget)find.Invoke(manager,new object[]{evt,point});
+            var hit=PointerTarget(ui,caption,name);
             Expect(hit==button,label+" "+name+" at "+point+" routed to "+
                 (hit==null?"nothing":hit.GetType().Name+" "+hit.GlobalPosition+" "+hit.Size));
         }
+    }
+    static Widget PointerTarget(UIContext ui,Widget caption,string action)
+    {
+        var manager=ui.EventManager;
+        var find=manager.GetType().GetMethod("GetWidgetAtPositionForEvent",BindingFlags.NonPublic|BindingFlags.Instance);
+        var evt=Enum.Parse(find.GetParameters()[0].ParameterType,action);
+        return (Widget)find.Invoke(manager,new object[]{evt,caption.GlobalPosition+caption.Size*.5f});
+    }
+    // On the appointment page the same caption occurs in several rows.
+    // Resolve fresh widgets after each redraw and target a visible position,
+    // not the first binding with this command or a stale item in the VM.
+    static ButtonWidget DutyButton(Widget root,string label,int index=0)
+    {
+        var choices=Visible(root).OfType<ButtonWidget>().Where(b=>!b.IsDisabled &&
+            Visible(b).OfType<TextWidget>().Any(t=>t.Text==label))
+            .OrderBy(b=>b.GlobalPosition.Y).ThenBy(b=>b.GlobalPosition.X).ToArray();
+        Expect(index<choices.Length,"appointment button "+label+" #"+(index+1)+" of "+choices.Length);
+        return choices[index];
+    }
+    static void PressDuty(UIContext ui,Widget root,Action tick,string label,int index=0)
+    {
+        var button=DutyButton(root,label,index);
+        CheckButton(ui,button,label);
+        InvokeClick(button);
+        tick();
+    }
+    static string Appoint(UIContext ui,Widget root,Action tick,RosterVM vm,string action)
+    {
+        // A name must not accidentally appoint the soldier. Only the explicit
+        // action on the right may execute that row's order.
+        var rows=vm.DutyPeople.Where(x=>x.Count==action).ToArray();
+        Expect(rows.Length>=2,"two distinct choices for "+action);
+        for(int i=0;i<rows.Length;i++)CheckButton(ui,DutyButton(root,action,i),action);
+        var chosen=rows[1];
+        var button=DutyButton(root,action,1);
+        var name=Visible(root).OfType<TextWidget>().Where(t=>t.Text==chosen.Title)
+            .OrderByDescending(t=>t.GlobalPosition.X).First();
+        Expect(name.GlobalPosition.X+name.Size.X<=button.GlobalPosition.X+1 &&
+            Math.Abs(name.GlobalPosition.Y+name.Size.Y*.5f-button.GlobalPosition.Y-button.Size.Y*.5f)<button.Size.Y,
+            "name aligned with second "+action+" button");
+        Expect(PointerTarget(ui,name,"MousePressed")!=button && PointerTarget(ui,name,"MouseReleased")!=button,
+            "reading a name cannot issue an order");
+        PressDuty(ui,root,tick,action,1);
+        Expect(vm.DutyOpen && !vm.DutyPlan && vm.DutyIncumbent==chosen.Title,"appointed the selected row: "+chosen.Title);
+        return chosen.Title;
+    }
+    static void CheckAppointments(UIContext ui,Widget root,Action tick,RosterVM vm,Book book,Person friend)
+    {
+        Action<string> press=label=>PressDuty(ui,root,tick,label);
+        var camp=book.CorpsOf(friend);
+        press("军府");press("军职任免");press("一键编伍");
+        Expect(vm.DutyPlan && !book.Commands40.ContainsKey(camp),"no seats committed before approval");
+        press("确认编任");
+        var c=book.Commands40[camp];
+        Expect(vm.DutyOpen && !vm.DutyPlan && c.Seats.Count==12 && c.Posts.Count==3 &&
+            c.Posts.Values.All(p=>p.Chief!=0),"twelve soldiers yield two squads and one section");
+        press("什长");
+        Expect(vm.DutyPosts.Count==1 && vm.DutyPosts[0].Count=="什长" && vm.DutyPostName=="第1什 · 什长","section filter");
+        press("伍长");
+        Expect(vm.DutyPosts.Count==2 && vm.DutyPosts.All(p=>p.Count=="伍长"),"squad filter");
+        press("第2伍");
+        var candidate41=vm.DutyPeople[0].Person;
+        press(vm.DutyPeople[0].Title);
+        Expect(vm.PickOpen && vm.PickCanAccept && vm.PickCard.Person==candidate41,"inspect a candidate with full card");
+        press("取消");
+        int key=Command40.Key(5,0),prior=c.Posts[key].Chief;
+        Expect(vm.DutyPostName=="第2伍 · 伍长" && vm.DutyIncumbent==book.All[prior-1].Name,"second squad incumbent");
+        press("阶数");
+        Expect(vm.PickOpen && vm.PickRank && !vm.PickCanAccept && vm.PickRows.All(x=>x.Person.No!=prior),
+            "choose the replacement by tier without including the current incumbent");
+        press("原序");press("军籍");Expect(vm.PickSortLabel=="军籍" && !vm.PickOrderOpen,"choose picker metric");
+        press("排序");Expect(vm.PickUp,"reverse picker sort");
+        press("类别");Expect(vm.PickRole,"switch to role");
+        press("文化");Expect(vm.PickCulture,"switch to culture");
+        press("名称");Expect(vm.PickName,"switch to unit name");
+        press("取消");Expect(vm.DutyOpen && c.Posts[key].Chief==prior,"cancel leaves the incumbent unchanged");
+        string chosen=Appoint(ui,root,tick,vm,"改任");
+        Expect(c.Posts[key].Chief!=prior && book.All[c.Posts[key].Chief-1].Name==chosen,"reassign this squad only");
+        press("撤销");
+        Expect(c.Posts[key].Chief==prior && vm.DutyIncumbent==book.All[prior-1].Name,"undo reassignment");
+        press("卸任");
+        Expect(c.Posts[key].Chief==0 && vm.DutyIncumbent=="待任","vacate the selected squad");
+        press("撤销");Expect(c.Posts[key].Chief==prior,"undo removal");
+        press("将领");
+        Expect(vm.DutyPosts.Count==2 && vm.DutyPosts.Any(x=>x.Title=="主将") && vm.DutyPosts.Any(x=>x.Title=="副将"),
+            "show the two general posts");
+        press("主将");
+        Expect(vm.DutyPostName=="主将" && vm.DutyIncumbent=="待任","commander vacancy");
+        press("册封同伴");Expect(vm.DutyRaised && vm.DutyNoApplicants,"filter promoted officers");
+        press("全部将领");Expect(vm.DutyEvery && vm.DutyPeople.Count==2,"all generals restored");
+        string general=Appoint(ui,root,tick,vm,"任命");
+        Expect(camp.ChiefName==general && camp.DeputyName=="","appoint the selected general");
+        press("撤销");Expect(camp.ChiefName=="" && camp.ChiefId=="","undo general appointment");
+        press("全部");Expect(vm.DutyPosts.Any(x=>x.Count=="伍长") && vm.DutyPosts.Any(x=>x.Count=="什长"),"show all ranks");
+        press("只看空缺");
+        Expect(vm.DutyVacancies && vm.DutyPosts.Count==2 && vm.DutyPosts.All(p=>p.Subtitle=="待任"),"incumbents hidden under vacancy filter");
+        press("返回军府");Expect(!vm.DutyOpen && vm.HallBrowse,"leave appointment page");
+        press("返回名册");Expect(vm.ShowCard && vm.Card.Person==friend,"appointment page retained the selected soldier");
+
+        // A separate garrison lets us exercise the alternative confirmation
+        // without resetting any posts or discarding pending recall orders.
+        var guard=book.All.Where(p=>p.Stationed).Take(5).ToArray();
+        press("部曲");press("新建部曲");
+        Expect(vm.PickMulti && !vm.PickCanAccept && vm.PickNext,"choose founders without preselecting a party");
+        foreach(var p in guard)
+        {
+            vm.PickSearch="#"+p.Number;tick();
+            Expect(vm.PickRows.Single().Person==p,"garrison candidate by number");
+            vm.PickRows[0].ExecuteChoose();tick();
+        }
+        press("核对名单");
+        Expect(vm.Drafting && vm.ArchiveText.Contains("新建部曲  5 人") && book.Corps.Count==1,"review founders before naming");
+        vm.ArchiveDraft="洛阳卫";tick();press("确认建营");
+        var other=book.CorpsOf(guard[0]);
+        Expect(other!=null && book.CorpsMembers(other).SequenceEqual(guard),"founders assigned to new garrison camp");
+        press("军职任免");Expect(vm.DutyCamp=="洛阳卫","current camp takes priority over the underlying soldier");
+        press("一键编伍");press("只编伍");
+        Expect(!vm.DutyPlan && book.Commands40[other].Seats.Count==5 && book.Commands40[other].Posts.Single().Value.Chief==0 &&
+            c.Posts.Values.All(p=>p.Chief!=0) && book.Orders().Count()==11,"organize only leaves a vacancy and preserves the other camp and orders");
+        press("返回部曲");Expect(vm.AtCamp && vm.ArchiveTitle.Contains("洛阳卫"),"return to garrison company");
+        press("返回名册");
     }
     static void Click(Widget root,string label)
     {
         var buttons=Visible(root).OfType<ButtonWidget>().Where(b=>!b.IsDisabled && Visible(b).OfType<TextWidget>().Any(t=>t.Text==label)).ToArray();
         if(buttons.Length!=1)throw new InvalidOperationException("Button "+label+" count "+buttons.Length);
-        typeof(ButtonWidget).GetMethod("HandleClick",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(buttons[0],null);
+        InvokeClick(buttons[0]);
+    }
+    static void InvokeClick(ButtonWidget button)
+    {
+        typeof(ButtonWidget).GetMethod("HandleClick",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(button,null);
     }
     static void Run(string game,string module,string bin)
     {
@@ -181,19 +307,68 @@ internal class MovieProbe
         Expect(titles.First(t=>t.Text=="曹且").Brush.Font.Name=="simkai","body font");
         Expect(Visible(root).Where(t=>t.GetType().Name=="ImageIdentifierWidget").Count()==0,"no accidental portrait requests for empty IDs");
         Expect(Math.Abs(soldiers.GetChild(7).GlobalPosition.Y-soldiers.GetChild(0).GlobalPosition.Y-525*ui.Scale)<2,"eight rows correctly arranged");
-        click("军府");Expect(vm.HallBrowse && vm.HallSubject==officer.Name && shows("军职与编伍") && shows("军府首页"),"open hall on current soldier");
-        click("军职与编伍");Expect(vm.HallTitle=="部曲军职" && shows("编伍"),"open command page");
-        click("拜师授艺");click("择师");
-        Expect(vm.HallNext && shows("刘安"),"teacher candidates");
-        click("下一页");Expect(vm.HallPrev && !vm.HallNext,"second page of teachers");
-        click("上一页");click("刘安");
+        vm.OfficerSource=()=>new Dictionary<string,string>{{"demo1","赵云"},{"demo2","关羽"}};
+        Action<string> duty=label=>PressDuty(ui,root,tick,label);
+        Action<Person> pickOne=p=>{
+            Expect(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept,"pick one soldier without silently choosing the open card");
+            vm.PickSearch="#"+p.Number;tick();
+            Expect(vm.PickRows.Single().Person==p,"one candidate by military id");
+            duty(p.Name);
+            Expect(vm.PickCanAccept && vm.PickCard.Person==p,"review selected candidate");
+            duty(vm.PickAcceptLabel);
+        };
+        foreach(string shortcut in new[]{"个人兵甲","拜师授艺","封赏"})
+        {
+            duty(shortcut);
+            Expect(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept,"dossier opens picker for "+shortcut);
+            vm.ExecutePickCancel();tick();
+            Expect(vm.ShowCard && vm.Card.Person==officer && !vm.HallOpen,"cancelling keeps the original card");
+        }
+        duty("军府");Expect(vm.HallBrowse && vm.HallSubject==officer.Name && shows("军职任免") && shows("军府首页"),"open hall on current soldier");
+        int lines=book.All.Sum(p=>p.History.Count);
+        duty("军职任免");Expect(vm.DutyOpen && !vm.DutyPlan && shows("一键编伍"),"open appointment page");
+        duty("一键编伍");
+        Expect(vm.DutyPlan && book.Commands40.Count==0 && book.All.Sum(p=>p.History.Count)==lines,"no posts or soldier notes during preview");
+        CheckButton(ui,DutyButton(root,"确认编任"),"确认编任");
+        CheckButton(ui,DutyButton(root,"只编伍"),"只编伍");
+        duty("取消");
+        Expect(vm.DutyOpen && !vm.DutyPlan && book.Commands40.Count==0 && book.All.Sum(p=>p.History.Count)==lines,"cancel organization without appointing");
+        duty("返回军府");Expect(!vm.DutyOpen && vm.HallBrowse && vm.HallSubject==officer.Name,"return from duty preview");
+        duty("拜师授艺");pickOne(officer);
+        Expect(vm.HallBrowse && vm.HallSubject==officer.Name,"choose pupil from hall");
+        duty("择师");
+        Expect(vm.PickOpen && vm.PickNext && vm.PickRows.Any(r=>r.Person==friend),"teacher candidates");
+        vm.ExecutePickNext();tick();Expect(vm.PickPrev && !vm.PickNext,"second page of teachers");
+        vm.ExecutePickPrev();tick();pickOne(friend);
         Expect(vm.HallRows.Count==7 && shows("弓术") && shows("带兵"),"all seven disciplines");
         click("骑战");Expect(vm.HallAsk && shows("立下师约") && shows("确认"),"review training contract");
-        click("取消");Expect(vm.HallBrowse && !book.IsPupil40(officer,friend),"mentor cancellation");
-        click("点验兵甲");Expect(vm.HallRows.Count>0 && shows(vm.HallTitle),"inspect personal equipment");
-        click("下一页");Expect(vm.HallPrev && shows("护手") && shows("披风"),"personal armor slots");
-        click("上一页");Expect(vm.HallNext && shows("兵器一"),"personal weapon slots");
-        click("论功行赏");Expect(vm.HallRows.Count>0 && shows(vm.HallTitle),"inspect rewards");
+        click("取消");Expect(vm.HallBrowse && vm.HallTitle=="选择研习方向" && !book.IsPupil40(officer,friend),"mentor cancellation");
+        duty("点验兵甲");Expect(vm.PickShortcut,"shortcut for previous soldier");duty(vm.PickShortcutLabel);duty(vm.PickAcceptLabel);Expect(vm.HallRows.Count>0 && shows(vm.HallTitle),"inspect personal equipment");
+        Expect(vm.KitOpen41 && shows("护手") && shows("披风") && shows("兵器一"),"all personal slots visible");
+        duty("换人");Expect(vm.PickOpen && shows("查看兵甲") && !shows("部队背包"),"kit hidden during change of subject");
+        duty("取消");Expect(vm.KitOpen41 && shows("部队背包"),"cancel does not lose place");
+        duty("换人");pickOne(friend);
+        Expect(vm.KitOpen41 && vm.HallSubject==friend.Name && shows(vm.KitTitle),"change to another recipient");
+        duty("换人");pickOne(officer);
+        duty("披风");Expect(vm.KitSearch=="披风" && vm.KitDefense,"shoulder filter");
+        duty("全部");Expect(vm.KitAll && vm.KitSearch=="","clear armor filters");
+         var items41=(List<KeyValuePair<Arm40,int>>)typeof(RosterVM).GetField("kitStock",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(vm);
+        var names41=new[]{"大汉围巾","玄色兜鍪","两当铠","精制环首刀","步弓","雕翎箭","坚固的精铁护臂","牛皮战靴","虎纹重甲"};
+        int[] slots41={9,5,6,0,0,0,8,7,6};
+        for(int i=0;i<names41.Length;i++)
+            items41.Add(new KeyValuePair<Arm40,int>(new Arm40{Item="example"+i,Name=names41[i],Slot=slots41[i]},1+i%3));
+        typeof(RosterVM).GetMethod("BagRows41",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(vm,null);tick();
+        duty("大汉围巾");Expect(vm.KitReady && shows("试穿"),"one click tries on a cape");
+        duty("取消");Expect(!vm.KitReady,"cancel preview");
+        vm.TrackKit41(1150,275,true,true,false);vm.TrackKit41(330,345,false,true,false);tick();
+        Expect(vm.KitDragging && !vm.KitReady,"holding an item");
+        vm.TrackKit41(100,351,false,false,true);tick();
+        Expect(vm.KitReady && shows("确认赐装") && vm.KitBody41[1].Status=="试穿","drop into cape slot");
+        CheckPointer(ui,root,"确认赐装");
+        duty("取消");duty("兵器");duty("精制环首刀");duty("兵器四");
+        Expect(vm.KitReady && vm.KitWeapons41[3].Status=="试穿","stage weapon in fourth slot");
+        duty("返回上页");Expect(!vm.KitOpen41 && vm.HallBrowse,"return discards preview without an extra click");
+        duty("论功行赏");pickOne(officer);Expect(vm.HallRows.Count>0 && shows(vm.HallTitle),"inspect rewards");
         click("赐予称号");Expect(vm.HallEdit && vm.HallAnswer=="白马先锋" && shows("确认"),"show title confirmation");
         click("确认");Expect(vm.HallBrowse && officer.CustomTitle=="白马先锋","confirm without a duplicate change");
         click("军府首页");click("返回名册");
@@ -237,11 +412,14 @@ internal class MovieProbe
         click("虎豹骑");Expect(vm.KillFights && shows("共 3 杀") && shows("虎牢关 · 守城战"),"victim battles");
         click("返回汇总");Expect(vm.KillTypes && shows("虎豹骑"),"return to victim types");
         click("查看军籍");Expect(vm.ShowCard,"back to soldier");
-        click("排序 · 军籍");Expect(vm.SortRoster && shows("单场最高") && shows("高阶击杀"),"sort menu");
+        int first41=vm.Soldiers[0].Person.No;
+        click("排序");Expect(vm.Ascending41 && !vm.SortOpen && vm.Soldiers[0].Person.No<first41,"ascending by military number");
+        click("排序");Expect(vm.Descending41 && vm.Soldiers[0].Person.No==first41,"restore newest first");
+        click("军籍");Expect(vm.SortRoster && shows("单场最高") && shows("高阶击杀"),"sort menu");
         click("击败敌将");Expect(vm.Card.Person==officer && shows("击败 2 次"),"officer sort");
-        click("排序 · 击败敌将");
-        click("单场最高");Expect(vm.SortClosed && shows("排序 · 单场最高"),"pick any sort");
-        click("排序 · 单场最高");click("军籍");Expect(vm.SortClosed && shows("排序 · 军籍"),"restore military order");
+        duty("击败敌将");
+        click("单场最高");Expect(vm.SortClosed && shows("单场最高"),"pick any sort");
+        click("单场最高");click("军籍");Expect(vm.SortClosed && shows("军籍"),"restore military order");
         click("类别");click("弓箭手");Expect(vm.GroupRole&&vm.GroupFiltered&&shows("弩骑兵")&&vm.Groups.Count==10,"nine branches");
         click("阶数");click("6 阶");Expect(vm.GroupRank&&vm.GroupFiltered,"rank");
         click("文化");click("幽州");Expect(vm.GroupCulture&&vm.GroupFiltered,"culture");
@@ -275,6 +453,11 @@ internal class MovieProbe
         click("查看军籍");Expect(vm.ShowCard,"return");
         click("军报");Expect(vm.Brief && shows("13") && shows("胜利") && shows("虎豹骑×3"),"battle");
         click("论功行赏");Expect(vm.HallBrowse && shows("本场论功行赏"),"open hall from report");
+        duty("本场论功行赏");
+        Expect(vm.PickOpen && vm.PickRows.Count==2 && vm.PickRows[0].Person==officer &&
+            vm.PickInfo.Contains("13 杀") && vm.PickInfo.Contains("破将 2"),"battle honors use this battle's results");
+        pickOne(officer);Expect(vm.HallTitle.Contains("封赏") && shows("赐予称号"),"review a battle participant");
+        click("返回上页");
         click("返回名册");Expect(vm.Brief && !vm.HallOpen && shows("对阵 曹操"),"return to battle from hall");
         click("斩敌");Expect(vm.Brief && shows("筛选 · 斩敌"),"open scoring soldiers");
         click("本场首功");Expect(vm.Brief && shows("筛选 · 首功") && vm.Soldiers.Count==1,"open tied leaders");
@@ -299,10 +482,14 @@ internal class MovieProbe
         click("伤亡");Expect(vm.ChartThree && shows("负伤"),"two series");
         click("返回统计");click("在队 12");
         click("同袍录");Expect(vm.AtFriends,"friends");
+        duty("换人查看");pickOne(friend);
+        Expect(vm.AtFriends && vm.ArchiveLabel.Contains(friend.Name) && vm.Card.Person==officer,
+            "change the comrade archive without changing the roster");
+        duty("换人查看");pickOne(officer);
         var peer=vm.Stripes.First(r=>r.HasFriend1);
         Expect(peer.Friend1=="刘安","linked comrade");
         var nameButton=Visible(root).OfType<ButtonWidget>().Single(b=>Visible(b).OfType<TextWidget>().Any(t=>t.Text==peer.Friend1)&&b.SuggestedWidth==111);
-        typeof(ButtonWidget).GetMethod("HandleClick",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(nameButton,null);
+        InvokeClick(nameButton);
         tick();Expect(vm.ShowCard&&vm.Card.Person==friend&&shows("返回同袍录"),"open comrade identity by name");
         click("返回同袍录");Expect(vm.AtFriends&&vm.Card.Person==officer,"original archive restored");
         click("军籍");Expect(vm.Card.Person==friend,"shortcut to comrade record");
@@ -312,10 +499,18 @@ internal class MovieProbe
         click("返回名册");Expect(vm.NormalView && shows("白马先锋"),"exit archive");
         Expect(vm.HasOwnCamp && shows("建营"),"company link and tagged history");
         click(vm.OwnCampLabel);Expect(vm.AtCamp,"open own company");
+        CheckPointer(ui,root,"军职任免");
         click("现役成员");Expect(vm.CanFriendBack && vm.ListHeader.Contains("12 人") && shows("建营"),"browse active members");
         click("返回部曲");Expect(vm.AtCamp,"return to company");
         click("返回名册");vm.ReadHour=()=>700;vm.PlanRecall=p=>RecallPlan.Route(150,700);
-        click("驻军 11");click("批次");click("洛阳 · 9 人");
+        click("驻军 11");
+        var anchor=vm.Card.Person;
+        var called=book.All.Last(p=>p.Stationed && p!=anchor);
+        duty("调回部队");pickOne(called);
+        Expect(vm.OrderPanel && vm.CalledNumber.Contains(called.Number) && vm.Card.Person==anchor,
+            "single garrison recall reviews the correct soldier");
+        click("取消");Expect(!book.Orders().Any(),"no garrison order on cancel");
+        click("批次");click("洛阳 · 9 人");
         Expect(vm.GroupPosting && vm.CanRecallHere && shows("整批调回") && vm.HaveNext,"garrison posting across pages");
         click("整批调回");Expect(vm.PostingPreview && shows("调回第6批") && vm.CallReady=="9 人","posting preview");
         click("取消");Expect(!book.Orders().Any() && vm.CanRecallHere,"posting cancel");
@@ -331,6 +526,12 @@ internal class MovieProbe
             plan.People.AddRange(people);plan.Travel["c/zhao"]=48;plan.Capacity(12,40,0);
             return new List<MarchPlan>{plan};
         };
+        duty("单人调遣");pickOne(book.All[23]);
+        Expect(vm.MarchTargets && shows("选择接收部队"),"single dispatch starts with a soldier");
+        click("返回名册");
+        duty("调回主队");pickOne(book.All[23]);
+        Expect(vm.MarchReview && vm.MarchRows.Single().Person==book.All[23],"direct detached recall review");
+        click("重选部队");click("返回名册");Expect(!book.Marching.Any(),"cancel detached recall");
         click("点名调遣");click("全选");click("调遣 1 人");
         Expect(vm.MarchTargets && shows("选择接收部队"),"pick field destination");
         click("主队");Expect(vm.MarchReview && shows("确认下令"),"review actual march rows");
@@ -338,7 +539,10 @@ internal class MovieProbe
         click("查看调令");click("撤销此令");Expect(book.Marching.Count==0 && shows("调回主队"),"cancel and restore");
         click("别部军报");Expect(vm.AwayReports && vm.Brief && vm.Groups.Count==1 && shows("胜利"),"remote report filter");
         click("全部军报");Expect(!vm.AwayReports && vm.Brief && vm.Groups.Count==2,"restore all reports");
-        Console.WriteLine("PASS GauntletMovie troop tabs, all pages, comrade links, company navigation, history tags, record, honors, report, trends, 4 archives.");
+        // Keep the real appointment notes out of the history pagination fixture.
+        click("在队 12");click("下页");click("刘安");
+        CheckAppointments(ui,root,tick,vm,book,friend);
+        Console.WriteLine("PASS GauntletMovie troop tabs, all pages, comrade links, company navigation, history tags, record, honors, report, trends, 4 archives, appointments and undo.");
         movie.Release();vm.OnFinalize();
         if(atlas.IsLoaded)atlas.Unload();
     }

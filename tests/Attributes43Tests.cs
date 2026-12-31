@@ -39,7 +39,10 @@ internal static partial class Scenarios
         Check(rows.Length==18 && rows.Select(x=>x.Title).Distinct().Count()==18 &&
             rows.Single(x=>x.Title=="单手").Count=="195" && rows.Single(x=>x.Active).Title=="骑术" &&
             rows.Single(x=>x.Title=="骑术").Count=="245" && rows.Last().Count=="0" &&
-            rows.All(x=>x.ProficiencyWidth43>=0 && x.ProficiencyWidth43<=270),"eighteen individual skill values and bars");
+            rows.Select(x=>x.SkillId431).SequenceEqual("OneHanded TwoHanded Polearm Bow Crossbow Throwing Riding Athletics Crafting Scouting Tactics Roguery Charm Leadership Trade Steward Medicine Engineering".Split(' ')),
+            "eighteen skill values use the corresponding native icon in sheet order");
+        Check(rows.All(x=>x.SkillMuted431==(x.Count=="0") && x.SkillNormal431==(!x.Active && x.Count!="0")),
+            "distinct colors for untrained, trained and strongest skills");
         vm.ExecuteDossierReward();vm.ExecuteDossierAttributes43();
         Check(vm.DismissDetail() && !vm.AttributesOpen43 && vm.MainShown41 && vm.Card==card &&
             p.History.Count==entries && p.Inspired40 && p.SilverDay43==64,"escape returns to unchanged filtered card");
@@ -50,8 +53,13 @@ internal static partial class Scenarios
         vm.ExecuteHallBack();
         vm.AttributeSource43=(b,s)=>null;
         vm.ExecuteDossierAttributes43();
-        Check(vm.AttributeHealth43=="未详" && vm.VigorSkills43.All(x=>x.Count=="未详" && x.ProficiencyWidth43==0) &&
+        Check(vm.AttributeHealth43=="未详" && vm.VigorSkills43.All(x=>x.Count=="未详" && x.SkillMuted431 && !x.Active && !x.SkillNormal431 && !String.IsNullOrEmpty(x.SkillId431)) &&
             vm.AttributeRank43=="","missing template does not show stale numbers");
+        vm.ExecuteHallBack();
+        vm.AttributeSource43=(b,s)=>new AttributeSnapshot43{Skills=new[]{380,0,380,24,15,1,40,0,0,10,20,10,0,90,30,20,40,0}};
+        vm.ExecuteDossierAttributes43();
+        Check(vm.VigorSkills43.Count(x=>x.Active)==2 && vm.VigorSkills43[1].SkillMuted431 &&
+            vm.VigorSkills43[2].SkillId431=="Polearm" && vm.ControlSkills43.All(x=>x.SkillNormal431),"tied strongest skills");
         vm.ExecuteHallBack();vm.OnFinalize();
 
         var heroes=new Book(43);var raised=BindingSoldier(1);heroes.Register(raised);
@@ -62,7 +70,7 @@ internal static partial class Scenarios
         vm.ExecuteDossierAttributes43();
         Check(vm.AttributesOpen43 && vm.AttributeKind43=="武将属性" && vm.AttributeHealth43=="53 / 129" &&
             vm.AttributeVigor43=="活力  8" && vm.AttributeIntelligence43=="智力  3" &&
-            vm.IntelligenceSkills43.Last().Count=="425" && vm.IntelligenceSkills43.Last().ProficiencyWidth43==270 &&
+            vm.IntelligenceSkills43.Last().Count=="425" && vm.IntelligenceSkills43.Last().Active && vm.IntelligenceSkills43.Last().SkillId431=="Engineering" &&
             vm.HealthGain43=="无","promoted hero HP, attributes and over-300 skills");
         vm.ExecuteHallBack();
         vm.AttributeSource43=AttributeSnapshot43.Read;

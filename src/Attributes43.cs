@@ -76,7 +76,9 @@ namespace YiGuMuster
 
     public sealed partial class RosterChoiceVM
     {
-        [DataSourceProperty] public float ProficiencyWidth43 {get;internal set;}
+        [DataSourceProperty] public string SkillId431 {get;internal set;}
+        [DataSourceProperty] public bool SkillMuted431 {get{return Count=="0" || Count=="未详";}}
+        [DataSourceProperty] public bool SkillNormal431 {get{return !Active && !SkillMuted431;}}
     }
 
     public sealed partial class RosterVM
@@ -84,6 +86,11 @@ namespace YiGuMuster
         private static readonly string[] abilityNames43={"活力","控制","耐力","狡诈","社交","智力"};
         private static readonly string[] skillNames43={"单手","双手","长杆","弓术","弩术","投掷","骑术","跑动","锻造",
             "侦察","战术","流氓习气","魅力","统御","交易","管理","医术","工程"};
+        // Native character-sheet order differs from the registration order of DefaultSkills.
+        // Keep the sprite keys independent of campaign state and the localized names.
+        private static readonly string[] skillIds431={"OneHanded","TwoHanded","Polearm","Bow","Crossbow","Throwing",
+            "Riding","Athletics","Crafting","Scouting","Tactics","Roguery","Charm","Leadership","Trade",
+            "Steward","Medicine","Engineering"};
         private readonly MBBindingList<RosterChoiceVM>[] skills43=Enumerable.Range(0,6)
             .Select(i=>new MBBindingList<RosterChoiceVM>()).ToArray();
         private readonly string[] abilities43=new string[6];
@@ -165,7 +172,7 @@ namespace YiGuMuster
                 {
                     int n=stats.Skills[j];
                     var r=new RosterChoiceVM(j.ToString(),skillNames43[j],n>0 && n==peak,null,count:n<0?"未详":n.ToString());
-                    r.ProficiencyWidth43=Math.Min(270f,Math.Max(0,n)*270f/Math.Max(300,peak));
+                    r.SkillId431=skillIds431[j];
                     skills43[i].Add(r);
                 }
             }

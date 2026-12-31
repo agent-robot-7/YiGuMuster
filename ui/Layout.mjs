@@ -794,7 +794,7 @@ const jump=layer(0,0,w,h,'@JumpOpen',box(0,0,w,h,'030C10A8')+
         field(38,138,289,58,'@JumpInput','输入页码',7,8,'',24,true)+b('JumpGo',342,137,183,60,'前往','Jade',24)+
         bar(30,226,502,'CDB88570')+map(['First','Behind','Ahead','Last'],(cmd,i)=>
             b('Jump'+cmd,36+124*i,252,118,55,['首页','前十页','后十页','末页'][i],'Slate',21))))
-const tools43={w,h,layer,t,title,ink,center,right,b,stamp,bar,vert,box,wash,mug,list,widget,ivory,mist,gold,pine,warm,black,fade,rule,parchment,act,field,pager,map,active}
+const tools43={w,h,tag,geo,layer,t,title,ink,center,right,b,stamp,bar,vert,box,wash,mug,list,widget,ivory,mist,gold,pine,warm,black,fade,rule,parchment,act,field,pager,map,active}
 const stats43=attributes43(tools43),story43=campaign43(tools43)
 const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+hall+generals42+duty41+pick41+pickOrder41+kit41+stats43+story43+frame+sortMenu+jump)
 const out=tag('Widget',{WidthSizePolicy:'StretchToParent',HeightSizePolicy:'StretchToParent',Sprite:'BlankWhiteSquare_9',Color:'#070D10CD'},sheet)

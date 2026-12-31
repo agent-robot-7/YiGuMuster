@@ -371,11 +371,30 @@ internal class MovieProbe
         vm.RewardPurse40=()=>new Purse40{Balance=()=>2100};
         duty("封赏");duty("赏赐军资");duty("300 钱");Expect(vm.SilverMedium43,"set medium grant");
         duty("取消");duty("返回军籍");vm.RewardPurse40=Purse40.Player;
+        vm.AttributeSource43=(source,person)=>new AttributeSnapshot43{
+            Tier=6,Level=31,Limit=100,Skills=Enumerable.Range(0,18).Select(i=>i*25).ToArray()
+        };
         foreach(string shortcut in new[]{"个人属性","拜师授艺","封赏"})
         {
             duty(shortcut);
             Expect(!vm.PickOpen && vm.HallBrowse && vm.HallSubject==officer.Name,"direct from dossier "+shortcut);
-            if(shortcut=="个人属性")Expect(vm.AttributesOpen43 && shows("骑术") && shows("单手") && shows("兵种生命上限"),"attributes UI");
+            if(shortcut=="个人属性"){
+                Expect(vm.AttributesOpen43 && shows("骑术") && shows("单手") && shows("兵种生命上限"),"attributes UI");
+                tick();
+                var icons=Visible(root).Where(x=>x.GetType().Name=="SkillIconVisualWidget").ToArray();
+                string[] skills="onehanded twohanded polearm bow crossbow throwing riding athletics crafting scouting tactics roguery charm leadership trade steward medicine engineering".Split(' ');
+                Expect(icons.Length==skills.Length,"native skill icon count");
+                for(int i=0;i<icons.Length;i++){
+                    var icon=icons[i];
+                    string key=@"SPGeneral\Skills\gui_skills_icon_"+skills[i];
+                    Expect(icon.Sprite!=null && icon.Sprite==sprites.GetSprite(key),"native skill artwork "+key);
+                    var value=Visible(icon.ParentWidget).OfType<TextWidget>().Single(x=>x.Text==(i*25).ToString());
+                    Expect(icon.Size.X>0 && icon.GlobalPosition.X+icon.Size.X<=value.GlobalPosition.X &&
+                        icon.GlobalPosition.Y<value.GlobalPosition.Y+value.Size.Y && icon.GlobalPosition.Y+icon.Size.Y>value.GlobalPosition.Y,
+                        "skill value beside icon "+key);
+                }
+                Console.WriteLine("PASS 18 native skill sprites matched 18 adjacent values");
+            }
             if(shortcut=="封赏"){
                 duty("授予军职");Expect(!vm.PickOpen && vm.HallSubject==officer.Name && shows("第1伍 · 伍长"),"choose an office not a new person");
                 duty("返回上页");duty("赐予装备");Expect(vm.KitOpen41 && vm.HallSubject==officer.Name,"issue to the current soldier");

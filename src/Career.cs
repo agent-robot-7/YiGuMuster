@@ -185,6 +185,7 @@ namespace YiGuMuster
         }
         private void JoinedParty(Hero h,MobileParty party)
         {
+            if(live && !failed && !commissioning)RememberMain42(h,party);
             if(!live||failed||!tracking||commissioning||party==null)return;
             try {var p=heroes.Find(h); if(p!=null)Observe(h,p,Date,true);}
             catch(Exception e){Warn(e);}

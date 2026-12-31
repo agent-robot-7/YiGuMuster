@@ -31,12 +31,14 @@ const stamp=(x,y,S,v,size)=>box(x+4,y+4,S-8,S-8,warm)+wash('seal',x,y,S,S)+title
 const note=(x,y,W,v)=>box(x,y+14,4,20,warm)+(v[0]==='@'?ink(x+17,y,W-17,46,v,26):title(x+17,y,W-17,46,v,27,black))
 const mug=(x,y,W,H,visible='',big=false,field='@PortraitId')=>tag('ImageIdentifierWidget',{...geo(x,y,W,H),TextureProviderName:'CharacterImageTextureProvider',ImageId:field,HideWhenNull:true,IsBig:big,IsVisible:visible,DoNotAcceptEvents:true})
 const act=(cmd,x,y,W,H,kids,brush='Night',enabled='',vis='')=>tag('ButtonWidget',{...geo(x,y,W,H),Brush:'YGM28.'+brush,'Command.Click':'Execute'+cmd,DoNotPassEventsToChildren:true,UpdateChildrenStates:true,IsEnabled:enabled,IsVisible:vis},kids)
+const hint42=key=>tag('HintWidget',{DataSource:'{'+key+'}',WidthSizePolicy:'StretchToParent',HeightSizePolicy:'StretchToParent',DoNotAcceptEvents:true,'Command.HoverBegin':'ExecuteBeginHint','Command.HoverEnd':'ExecuteEndHint'})
+const hintCommands42=new Set('All Files Tens Fifties Hundreds Generals Vacancies Teams Auto Only Confirm Undo Remove Section Guide'.split(' ').map(c=>'Duty'+c))
 const b=(cmd,x,y,W,H,value,style='Night',size=21,enabled='',visible='',picked='',color='')=>{
     const paper=['Day','Tan'].includes(style), filled=['Edict','Jade'].includes(style)
     const c=color||(filled?ivory:paper?pine:gold)
     let art=filled?box(6,5,W-12,H-10,style==='Jade'?pine:warm,'@PlainArt'):''
     if(picked)art+=wash('tab',0,0,W,H,picked)+box(15,H-4,W-30,2,'EAC385BF',picked)+wash('gold',9,H-6,W-18,5,picked)
-    return act(cmd,x,y,W,H,art+t(3,0,W-6,H,value,size,c,'Center','','YGM28.Caption'),style,enabled,visible)
+    return act(cmd,x,y,W,H,art+t(3,0,W-6,H,value,size,c,'Center','','YGM28.Caption')+(hintCommands42.has(cmd)?hint42(cmd+'Hint42'):''),style,enabled,visible)
 }
 const nav=(cmd,x,y,W,H,value,selected='',enabled='',size=23)=>act(cmd,x,y,W,H,
     (selected?box(15,H-6,W-30,2,'EAC385BF',selected)+wash('gold',10,H-8,W-20,6,selected):'')+center(2,0,W-4,H,value,size,ivory),'Night',enabled)
@@ -69,12 +71,15 @@ const sealBrand=stamp(26,25,54,'军',32)
 const mast=(caption,sub='@Date',owner='@Commander')=>sealBrand+title(90,13,191,72,caption,41,ivory)+
     vert(282,26,48,'DEC08C72')+t(302,17,196,33,owner,19,ivory)+t(302,50,204,31,sub,18,gold)
 const tools=mast('@BookTitle')+
-    b('Hall40',510,24,180,54,'@HallEntryLabel','Jade',22,'','@HallEntry')+
+    act('Armory42',499,24,107,54,box(1,1,105,52,'14342EF5')+center(0,0,107,54,'军械簿',21,gold),'Slate','','@CampaignTools42')+
+    b('Settings42',612,24,77,54,'设置','Night',20,'','@CampaignTools42')+
+    b('Debrief42',491,24,118,54,'论功行赏','Jade',21,'','@ReportTools42')+
+    b('Relief42',611,24,78,54,'抚恤','Night',20,'','@ReportTools42')+
     act('FriendBack',510,24,180,54,box(1,1,178,52,'12332FEF')+center(0,0,180,54,'@FriendBackLabel',20,ivory),'Slate','','@CanFriendBack')+
     act('ReturnFromReport',510,24,180,54,box(1,1,178,52,'12332FF5')+center(0,0,180,54,'@ReportBackLabel',20,ivory),'Slate','','@CanReturnFromReport')+
-    nav('Reports',704,23,100,56,'军报','@ReadingReports')+nav('Stats',810,23,100,56,'统计','@Stats')+vert(929,36,27,'E7CCA65C')+
-    nav('Comrades',946,23,121,56,'同袍录')+nav('Shrine',1070,23,121,56,'英烈祠')+
-    nav('Corps',1194,23,101,56,'部曲')+nav('Annals',1298,23,126,56,'编年史')+
+    nav('Reports',698,23,91,56,'军报','@ReadingReports')+nav('Stats',791,23,89,56,'统计','@Stats')+vert(888,36,27,'E7CCA65C')+
+    nav('Generals42',899,23,92,56,'武将')+nav('Comrades',994,23,116,56,'同袍录')+nav('Shrine',1112,23,115,56,'英烈祠')+
+    nav('Corps',1230,23,90,56,'部曲')+nav('Annals',1322,23,115,56,'编年史')+
     vert(1451,36,27,'E7CCA65C')+b('Export',1481,25,158,52,'导出名册','Night',21)+
     act('Close',1703,20,64,62,wash('cross',9,9,45,45)+center(0,0,64,62,'×',34,gold,'@PlainArt'))
 const sections=list('SectionTabs',28,108,1016,54,
@@ -82,17 +87,20 @@ const sections=list('SectionTabs',28,108,1016,54,
         box(14,49,84,2,'EAC385FF','@Active')+center(1,0,110,52,'@Title','@SectionSize',ivory)),true,'YgmSections')
 const filters=sections+bar(30,162,1012)+field(32,174,399,46,'@SearchText','@SearchHint',0,80,'',21,true)+
     b('Clear',435,174,70,46,'清空','Night',20,'@HasSearch')+vert(516,183,26)+
-    b('Favorites',528,173,100,48,'收藏','Night',21,'','','@FavoriteList')+
-    b('Team',630,173,144,48,'@TeamLabel','Night',21,'','','@TeamList')+
-    b('Batch',775,173,139,48,'@BatchLabel','Night',21,'','@ShowBatchButton','@BatchPicking')+
-    b('ReportSwitch',775,173,139,48,'@ReportSwitchLabel','Night',21,'','@ShowReportSwitch','@AwayReports')+
-    b('Orders',916,173,126,48,'@OrderLabel','Night',21,'','','@OrdersList')
+    layer(524,169,520,55,'@ShowMainActions42',b('Favorites',4,4,100,48,'收藏','Night',21,'','','@FavoriteList')+
+    b('Team',106,4,144,48,'@TeamLabel','Night',21,'','','@TeamList')+
+    b('Batch',251,4,139,48,'@BatchLabel','Night',21,'','@ShowBatchButton','@BatchPicking')+
+    b('ReportSwitch',251,4,139,48,'@ReportSwitchLabel','Night',21,'','@ShowReportSwitch','@AwayReports')+
+    b('Orders',392,4,126,48,'@OrderLabel','Night',21,'','','@OrdersList'))+
+    layer(524,169,516,55,'@ShowCampLeaders42',list('CampLeaders42',0,0,516,55,act('Choose',0,0,258,55,
+        wash('portrait',1,1,53,53)+mug(1,1,53,53,'@HasPortrait')+center(1,1,53,53,'@Mark',20,gold,'@HasMark')+
+        t(60,0,58,54,'@Subtitle',19,gold)+t(119,0,136,54,'@Title',21,ivory),'Night','@Active'),true))
 function choiceMug(x,y,wide) {
     return wash('medallion',x+4,y+3,wide-8,64)+mug(x,y+4,wide,61,'@HasPortrait')+
         center(x,y+1,wide,67,'@CompactMark','@MarkSize',gold,'@HasMark')
 }
 function groupTabs(source,first){
-    const modes=['Role','Rank','Name','Culture']
+    const modes=['Role','Rank','Culture','Name']
     if(first)modes.unshift(first)
     if(source==='@RecallTools')modes.splice(1,0,'Posting')
     const label={Role:'类别',Rank:'阶数',Name:'名称',Culture:'文化',Post:'@PostTab31',Column:'主将',Posting:'批次'}
@@ -157,7 +165,8 @@ const indexFoot=layer(29,890,238,50,'@GroupPaged',pager(0,0,238,50,'GroupBack','
         b('SelectAll',92,0,90,50,'@SelectAllLabel','Slate',20,'@CanSelectAll')+
         b('ClearCalls',183,0,76,50,'清空','Night',19,'@ShowCard')+
         b('CallGroup',260,0,176,50,'@RecallCallText','Jade',20,'@CanRecallHere'))+
-    bar(32,946,1009)+t(38,948,1006,44,'@Footer',19,mist)
+    bar(32,946,1009)+t(38,948,1006,44,'@Footer',19,mist,'Left','@NoRosterFilters42')+t(38,948,369,44,'@RosterFilters42',18,gold,'Left','@RosterFiltered42')+
+    right(417,948,613,44,'@ActionNote42',18,mist,'@RosterFiltered42')
 const bookPage=box(1066,108,708,864,parchment)+wash('scroll',1066,108,708,864)
 const profileHead=wash('portrait',28,10,151,128)+mug(24,7,159,131,'@HasPortrait',true)+
     center(30,8,148,118,'@Stamp',65,'132D29FF','@HasMark')+
@@ -517,7 +526,7 @@ const points=list('Points',214,313,1440,540,widget(0,0,144,540,{ClipContents:fal
     b('Choose',5,419,134,41,'@Title','Night',20,'','','@Active',ivory)+
     center(0,'@ReadingY',144,32,'@Subtitle',23,colorA)+center(0,497,144,32,'@Status',23,colorB,'@Paired')),true,'YgmChart')
 const plotFooter=bar(46,866,1708)+t(55,877,1093,43,'@FocusPeriod',23,ivory)+t(55,923,830,38,'@FocusValues',21,gold)+
-    right(1123,878,354,41,'点时段查看数值',19,mist)+right(883,923,594,38,'@ChartHint',19,mist)+b('ReadBattle',1514,890,231,59,'查看这场军报','Jade',22,'','@HasBattle')
+    right(883,923,594,38,'@ChartHint',19,mist)+b('ReadBattle',1514,890,231,59,'查看这场军报','Jade',22,'','@HasBattle')
 const graph=layer(0,0,w,h,'@GraphOpen',chartHeader+measurements+plotControls+guides+points+plotFooter)
 
 // Keep the subject and their seal in view while turning through the registers.
@@ -527,21 +536,19 @@ const hallHeader=mast('士兵名册')+layer(0,0,w,100,'@HallBrowse',
     b('HallClear',1536,25,100,52,'清空','Night',20)+vert(1667,36,27,'E7CCA65C')+
     act('HallClose',1703,20,64,62,wash('cross',9,9,45,45)+center(0,0,64,62,'×',34,gold,'@PlainArt')))
 const hallSide=layer(31,119,410,840,'',
-    wash('portrait',6,4,137,120)+center(8,7,133,106,'@HallStamp',55,gold)+
-    t(151,11,254,58,'@HallSubject',33,ivory)+t(153,70,250,44,'@HallDuty',23,gold)+
-    t(18,138,384,46,'@HallRole',22,ivory)+t(18,184,384,43,'@HallTutor',21,mist)+
-    bar(10,243,388,'DCBE805D')+
-    layer(7,268,394,412,'@HallBrowse',
-        b('HallHome',1,0,390,65,'军府首页','Slate',24)+
-        layer(0,83,394,328,'@HallPerson',map(['Duty','Mentor','Gear','Reward'],(cmd,i)=>
-            act(cmd==='Duty'?'HallDuty':'Dossier'+cmd,0,82*i,394,80,
-                box(19,36,8,8,'BD9862FF','',{Rotation:45,PivotX:.5,PivotY:.5})+
-                title(55,3,264,73,['编伍任职','拜师授艺','点验兵甲','论功行赏'][i],28,ivory)+
-                right(333,4,44,72,'〉',22,gold)+bar(10,79,375,'DAB97832')))))+
+    wash('portrait',91,2,227,216)+mug(91,2,227,216,'@SubjectPortrait42',true,'@SubjectImage42')+
+    title(91,2,227,216,'@HallStamp',58,gold,'Center','@SubjectSeal42')+
+    title(12,217,386,72,'@HallSubject',36,ivory,'Center')+
+    center(15,292,380,48,'@HallRole',21,mist)+bar(30,358,350,'DCBE805D')+
+    center(12,375,386,48,'@SubjectCamp42',24,ivory)+center(12,425,386,46,'@HallDuty',23,gold)+
+    center(12,477,386,45,'@SubjectMerit42',22,ivory)+center(12,531,386,49,'@HallTutor',21,mist)+
+    b('SubjectCard42',32,601,184,58,'查看军籍','Slate',21,'','@MaySwitch42')+
+    b('SwitchPerson42',229,601,149,58,'换人','Night',21,'','@MaySwitch42')+
+    b('ChangeGear42',83,601,244,58,'点名赐装','Jade',22,'','@IsArmory42')+
     wash('mountains',8,681,390,154))
 const hallLine=widget(0,0,1226,82,{},
     act('Choose',0,1,1226,79,box(7,36,8,8,pine,'@Active',{Rotation:45,PivotX:.5,PivotY:.5})+
-        ink(35,2,335,75,'@Title',23)+right(1179,2,43,74,'〉',21,pine,'@Active'),'Day','@Active')+
+        ink(35,2,335,75,'@Title',23)+right(1179,2,43,74,'〉',21,pine,'@Active')+hint42('ActionHint42'),'Day','@Active')+
     ink(385,3,570,75,'@Subtitle',21,fade)+
     right(969,3,203,75,'@Count',22,pine)+bar(1,81,1224,'95754E46'))
 const hallList=layer(0,0,1314,864,'@HallBrowse',
@@ -567,51 +574,86 @@ const hall=layer(0,0,w,h,'@HallShown41',hallHeader+hallSide+
 const paper41=(W,H)=>box(0,0,W,H,parchment)+wash('scroll',0,0,W,H)
 const portrait41=(x,y,S,paper=false)=>layer(x,y,S,S,'',wash('portrait',0,0,S,S)+
     mug(0,0,S,S,'@HasPortrait')+center(0,0,S,S,'@Mark',S>80?28:24,paper?pine:gold,'@HasMark'))
+const generals42=layer(0,0,w,h,'@GeneralOpen42',
+    stamp(32,23,56,'录',32)+title(107,16,279,69,'武将名录',39,ivory)+
+    t(396,18,202,65,'@GeneralCount42',23,gold)+field(647,23,581,55,'@GeneralSearch42','搜姓名、部曲或驻地',12,64,'',22,true)+
+    b('GeneralClear42',1232,22,104,56,'清空','Night',21)+b('GeneralBack42',1575,20,190,60,'返回名册','Slate',22)+
+    list('GeneralTabs42',30,129,290,588,act('Choose',0,0,290,84,active(290,84)+
+        bar(10,83,260,'D6DEC920')+t(35,0,129,83,'@Title',24,ivory)+right(171,0,86,83,'@Count',22,gold)))+
+    vert(335,139,808)+
+    list('GeneralRows42',354,124,684,744,act('Choose',0,0,684,93,active(684,93)+
+        bar(9,92,660,'D6DEC920')+portrait41(8,3,86)+title(115,4,310,45,'@Title',26,ivory)+
+        t(115,48,427,36,'@Subtitle',20,mist)+t(436,4,123,45,'@Status',20,gold)+right(567,4,92,45,'@Count',22,gold)),false,'YgmGeneralRows')+
+    layer(491,897,423,57,'',pager(0,0,423,57,'GeneralPrev42','GeneralNext42','@GeneralPage42','@GeneralCanPrev42','@GeneralCanNext42'))+
+    bookPage+layer(1066,108,708,864,'@GeneralHasCard42',
+        wash('portrait',14,13,226,216)+mug(23,9,221,224,'@GeneralHasImage42',true,'@GeneralImage42')+
+        title(265,22,403,76,'@GeneralName42',36,black)+ink(266,100,393,52,'@GeneralRole42',24,pine)+
+        ink(265,152,424,53,'@GeneralStats42',21,fade)+bar(31,233,645,rule)+wash('lead',31,231,175,5)+
+        map([['行踪','Place'],['部曲','Camp'],['随军','Service']],([caption,key],i)=>
+            ink(52,243+62*i,105,61,caption,21,fade)+ink(164,243+62*i,508,61,'@General'+key+'42',21,black))+
+        bar(32,436,644,rule)+list('GeneralSkills42',35,450,638,300,widget(0,0,638,50,{},
+            ink(17,0,141,49,'@Title',21,fade)+right(168,0,99,49,'@Count',24,pine)+vert(319,9,31,rule)+
+            ink(370,0,141,49,'@Subtitle',21,fade)+right(515,0,99,49,'@Status',24,pine)))+
+        bar(31,764,645,rule)+b('GeneralRecord42',42,781,222,62,'查看军籍','Tan',22,'','@GeneralHasRecord42')+
+        b('GeneralCamp42',443,781,219,62,'前往部曲','Jade',23,'','@GeneralHasCamp42'))+
+    layer(1066,108,708,864,'@GeneralMissing42',wash('mountains',16,491,676,329)+title(35,292,638,89,'未寻得此人',31,fade,'Center')))
 const dutyHeader=stamp(30,23,56,'令',34)+title(101,16,205,66,'军职任免',40,ivory)+vert(310,28,45)+
-    title(338,15,274,67,'@DutyCamp',29,gold,'Left','@DutySingle')+
-    act('DutySwitch',332,20,291,60,t(8,0,207,60,'@DutyCamp',24,ivory)+right(218,0,66,60,'换营',19,gold),'Slate','','@DutyCanSwitch')+
-    t(650,20,575,59,'@DutySummary',22,ivory)+b('DutyAuto',1227,20,188,61,'@DutyAutoLabel','Jade',23,'','@DutyCanAuto')+
-    b('DutyGuide',1434,22,154,57,'军职说明','Night',21)+vert(1596,35,28)+b('DutyBack',1610,22,157,57,'@DutyBack','Slate',21)
+    title(330,15,245,67,'@DutyCamp',28,gold,'Left','@DutySingle')+
+    act('DutySwitch',324,20,261,60,t(8,0,184,60,'@DutyCamp',23,ivory)+right(193,0,61,60,'换营',18,gold),'Slate','','@DutyCanSwitch')+
+    t(595,20,528,59,'@DutySummary',20,ivory)+
+    b('DutyAuto',1132,20,163,61,'@DutyAutoLabel','Slate',21,'','@DutyCanAuto')+
+    b('DutyTeams',1306,20,130,61,'分伍','Night',22,'','','@SquadMode42')+
+    b('DutyGuide',1443,22,142,57,'领兵录','Night',21)+vert(1596,35,28)+b('DutyBack',1610,22,157,57,'@DutyBack','Slate',21)
 const dutyIndex=map(['All','Files','Tens','Fifties','Hundreds','Generals'],(cmd,i)=>
     b('Duty'+cmd,29+100*i,120,99,54,['全部','伍长','什长','屯长','队率','将领'][i],'Night',22,'','','@Duty'+cmd))+
-    field(32,192,365,51,'@DutySearch','搜将士、军籍或军职',9,64,'',21,true)+b('DutyClear',402,191,77,52,'清空','Night',19)+
-    b('DutyVacancies',485,191,141,52,'只看空缺','Slate',20,'','','@DutyVacancies')+bar(32,267,590)+
+    field(32,192,365,51,'@DutySearch','@TeamSearch42',9,64,'',21,true)+b('DutyClear',402,191,77,52,'清空','Night',19)+
+    b('DutyVacancies',485,191,141,52,'只看空缺','Slate',20,'','@DutyRanks42','@DutyVacancies')+bar(32,267,590)+
     list('DutyPosts',29,273,600,609,act('Choose',0,0,600,87,
-        active(600,87)+bar(10,86,577,'C6DEC61F')+wash('portrait',12,12,66,62)+title(12,8,66,67,'@Mark',32,gold,'Center')+
-        t(99,4,178,45,'@Title',25,ivory)+t(99,46,178,32,'@Count',18,mist)+t(283,0,218,85,'@Subtitle',23,ivory)+
-        right(503,0,76,85,'@Status',19,gold,'@DutyVacant')+right(503,0,76,85,'@Status',19,mist,'@DutyOccupied')),false,'YgmDutySlots')+
-    center(32,457,590,84,'@DutyMissingText',23,mist,'@DutyNoPosts')+
+        active(600,87)+bar(10,86,577,'C6DEC61F')+
+        map(['First','Second','Third'],(s,i)=>vert(11+13*i,0,44,'CDA66299','@Tree'+s+'42')+bar(11+13*i,44,13,'CDA66299','@Tree'+s+'42'))+
+        title(54,4,159,46,'@Title',25,ivory,'Left','@TreeUnit42')+t(55,47,125,32,'@Count',18,gold,'Left','@TreeUnit42')+
+        title(26,0,168,85,'@Title',26,gold,'Left','@TreeRoot42')+
+        portrait41(207,7,72)+t(294,4,196,44,'@Subtitle',24,ivory)+t(295,46,201,32,'@DutyLocation',18,mist)+
+        right(501,0,79,85,'@Status',19,gold,'@DutyVacant')+right(501,0,79,85,'@Status',19,mist,'@DutyOccupied')+hint42('DutyPostHint42')),false,'YgmDutySlots')+
     layer(121,898,410,59,'@DutyMorePosts',pager(0,0,410,59,'DutyLeftPrev','DutyLeftNext','@DutyLeftPage','@DutyLeftPrevious','@DutyLeftNext'))
 const dutyManage=layer(0,0,1124,864,'@DutyManage',
-    stamp(35,21,55,'@DutySeal',32)+title(111,11,367,71,'@DutyPostName',32,black)+
-    ink(471,14,452,67,'@DutyDescription',20,fade)+b('DutySection',928,22,157,50,'所部名册','Day',20,'','@DutyMilitary')+
-    wash('lead',36,85,253,5)+bar(36,87,1049,rule)+box(36,98,1049,67,'A27B4517')+
-    ink(54,99,77,65,'现任',20,fade)+title(148,96,275,68,'@DutyIncumbent',27,pine)+
-    ink(428,99,494,65,'@DutyCurrentInfo',20,black)+b('DutyRemove',944,105,127,53,'卸任','Tan',21,'','@DutyHasChief','',warm)+
+    wash('portrait',34,15,142,142,'@DutyHasChief')+mug(34,15,142,142,'@DutyHasImage42',true,'@DutyAvatar42')+
+    center(34,15,142,142,'@DutyPersonMark42',39,black,'@DutyFallback42')+
+    layer(67,49,76,76,'@DutyNeedsChief',stamp(0,0,76,'令',38))+
+    title(197,10,355,73,'@DutyPostName',32,black)+
+    ink(560,16,350,65,'@DutyDescription',21,fade)+b('DutySection',928,22,157,50,'所部名册','Day',20,'','@DutyMilitary')+
+    wash('lead',197,84,253,5)+bar(197,86,888,rule)+
+    title(197,91,246,67,'@DutyStandings42',27,pine)+
+    ink(450,92,471,67,'@DutyCurrentInfo',20,black)+b('DutyRemove',944,99,127,53,'卸任','Tan',21,'','@DutyHasChief','',warm)+
+    bar(36,166,1049,rule)+
     ink(45,179,249,51,'@DutyCount',23,black)+layer(332,175,434,57,'@DutyMilitary',
-        right(0,0,107,57,'按类选人',18,fade)+map(['Role','Rank','Name','Culture'],(cmd,i)=>
-            b('Duty'+cmd,117+79*i,4,75,49,['类别','阶数','名称','文化'][i],'Tan',19)))+
+        right(0,0,107,57,'筛选',18,fade)+map(['Role','Rank','Culture','Name'],(cmd,i)=>
+            b('Duty'+cmd,117+79*i,4,75,49,['类别','阶数','文化','名称'][i],'Tan',19)))+
     layer(316,175,452,57,'@DutyGeneral',
         map(['Every','Family','Raised'],(cmd,i)=>act('Duty'+cmd,143*i,3,137,51,
             bar(17,47,103,warm,'@Duty'+cmd)+center(0,0,137,51,['全部将领','主公与家将','册封同伴'][i],20,pine),'Tan')))+
     layer(785,176,302,55,'@DutyMorePeople',pager(0,0,302,55,'DutyRightPrev','DutyRightNext','@DutyRightPage','@DutyRightPrevious','@DutyRightNext','Day'))+
     bar(36,238,1049,rule)+list('DutyPeople',35,241,1051,528,widget(0,0,1051,88,{},
         bar(0,87,1051,'997F503D')+act('DutyRead',0,0,392,86,portrait41(1,4,78,true)+
-        ink(95,3,206,42,'@Title',25,black)+ink(96,44,295,36,'@Subtitle',18,fade)+bar(95,41,57,rule,'@DutyCanRead'),'Day','@DutyCanRead')+
+        ink(95,3,206,42,'@Title',25,black)+ink(96,44,295,36,'@Subtitle',18,fade)+bar(95,41,57,rule,'@DutyCanRead'),'Day')+
         layer(308,9,39,33,'@DutyMarked',box(0,0,39,33,pine)+center(0,0,39,33,'@DutyBadge',19,ivory))+
         ink(413,2,220,45,'@Status',20,pine)+ink(413,44,220,36,'@DutyLocation',18,fade)+
         right(635,0,113,85,'@DutyBattles',22,fade)+right(754,0,128,85,'@DutyKills',23,warm)+
-        act('Choose',909,14,136,59,center(0,0,136,59,'@Count',22,ivory),'Jade')))+
+        act('Choose',909,14,136,59,center(0,0,136,59,'@Count',22,ivory)+hint42('DutyPersonHint42'),'Jade')))+
     center(62,396,1000,73,'@DutyEmptyText',23,fade,'@DutyNoApplicants'))
-const dutyIntro=layer(0,0,1124,864,'@DutyIntro',
-    stamp(52,43,60,'编',33)+title(138,30,348,85,'编伍授职',39,black)+
-    ink(490,37,578,74,'@DutyStartInfo',22,fade)+bar(52,129,1018,rule)+wash('lead',52,126,255,6)+
-    title(56,151,1014,66,'点上方「一键编伍」，核对名单后再落定。',28,pine)+
-    ink(57,214,1006,52,'可只编伍，逐职任命。也可一并补任，保留现任将士。',23,fade)+
-    map(['伍长','什长','屯长','队率'],(label,i)=>layer(53,310+i*104,1017,104,'',
-        bar(0,0,1017,rule)+title(28,0,162,103,label,30,black)+ink(220,0,270,103,['五人成伍','十人成什','五十人成屯','百人成队'][i],25,pine)+
-        right(524,0,457,103,'同队部属生命上限   +'+Math.min(3,i+1),22,fade)))+
-    bar(53,726,1017,rule))
+const team42=layer(0,0,1124,864,'@DutyTeams42',
+    stamp(35,25,66,'伍',36)+title(124,17,294,79,'@TeamTitle42',37,black)+
+    ink(421,19,285,77,'@TeamChief42',23,pine)+right(708,19,167,77,'@TeamStrength42',22,fade)+
+    b('TeamAdd42',920,26,159,61,'调入','Jade',22,'','@TeamCanAdd42')+
+    bar(36,115,1049,rule)+wash('lead',36,113,264,5)+
+    map([[145,243,'姓名  ·  兵种'],[421,190,'职务  ·  籍贯'],[648,102,'参战'],[793,100,'斩敌']],([x,W,v])=>ink(x,129,W,52,v,19,fade))+
+    list('DutyPeople',36,183,1050,565,widget(0,0,1050,113,{},
+        bar(0,0,1049,'98734155')+act('DutyRead',0,3,385,106,portrait41(0,5,96,true)+
+        title(109,7,254,47,'@Title',26,black)+ink(110,56,272,39,'@Subtitle',19,fade),'Day')+
+        ink(385,12,197,43,'@DutyLocation',22,pine)+ink(386,57,194,41,'@Status',19,fade)+
+        ink(612,3,130,104,'@DutyBattles',22,black)+ink(757,3,128,104,'@DutyKills',23,warm)+
+        act('Choose',900,26,139,59,center(0,0,139,59,'@Count',22,pine)+hint42('DutySeatHint42'),'Tan','','@TeamSwap42')+
+        center(900,26,139,59,'@Count',20,fade,'@TeamLocked42'))))
 const dutyNotFound=layer(0,0,1124,864,'@DutyMissing',wash('mountains',27,456,1068,377)+
     title(54,226,1016,83,'@DutyMissingText',35,black,'Center')+wash('knot',500,328,122,32)+
     b('DutyBuild',436,396,252,74,'新建部曲','Jade',24,'','@DutyNoCamp')+
@@ -628,11 +670,10 @@ const dutyPreview=layer(0,0,w,h,'@DutyPlan',
             ink(865,0,253,91,'@Status',21,black)+ink(1127,0,213,91,'@DutyLocation',20,fade)+
             right(1346,0,133,91,'@DutyBattles',23,pine)+right(1496,0,150,91,'@DutyKills',23,warm)))+
         center(20,205,1700,118,'暂无人选',28,fade,'@DutyPlanEmpty'))+
-    t(51,894,857,63,'请核对名册。确认前可取消，原有编制不变。',21,mist)+
-    b('DutyBack',1027,892,174,65,'取消','Night',23)+b('DutyOnly',1224,892,206,65,'只编伍','Slate',22,'','@DutyOnly')+
+    b('DutyBack',1027,892,174,65,'取消','Night',23)+b('DutyOnly',1224,892,206,65,'仅补员','Slate',22,'','@DutyOnly')+
     b('DutyConfirm',1459,887,285,75,'@DutyConfirm','Jade',25,'@DutyPlanReady'))
 const duty41=layer(0,0,w,h,'@DutyShown41',layer(0,0,w,h,'@DutyDesk',dutyHeader+dutyIndex+
-    layer(650,108,1124,864,'',paper41(1124,864)+dutyManage+dutyIntro+dutyNotFound+
+    layer(650,108,1124,864,'',paper41(1124,864)+dutyManage+team42+dutyNotFound+
         bar(35,776,1051,rule)+ink(45,786,871,59,'@DutyStatus',19,pine)+
         b('DutyUndo',945,789,138,53,'撤销','Tan',21,'','@DutyUndo')))+dutyPreview)
 // Same reading order as the roster. Only display inert dossier details, plus
@@ -649,10 +690,10 @@ const pickCard=profileHead+ink(197,50,473,40,'@Unit',23,pine)+
         ink(65,0,570,58,'@HistoryLine','@HistorySize',black,'Left','@Undated')),false,'',{DoNotAcceptEvents:true})
 const pick41=layer(0,0,w,h,'@PickOpen',
     stamp(32,23,56,'选',32)+title(103,16,582,69,'@PickTitle',32,ivory)+
-    field(697,24,502,53,'@PickSearch','搜姓名、兵种、#军籍或输入「已选」',10,64,'',20,true)+
+    field(697,24,502,53,'@PickSearch','搜姓名、兵种、军籍或已选',10,64,'',20,true)+
     b('PickClear',1203,24,92,53,'清空','Night',20)+vert(1318,37,28)+
     b('PickCancel',1348,21,131,60,'取消','Night',23)+b('PickAccept',1495,16,277,70,'@PickAcceptLabel','Jade',24,'@PickCanAccept')+
-    map(['Role','Rank','Name','Culture'],(cmd,i)=>b('Pick'+cmd,29+87*i,118,86,55,['类别','阶数','名称','文化'][i],'Night',22,'','','@Pick'+cmd))+
+    map(['Role','Rank','Culture','Name'],(cmd,i)=>b('Pick'+cmd,29+87*i,118,86,55,['类别','阶数','文化','名称'][i],'Night',22,'','','@Pick'+cmd))+
     bar(33,184,341)+vert(390,130,819)+t(418,118,403,55,'@PickSummary',22,ivory)+
     dir41('PickReverse',851,121,'@PickUp','@PickDown')+vert(938,131,28)+act('PickSort',943,119,98,53,center(1,0,68,53,'@PickSortLabel',20,gold)+
         map([0,1,2,3,4],i=>box(70+i*2,23+i*2,18-i*4,2,gold)),'Slate')+bar(409,184,630)+
@@ -669,10 +710,11 @@ const pick41=layer(0,0,w,h,'@PickOpen',
     pager(407,867,305,54,'PickPrev','PickNext','@PickPage','@PickPrev','@PickNext')+
     b('PickShortcut',749,867,288,54,'@PickShortcutLabel','Slate',20,'','@PickShortcut')+
     b('PickAll',731,867,158,54,'全选筛中','Slate',20,'','@PickMulti')+b('PickNone',895,867,148,54,'清空已选','Night',20,'@PickCanAccept','@PickMulti')+
+    act('PickReset42',27,927,354,48,center(2,0,315,48,'@PickFilters42',18,gold)+center(317,0,35,48,'×',23,gold),'Slate','','@PickFiltered42')+
     t(409,928,637,46,'@PickInfo',20,gold)+bookPage+
     layer(1066,108,708,864,'@PickHasCard',src('PickCard',708,864,pickCard))+
     layer(1066,108,708,864,'@PickEmpty',wash('mountains',17,550,674,284)+wash('knot',299,318,110,32)+
-        center(45,216,618,81,'暂无军籍',36,black)+center(45,378,618,86,'试试清空搜索，或切换到全部兵种。',22,fade)),{IsEnabled:'@PickOrderClosed'})
+        center(45,216,618,81,'暂无军籍',36,black)+center(45,378,618,86,'@PickEmptyText42',22,fade)),{IsEnabled:'@PickOrderClosed'})
 const pickOrder41=layer(0,0,w,h,'@PickOrderOpen',
     act('PickSort',0,0,w,181,'','Dismiss')+act('PickSort',0,181,873,224,'','Dismiss')+
     act('PickSort',1041,181,w-1041,224,'','Dismiss')+act('PickSort',0,405,w,h-405,'','Dismiss')+
@@ -697,15 +739,14 @@ const figure41=layer(280,121,462,686,'',src('ArmorFigure',462,686,
         center(16,335,434,61,'@KitPersonInfo',20,mist))
 const kit41=layer(0,0,w,h,'@KitOpen41',
     stamp(38,22,55,'甲',33)+title(109,12,469,76,'@KitTitle',34,ivory)+t(602,17,404,67,'@KitPersonInfo',20,gold)+
-    title(1055,13,233,74,'部队背包',32,ivory)+t(1290,16,148,70,'@KitNumber',20,mist)+b('DossierGear',1443,22,128,56,'换人','Night',21,'','@KitIdle')+
+    title(1055,13,233,74,'部队背包',32,ivory)+t(1290,16,148,70,'@KitNumber',20,mist)+b('ChangeGear42',1443,22,128,56,'换人','Night',21,'','@KitIdle')+
     b('HallBack',1589,22,160,56,'@HallBack','Slate',22)+
     wash('ridge',267,664,485,95)+vert(1007,136,814)+
     title(45,115,211,59,'甲胄',26,gold,'Center')+title(766,115,211,59,'兵器',26,gold,'Center')+
     armorSlots('KitBody41',45,5)+armorSlots('KitWeapons41',766,4)+figure41+
-    layer(766,704,211,117,'',wash('knot',55,11,101,28)+center(0,48,211,55,'兵种原装不可取出',18,mist))+
+    b('KitName42',766,727,211,65,'兵甲赐名','Jade',22,'','@KitMayName42')+
     bar(45,842,931,'CEA97182')+
-    layer(44,852,937,118,'@KitIdle',t(3,2,928,56,'@KitNote',20,ivory)+
-        t(4,62,921,45,'原装按兵种常备兵甲预览，出阵时以实际配装为准。',18,mist))+
+    layer(44,852,937,118,'@KitIdle',t(3,2,928,56,'@KitNote',20,ivory))+
     layer(44,852,937,118,'@KitReady',t(4,2,594,48,'@KitDeal',22,gold)+t(4,53,603,60,'@KitDetail',18,mist)+
         b('KitCancel',613,25,119,63,'取消','Night',21)+b('KitGive',747,20,184,73,'@KitAction','Jade',23))+
     map(['All','Offense','Defense'],(v,i)=>b('Kit'+v,1036+93*i,119,92,53,['全部','兵器','甲胄'][i],'Night',21,'','','@Kit'+v))+
@@ -717,7 +758,7 @@ const kit41=layer(0,0,w,h,'@KitOpen41',
         t(168,1,326,76,'@Title',20,ivory)+center(499,1,112,76,'@Subtitle',19,mist)+right(621,1,72,76,'@Count',20,gold)+
         bar(2,78,700,'C6DEC629')),false,'YgmKitBag')+
     layer(1048,353,698,227,'@KitNothing',title(0,22,698,74,'暂无可赐兵甲',31,ivory,'Center')+
-        center(3,102,692,63,'只列在队士兵能使用且未上锁的兵甲。',20,mist))+
+        wash('knot',296,107,105,27))+
     pager(1198,899,409,59,'KitPrev','KitNext','@KitPage','@KitPrev','@KitNext')+
     layer('@KitX','@KitY',96,62,'@KitDragging',box(0,0,96,62,'163830E9')+
         bar(0,0,96,gold)+bar(0,61,96,gold)+item41(2,2,92,58,'@KitIcon',''),{DoNotAcceptEvents:true,DoNotPassEventsToChildren:true}))
@@ -735,7 +776,7 @@ const jump=layer(0,0,w,h,'@JumpOpen',box(0,0,w,h,'030C10A8')+
         field(38,138,289,58,'@JumpInput','输入页码',7,8,'',24,true)+b('JumpGo',342,137,183,60,'前往','Jade',24)+
         bar(30,226,502,'CDB88570')+map(['First','Behind','Ahead','Last'],(cmd,i)=>
             b('Jump'+cmd,36+124*i,252,118,55,['首页','前十页','后十页','末页'][i],'Slate',21))))
-const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+hall+duty41+pick41+pickOrder41+kit41+frame+sortMenu+jump)
+const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+hall+generals42+duty41+pick41+pickOrder41+kit41+frame+sortMenu+jump)
 const out=tag('Widget',{WidthSizePolicy:'StretchToParent',HeightSizePolicy:'StretchToParent',Sprite:'BlankWhiteSquare_9',Color:'#070D10CD'},sheet)
 function pretty(s) {
     let n=0

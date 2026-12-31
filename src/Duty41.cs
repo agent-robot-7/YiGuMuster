@@ -23,7 +23,7 @@ namespace YiGuMuster
     {
         // This page has its own focus and pagination. Returning to the army book
         // never rebuilds the army's actual formations or submits draft orders.
-        private const int Main41=-1, Deputy41=-2, Start41=-3, None41=-4;
+        private const int Main41=-1, Deputy41=-2, None41=-4;
         private const int Left41=7, Right41=6, PlanRows41=7;
         private readonly MBBindingList<RosterChoiceVM> dutyPosts=new MBBindingList<RosterChoiceVM>();
         private readonly MBBindingList<RosterChoiceVM> dutyPeople=new MBBindingList<RosterChoiceVM>();
@@ -43,9 +43,12 @@ namespace YiGuMuster
         [DataSourceProperty] public bool DutyOpen {get{return CurrentHall!=null && CurrentHall.Duty;}}
         [DataSourceProperty] public bool DutyPlan {get{return DutyOpen && proposal41!=null;}}
         [DataSourceProperty] public bool DutyDesk {get{return DutyOpen && !DutyPlan;}}
-        [DataSourceProperty] public bool DutyIntro {get{return DutyDesk && key41==Start41;}}
+        [DataSourceProperty] public bool SquadMode42 {get{return level41==5;}}
+        [DataSourceProperty] public bool DutyRanks42 {get{return !SquadMode42;}}
+        [DataSourceProperty] public bool DutyTeams42 {get{return DutyDesk && SquadMode42 && key41>=0;}}
+        [DataSourceProperty] public bool DutyIntro {get{return false;}}
         [DataSourceProperty] public bool DutyMissing {get{return DutyDesk && key41==None41;}}
-        [DataSourceProperty] public bool DutyManage {get{return DutyDesk && key41>=Deputy41;}}
+        [DataSourceProperty] public bool DutyManage {get{return DutyDesk && !SquadMode42 && key41>=Deputy41;}}
         [DataSourceProperty] public bool DutyCampSet {get{return camp41!=null;}}
         [DataSourceProperty] public bool DutyNoCamp {get{return camp41==null;}}
         [DataSourceProperty] public bool DutyCanSwitch {get{return book.Corps.Count>1;}}
@@ -76,21 +79,20 @@ namespace YiGuMuster
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> DutyPosts {get{return dutyPosts;}}
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> DutyPeople {get{return dutyPeople;}}
         [DataSourceProperty] public string DutyCamp {get{return camp41==null?"尚未立营":Clip(camp41.Name,8);}}
-        [DataSourceProperty] public string DutyBack {get{return fromCamp41?"返回部曲":"返回军府";}}
+        [DataSourceProperty] public string DutyBack {get{return SquadMode42?"返回任免":"返回部曲";}}
         [DataSourceProperty] public string DutyStatus {get{return Clip(message41,51);}}
         [DataSourceProperty] public string DutySummary
         {
             get
             {
-                if(camp41==null)return "先建营，再选择成员";
+                if(camp41==null)return "";
                 int n=roster41==null?0:roster41.Seats.Count;
                 int open=roster41==null?0:roster41.Posts.Values.Count(o=>o.Chief==0);
-                return "已编 "+n+" 人     待编 "+pending41.Count+" 人     军士空缺 "+open+" 职";
+                return "营员 "+MemberCount42(camp41)+" 人     军士 "+n+" 人     空缺 "+open+" 职";
             }
         }
-        [DataSourceProperty] public string DutyAutoLabel {get{return pending41.Count>0?"一键编伍":"一键补任";}}
-        [DataSourceProperty] public bool DutyCanAuto {get{return pending41.Count>0 ||
-            (roster41!=null && roster41.Posts.Values.Any(x=>x.Chief==0));}}
+        [DataSourceProperty] public string DutyAutoLabel {get{return "自动补任";}}
+        [DataSourceProperty] public bool DutyCanAuto {get{return !SquadMode42 && roster41!=null && roster41.Posts.Values.Any(x=>x.Chief==0);}}
         [DataSourceProperty] public string DutyPostName {get{return key41==Main41?"主将":key41==Deputy41?"副将":key41<0?"":OfficeName40(key41);}}
         private Command40.Office Post41 {get{Command40.Office o;return key41>=0 && roster41!=null &&
             roster41.Posts.TryGetValue(key41,out o)?o:null;}}
@@ -106,8 +108,8 @@ namespace YiGuMuster
             get
             {
                 if(!DutyManage)return "";
-                if(DutyGeneral)return "主角与家族同伴可任职，不改变所在部队";
-                return "所部 "+members41.Count+" 人    同队部属生命上限 +"+Math.Min(3,key41%4+1);
+                if(DutyGeneral)return DutyHasChief?GeneralDetail42(GeneralId41):"";
+                return "所部  "+members41.Count+" / "+Command40.Width[key41%4]+" 人";
             }
         }
         [DataSourceProperty] public string DutyCurrentInfo
@@ -115,8 +117,8 @@ namespace YiGuMuster
             get
             {
                 if(!DutyManage)return "";
-                if(DutyGeneral)return DutyHasChief?"一人只任一个营中将职":"请从下方人选中任命";
-                if(Chief41==0)return Post41!=null && Post41.Former>0?"前任  "+Clip(book.All[Post41.Former-1].Name,8):"可直接任命下方人选";
+                if(DutyGeneral)return DutyHasChief?GeneralSkill42(GeneralId41,false)+"    "+GeneralSkill42(GeneralId41,true):"";
+                if(Chief41==0)return Post41!=null && Post41.Former>0?"前任  "+Clip(book.All[Post41.Former-1].Name,8):"";
                 var p=book.All[Chief41-1];
                 if(p.Wounded)return Post41.Acting==0?"养伤中，暂无代理":"养伤中    "+Clip(book.All[Post41.Acting-1].Name,8)+" 代理";
                 CommandScore40 score;
@@ -124,35 +126,32 @@ namespace YiGuMuster
             }
         }
         [DataSourceProperty] public string DutyCount {get{return "候选   "+amount41+" 人";}}
-        [DataSourceProperty] public string DutyEmptyText {get{return query41.Length!=0?"已定位此职。点「清空」查看其他人选。":
-            DutyGeneral?"暂无可任命的主角或家族同伴。":"所部暂无其他人选。";}}
-        [DataSourceProperty] public string DutyMissingText {get{return camp41==null?"先建一营，再选将任职":
-            query41.Length>0?"没有匹配的军职或将士":empty41?"当前没有空缺":level41>=0 && level41<4?
-            "满 "+Command40.Width[level41]+" 人可设"+Command40.Rank[level41]:"尚无可任命的军职";}}
+        [DataSourceProperty] public string DutyEmptyText {get{return query41.Length!=0?"未寻得此人":DutyGeneral?"暂无合适将领":"暂无可任军士";}}
+        [DataSourceProperty] public string DutyMissingText {get{return camp41==null?"尚未立营":empty41?"军职已满":
+            SquadMode42?(query41.Length==0?"本营暂无军士":"暂无相符的伍"):level41>=0 && level41<4?"本营未设"+Command40.Rank[level41]:"暂无军职";}}
         [DataSourceProperty] public string DutySearch
         {
             get{return query41;}
             set
             {
                 if(!DutyDesk || query41==(value??""))return;
-                query41=value??"";right41=left41=0;
-                RefreshDuty41(true);
+                query41=value??"";right41=0;message41="";
+                if(SquadMode42)RefreshDuty41(true);else{FillRight41();PaintDuty41();}
             }
         }
         private int PerPage41 {get{return DutyPlan?PlanRows41:Right41;}}
         private static int Pages41(int n,int size){return Math.Max(1,(n+size-1)/size);}
-        private void ShowCommand40(Person person){OpenDuty41(book.CorpsOf(person)??book.Corps.FirstOrDefault(),person,false);}
         private void OpenCampDuty()
         {
             if(camp27==null || !AtCamp || !CanBrowseArchive)return;
             var camp=camp27;var person=subject27;
             savedCampQuery41=archiveQuery;
-            CloseArchive27();StartHall41(person);
-            if(!book.Lock40)OpenDuty41(camp,person,true);
+            if(!StartHall41(person))return;
+            CloseArchive27();OpenDuty41(camp,person,true);
         }
         private void OpenDuty41(CorpsUnit camp,Person person,bool fromCamp)
         {
-            if(book.Lock40 || !HallBrowse)return;
+            if(book.Lock40 || HallOpen)return;
             focus41=person;fromCamp41=fromCamp;
             SetCamp41(camp);
             hallStack.Add(new HallPage{Title="军职任免",Info="",Duty=true,Build=()=>RefreshDuty41(false)});
@@ -162,12 +161,11 @@ namespace YiGuMuster
         {
             heroFilter41=0;camp41=camp;proposal41=null;undo41=null;level41=-1;empty41=false;
             key41=None41;left41=right41=0;query41="";
-            message41="点军士姓名可看军籍。点任命或改任即生效，可撤销。";
+            message41="";
             ReadCamp41();
             if(camp==null)return;
-            if(roster41==null || roster41.Seats.Count==0 || (focus41!=null && pending41.Contains(focus41)))
-                key41=pending41.Count>0?Start41:Main41;
-            else if(focus41!=null && book.Assigned40(roster41,focus41))
+            if(roster41==null || roster41.Posts.Count==0)key41=Main41;
+            else if(focus41!=null && book.Assigned40(roster41,focus41) && !pending41.Contains(focus41))
             {
                 int seat=roster41.Seats[focus41.No].Slot;
                 var keys=Enumerable.Range(0,4).Select(i=>Command40.Key(seat,i)).Where(roster41.Posts.ContainsKey).ToList();
@@ -181,8 +179,7 @@ namespace YiGuMuster
         }
         private void ReadCamp41()
         {
-            roster41=null;
-            if(camp41!=null)book.Commands40.TryGetValue(camp41,out roster41);
+            roster41=book.Preview42(camp41);
             pending41=camp41==null?new List<Person>():book.Pending40(camp41);
             heroes41.Clear();
             try
@@ -198,32 +195,32 @@ namespace YiGuMuster
             if(!DutyPlan)
             {
                 offices41.Clear();
-                if(camp41!=null)
+                if(camp41!=null && roster41!=null)
                 {
-                    if(level41<0 && !empty41 && pending41.Count>0 && query41.Length==0)offices41.Add(Start41);
-                    if(roster41!=null && level41!=4)
+                    if(SquadMode42)
                     {
-                        foreach(int value in roster41.Posts.Keys.OrderBy(x=>x%4).ThenBy(x=>x))
-                        {
-                            var o=roster41.Posts[value];
-                            if((level41>=0 && level41!=value%4) || (empty41 && o.Chief!=0))continue;
-                            if(query41.Length!=0 && !Contains(OfficeName40(value),query41) &&
-                                !book.Group40(roster41,value).Any(PersonMatch41))continue;
-                            offices41.Add(value);
-                        }
+                        foreach(int k in roster41.BySlot.Keys.Select(x=>Command40.Key(x,0)).Distinct().OrderBy(x=>x))
+                            if(query41=="" || Contains(Command40.Label(k),query41) || book.Group40(roster41,k).Any(PersonMatch41))
+                                offices41.Add(k);
                     }
-                    if(level41==-1 || level41==4)
+                    else
                     {
-                        foreach(int value in new[]{Main41,Deputy41})
+                        if(level41==-1 || level41==4)
                         {
-                            string name=value==Main41?camp41.ChiefName:camp41.DeputyName;
-                            if(empty41 && name!="")continue;
-                            if(query41.Length==0 || Contains((value==Main41?"主将":"副将")+name,query41) ||
-                                heroes41.Any(x=>Contains(x.Value,query41)))offices41.Add(value);
+                            if(!empty41 || String.IsNullOrEmpty(camp41.ChiefId))offices41.Add(Main41);
+                            if(!empty41 || String.IsNullOrEmpty(camp41.DeputyId))offices41.Add(Deputy41);
                         }
+                        // Preorder by interval, so a parent is followed by its own children.
+                        foreach(int k in roster41.Posts.Keys.OrderBy(k=>k/4).ThenByDescending(k=>k%4))
+                            if((level41<0 || k%4==level41) && (!empty41 || roster41.Posts[k].Chief==0))offices41.Add(k);
                     }
                 }
-                if(!offices41.Contains(key41))key41=offices41.Count==0?None41:offices41.First();
+                if(!offices41.Contains(key41))
+                {
+                    key41=offices41.Count==0?None41:offices41.First();
+                    if(level41==-1 && offices41.Any(k=>k>=0))key41=offices41.First(k=>k>=0);
+                    right41=0;
+                }
                 if(locate || !offices41.Skip(left41*Left41).Take(Left41).Contains(key41))
                     left41=Math.Max(0,offices41.IndexOf(key41))/Left41;
                 FillLeft41();
@@ -244,31 +241,50 @@ namespace YiGuMuster
             foreach(int value in offices41.Skip(left41*Left41).Take(Left41))
             {
                 int k=value;
-                string title,rank,mark,name,info;
-                if(k==Start41)
+                var general=k<0;
+                string title,rank,mark,name,info,image,detail;
+                int depth=0;
+                if(general)
                 {
-                    title="待编伍";rank="新兵";mark="编";name=pending41.Count+" 人";info="待编";
-                }
-                else if(k<0)
-                {
-                    title=k==Main41?"主将":"副将";rank="将领";mark="将";name=k==Main41?camp41.ChiefName:camp41.DeputyName;
-                    info=name==""?"空缺":"在任";
+                    title=k==Main41?"主将":"副将";rank="将领";
+                    name=k==Main41?camp41.ChiefName:camp41.DeputyName;
+                    var id=k==Main41?camp41.ChiefId:camp41.DeputyId;
+                    image=String.IsNullOrEmpty(id)?"":GeneralPortrait42(id);
+                    info=String.IsNullOrEmpty(name)?"空缺":"在任";
+                    detail=String.IsNullOrEmpty(id)?"":GeneralRoleOf42(id);
+                    if(!String.IsNullOrEmpty(id) && !heroes41.Any(x=>x.Key==id))info="离队";
                 }
                 else
                 {
-                    var office=roster41.Posts[k];
-                    title=Command40.Label(k);rank=Command40.Rank[k%4];mark=Command40.Kind[k%4];
-                    name=office.Chief==0?"":book.All[office.Chief-1].Name;
-                    info=office.Chief==0?"空缺":office.Acting>0?"代理":book.All[office.Chief-1].Wounded?"养伤":"在任";
+                    Command40.Office office;
+                    roster41.Posts.TryGetValue(k,out office);
+                    var holder=office==null || office.Chief==0?null:book.All[office.Chief-1];
+                    title=Command40.Label(k);rank=Command40.Rank[k%4];
+                    name=holder==null?"":holder.Name;
+                    image=holder==null?"":art.Portrait(holder.Kind,holder.No);
+                    info=office==null?"未满":holder==null?"空缺":office.Acting>0?"代理":holder.Wounded?"养伤":"在任";
+                    int count=book.Group40(roster41,k).Count();
+                    detail=count+" / "+Command40.Width[k%4];
+                    if(level41==-1 && !empty41)
+                        for(int n=k%4+1;n<4;n++)
+                            if(roster41.Posts.ContainsKey(Command40.Key(k/4,n)))depth++;
                 }
+                bool vacant=String.IsNullOrEmpty(name);
+                mark=vacant?"":Initial41(name);
                 dutyPosts.Add(new RosterChoiceVM(k.ToString(),title,key41==k,row=>{
                     if(!DutyDesk || !dutyPosts.Contains(row))return;
-                    key41=k;right41=0;RefreshDuty41(false);
-                },name==""?"待任":Clip(name,8),"",mark,info,rank){DutyVacant=name==""});
+                    key41=k;right41=0;message41="";
+                    if(!SquadMode42)query41="";
+                    RefreshDuty41(false);
+                },vacant?(info=="未满"?"未设":"待任"):Clip(name,7),image,mark,info,rank){
+                    DutyVacant=vacant,DutyLocation=detail,TreeDepth42=depth,TreeOfficer42=general});
             }
         }
         private void PaintDuty41()
         {
+            RosterHint42.HideActive();
+            Notify("SquadMode42","DutyRanks42","DutyTeams42","DutyAvatar42","DutyHasImage42","DutyFallback42",
+                "TeamTitle42","TeamStrength42","TeamCanAdd42","TeamChief42","TeamSearch42","DutyPersonMark42","DutyStandings42");
             Notify("DutyEvery","DutyFamily","DutyRaised","DutyOpen","DutyDesk","DutyManage","DutyMissing","DutyIntro","DutyMilitary","DutyGeneral","DutyPlan",
                 "DutyAll","DutyFiles","DutyTens","DutyFifties","DutyHundreds","DutyGenerals","DutyVacancies","DutyHasChief",
                 "DutyNeedsChief","DutyCamp","DutyBack","DutyStatus","DutySummary","DutyPostName","DutyIncumbent",

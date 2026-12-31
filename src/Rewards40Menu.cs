@@ -20,14 +20,14 @@ namespace YiGuMuster
                 .GroupBy(r=>r.No).Select(g=>g.First()).ToList();
             if(records.Count==0)
             {
-                Rebuild40(fallenOnly?"本场没有在册将士阵亡。":"本场尚无可核对的个人军籍。");return;
+                Tip(fallenOnly?"本场没有在册将士阵亡。":"本场尚无可核对的个人军籍。");return;
             }
             var rows=records.ToDictionary(r=>r.No);
             PickBattle41((fallenOnly?"本场阵亡":"本场论功行赏")+" · "+report.Title,records.Select(r=>book.All[r.No-1]),p=>{
-                if(!HallBrowse || book.Lock40)return;
+                if((!HallBrowse && !CanStart42) || book.Lock40)return;
                 if(!book.Reports.Contains(report) || !report.Rows.Contains(rows[p.No]))
-                {Rebuild40("军报有变，请重新核对。");return;}
-                ShowRewards40(p);
+                {Tip("军报有变，请重新核对。");return;}
+                Personal42(p,Action42.Reward);
             },"前往封赏",p=>RewardNote41(p,rows[p.No]),rows);
         }
         private static string RewardNote41(Person p,WarRow r)
@@ -43,10 +43,9 @@ namespace YiGuMuster
         {
             if(p==null)return;
             Page40(p.Name+" · 封赏",Book.IsMartyr(p)?Herald40.Obituary(book,p):
-                "赏金和设宴鼓舞一战，不叠加。你亲自参战且主队士兵上场、军籍相符才生效。",()=>{
+                p.Number+"  ·  "+p.Unit+"  ·  "+Book.ComradeStatus(p),()=>{
                 subject40=p;
                 bool lost=Book.IsMartyr(p);
-                Row40("查看军籍",p.Number+" · "+p.Name+" · "+p.Unit+" · "+Book.ComradeStatus(p),()=>Visit40(p),"军籍");
                 if(lost)
                 {
                     if(p.Compensated40)Row40("已发抚恤","已向家属发放 300 钱，不重复发放。");
@@ -54,15 +53,19 @@ namespace YiGuMuster
                 }
                 else
                 {
-                    if(p.Inspired40)Row40("士气正盛","下次随主队上场获益后消耗，自动战斗保留。");
-                    else if(Book.Regular40(p))Row40("赏赐军资","下次参战生命上限加一点。",()=>AskPayment40(p,Grant40.Silver),"100 钱");
+                    if(Book.Regular40(p) || p.Exit==Commission.Granted)
+                        Row40("授予军职",PersonalDutyBrief42(p),()=>PersonalDuty42(p),"任免");
+                    if(p.Active)Row40("赐予装备",GearBrief40(p),()=>ShowArmory40(p),"兵甲");
+                    else if(book.Gear40.Any(g=>g.Owner==p.No))Row40("名下兵甲",GearBrief40(p),()=>ShowArmory40(p),"查看");
+                    if(p.Inspired40)Row40("士气正盛","已领军赏");
+                    else if(Book.Regular40(p))Row40("赏赐军资","下次出战  ·  生命上限 +1",()=>AskPayment40(p,Grant40.Silver),"100 钱");
                     var feast=book.QuoteReward40(p,Grant40.Feast);
                     if(feast!=null)Row40("设宴犒军",feast.Camp.Name+" · 主队 "+feast.People.Count+" 人，每人 20 钱。",
                         ()=>AskPayment40(p,Grant40.Feast),feast.Cost+" 钱");
                     else if(book.CorpsOf(p)!=null)Row40("设宴犒军","本营主队暂无可犒赏的普通士兵。");
                 }
                 string label=lost?"追授称号":"赐予称号";
-                Row40(label,p.CustomTitle==""?"最多八字，保留既有荣誉。":"现称 "+p.CustomTitle+"，留空可撤号。",
+                Row40(label,p.CustomTitle==""?"尚未赐号":"现称 "+p.CustomTitle+"，留空可撤号。",
                     ()=>Input40(label,p.Name+" · 留空恢复自动称号。",p.CustomTitle,8,s=>{
                         if(s!=p.CustomTitle)
                         {
@@ -71,12 +74,13 @@ namespace YiGuMuster
                         }
                         Refresh40(s==""?"已恢复自动称号。":"已记入军籍。");
                     }),"题名");
-                Row40("全部荣誉",p.Name+" · "+p.Badges.Count+" 项，含历任军职及师承所得荣誉。",()=>FullHonors40(p),"查看");
-                if(Commission.Eligible(p))Row40("册封为同伴","转到兵员册封，仍须在原界面确认。",()=>{
+                Row40("全部荣誉",p.Name+" · "+p.Badges.Count+" 项",()=>FullHonors40(p),"查看");
+                if(Commission.Eligible(p))Row40("册封为同伴",p.Unit+"  ·  "+p.TotalKills+" 杀",()=>{
                     if(!Commission.Selected(book,p,p.Kind)){Refresh40("此人暂不符合册封条件。");return;}
                     Visit40(p);ExecuteCommission();
                 },"册封");
-                if(p.Silver40+p.Feasts40>0)Row40("历次犒赏","赏金 "+p.Silver40+" 次 · 赴宴 "+p.Feasts40+" 次");
+                if(!lost && p.Silver40+p.Feasts40>0)
+                    CurrentHall.Info=p.Number+"  ·  "+p.Unit+"  ·  赏金 "+p.Silver40+" 次  ·  赴宴 "+p.Feasts40+" 次";
             });
         }
         private void AskPayment40(Person p,Grant40 kind)
@@ -113,7 +117,7 @@ namespace YiGuMuster
         }
         private void Settings40()
         {
-            Page40("战场与加成","点击选择播报范围。战斗加成仅适用于亲自进场、能核对军籍的将士。",()=>{
+            Page40("战场与加成","",()=>{
                 var modes=new[]{"关闭播报","重要军情","详细战况"};
                 var notes=new[]{"静默记录，不显示战场消息。","击败敌将、军官倒下与重要战功。","另报高阶斩杀、师徒联手与初次斩敌。"};
                 for(int i=0;i<modes.Length;i++)

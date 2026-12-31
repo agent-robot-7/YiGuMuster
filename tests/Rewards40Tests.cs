@@ -78,12 +78,22 @@ internal static partial class Scenarios
         Check(refused && RewardArchive40(b).SequenceEqual(archive),"broken reward block rejected atomically");
         var vm=new RosterVM(b,45,"今日","主公",_=>{},(k,n)=>"");
         vm.RewardPurse40=()=>purse;
-        vm.OpenReport(report);vm.ExecuteHall40();
-        CommandClick40(vm,"阵亡将士");
+        vm.OpenReport(report);
+        vm.ExecuteSettings42();vm.ExecuteArmory42();vm.ExecuteDossierReward();
+        Check(vm.ReportTools42 && !vm.CampaignTools42 && !vm.HallOpen && !vm.PickOpen,
+            "a battle summary has no implicit personal recipient");
+        vm.ExecuteRelief42();
         Check(vm.PickOpen && !vm.PickMulti && vm.PickRows.Single().Person==dead && vm.PickInfo.Contains("已抚恤"),
             "one-click fallen list uses the battle snapshot and current relief receipt");
         vm.ExecutePickCancel();
-        CommandClick40(vm,"本场论功行赏");
+        Check(!vm.HallOpen && !vm.PickOpen && vm.Brief,"cancel returns directly to the battle summary");
+        vm.ExecuteRelief42();
+        vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
+        Check(!vm.PickOpen && vm.HallBrowse && vm.HallSubject==dead.Name && vm.HallBack=="返回军报" &&
+            vm.HallRows.Any(x=>x.Title=="追授称号"),"enter the chosen casualty's honors directly");
+        vm.ExecuteHallBack();
+        Check(!vm.HallOpen && vm.Brief,"one step back from relief to the battle summary");
+        vm.ExecuteDebrief42();
         Check(vm.PickOpen && !vm.PickCanAccept && vm.PickRows.Count==4 && vm.PickRows[0].Person==b.All[2] &&
             vm.PickRows[1].Person==a && vm.PickInfo.Contains("破将 1"),"officer victory takes priority on the battle page");
         vm.ExecutePickSort();vm.ExecutePickKills();
@@ -93,7 +103,8 @@ internal static partial class Scenarios
         Check(vm.PickRows.Single().Person==dead && vm.PickInfo.Contains("2 杀"),"search casualties by report, not career");
         vm.PickSearch="破将";
         vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
-        Check(!vm.PickOpen && vm.HallSubject==b.All[2].Name,"reward the chosen soldier");
+        Check(!vm.PickOpen && vm.HallBrowse && vm.HallSubject==b.All[2].Name && vm.HallBack=="返回军报",
+            "reward the chosen soldier");
         CommandClick40(vm,"赏赐军资");
         Check(vm.HallAsk && gold==1360,"review does not spend money");
         vm.ExecuteHallBack();Check(gold==1360 && !b.All[2].Inspired40,"cancel payment");
@@ -101,16 +112,39 @@ internal static partial class Scenarios
         Check(gold==1380 && !b.All[2].Inspired40,"recheck player money on confirmation");
         CommandClick40(vm,"赏赐军资");vm.ExecuteHallYes();vm.ExecuteHallYes();
         Check(gold==1280 && b.All[2].Inspired40,"command confirms exact person once");
-        vm.ExecuteHallHome();vm.HallSearch="战场与加成";CommandClick40(vm,"战场与加成");
+        vm.ExecuteSwitchPerson42();
+        Check(vm.PickOpen && vm.PickRows.Count==4 && vm.PickRows.All(x=>x.Person!=b.All[1]),
+            "switching recipients keeps the award roster scoped to this battle");
+        vm.PickRows.Single(x=>x.Person==a).ExecuteChoose();vm.ExecutePickAccept();
+        Check(!vm.PickOpen && vm.HallSubject==a.Name && vm.HallBack=="返回军报" && gold==1280,
+            "a new recipient replaces the prior page without replaying payment");
+        vm.ExecuteHallBack();
+        Check(!vm.HallOpen && vm.Brief,"return to the report after paying an individual award");
+        vm.Sections[3].ExecuteChoose();
+        vm.ExecuteSettings42();
+        Check(vm.HallBrowse && vm.HallBack=="返回名册" && !vm.PickOpen,"open army settings without a recipient");
         CommandClick40(vm,"详细战况");
         bool previous=b.Training40;
         CommandClick40(vm,"军官与师承加成");
         Check(b.HeraldMode40==2 && b.Training40!=previous,"configure feed and training");
-        vm.ExecuteHallClose();vm.Sections[3].ExecuteChoose();vm.ExecuteHall40();vm.ExecuteDossierReward();
-        vm.PickSearch="#"+dead.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickAccept();
+        vm.ExecuteHallBack();
+        Check(!vm.HallOpen && vm.ShowCard && vm.Card.Person==dead,"settings return directly to the casualty roster");
+        vm.ExecuteDossierReward();
+        Check(!vm.PickOpen && vm.HallSubject==dead.Name && vm.HallBack=="返回军籍",
+            "a casualty's own dossier enters posthumous honors directly");
         CommandClick40(vm,"追授称号");vm.HallAnswer="许昌义士";vm.ExecuteHallYes();
         Check(dead.CustomTitle=="许昌义士" && dead.History.Last().Contains("追授") && dead.Compensated40,
             "posthumous custom title and existing relief remain independent");
+        vm.ExecuteHallBack();
+        var quiet=new WarReport{Day=46,Date="明日",Title="许昌 · 守卫",Own=true};
+        quiet.Rows.Add(new WarRow{No=a.No,Unit=a.Unit,Fought=false});
+        b.Reports.Add(quiet);vm.OpenReport(quiet);
+        vm.ExecuteRelief42();
+        Check(vm.Brief && !vm.PickOpen && !vm.HallOpen && vm.Footer.Contains("阵亡"),
+            "no casualties leaves the report visible and explains why");
+        vm.ExecuteDebrief42();
+        Check(vm.Brief && !vm.PickOpen && !vm.HallOpen && vm.Footer.Contains("军籍"),
+            "a nonparticipant cannot be selected when nobody fought");
         vm.OnFinalize();
         CheckCommissionArchive40();
     }

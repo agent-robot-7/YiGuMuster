@@ -4,6 +4,36 @@ using YiGuMuster;
 
 internal static partial class Scenarios
 {
+    private static string quickText42;
+    private static int quickCount42;
+    private static void HearQuick42(string message,int time,TaleWorlds.Core.BasicCharacterObject source,
+        TaleWorlds.Core.Equipment equipment,string sound)
+    {
+        quickCount42++;
+        quickText42=message;
+    }
+    private static void CheckQuick42(Book b,Person p)
+    {
+        var ev=typeof(TaleWorlds.Core.MBInformationManager).GetEvent("FiringQuickInformation");
+        var handler=System.Delegate.CreateDelegate(ev.EventHandlerType,typeof(Scenarios).GetMethod("HearQuick42",
+            System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static));
+        quickCount42=0;quickText42="";
+        ev.AddEventHandler(null,handler);
+        try
+        {
+            var live=new Herald40(b);
+            live.Victory(p,false,null,"<张辽>{X}",0,0);
+            live.Victory(p,false,null,"徐晃",0,0);
+            live.Tick(.1f);live.Tick(1.9f);
+            Check(quickCount42==1 && quickText42.Contains(p.Name) && quickText42.Contains("击败敌将 张辽") &&
+                !quickText42.Contains("<") && !quickText42.Contains("{"),"native milestone feed, personal name and cooldown");
+            live.Tick(.6f);
+            Check(quickCount42==2 && quickText42.Contains("徐晃"),"second commander's notice follows");
+            live.Victory(p,false,null,"张郃",0,0);live.Stop();live.Tick(3);
+            Check(quickCount42==2,"stop clears only our pending notices");
+        }
+        finally{ev.RemoveEventHandler(null,handler);}
+    }
     private static void CheckHerald40()
     {
         var kind=new UnitKind{Id="herald40",Label="西凉铁骑"};
@@ -14,7 +44,7 @@ internal static partial class Scenarios
         var h=new Herald40(b);
         h.Bind(actor,p);h.Victory(p,false,null,"徐晃",0,0);
         Check(h.Witness(actor)==null && h.Next(1)==null,"muted herald binds nobody");
-        b.HeraldMode40=1;h.Bind(actor,new Person{No=p.No});
+        b.HeraldMode40=1;CheckQuick42(b,p);h.Bind(actor,new Person{No=p.No});
         Check(h.Witness(actor)==null,"do not bind stale records with identical service numbers");
         h.Bind(actor,p);
         Check(h.Witness(actor)==p && h.Witness(other)==null,"field messages require the actual body");

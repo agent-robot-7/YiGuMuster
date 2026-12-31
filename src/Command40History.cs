@@ -124,7 +124,7 @@ namespace YiGuMuster
                     int t=r.ReadInt32(),no=r.ReadInt32(),slot=r.ReadInt32();
                     if(t<0 || t>=u.Terms.Count || no<=0 || no>All.Count || All[no-1].No!=no || u.Terms[t].No!=no ||
                         u.Terms[t].Until>=0 || u.Last[no]!=u.Terms[t] || !assigned.Add(no) ||
-                        slot<0 || slot>=u.Last.Count || c.BySlot.ContainsKey(slot) ||
+                        slot<0 || slot>=SlotLimit42(u) || c.BySlot.ContainsKey(slot) ||
                         CorpsOf(All[no-1])!=u || !Regular40(All[no-1]))
                         throw new InvalidDataException("Command member");
                     c.Add(slot,u.Terms[t]);
@@ -135,7 +135,8 @@ namespace YiGuMuster
                 {
                     int key=r.ReadInt32(),chief=r.ReadInt32(),acting=r.ReadInt32(),former=r.ReadInt32();
                     if(key<0 || key/4>=u.Last.Count || Command40.Key(key/4,key%4)!=key ||
-                        key/4+Command40.Width[key%4]>u.Last.Count || c.Posts.ContainsKey(key) ||
+                        Command40.Width[key%4]>u.Last.Count || key/4+Command40.Width[key%4]>SlotLimit42(u) ||
+                        c.Posts.ContainsKey(key) ||
                         !Group40(c,key).Any() || (chief!=0 && !c.Holds(key,chief)) ||
                         (acting!=0 && (chief==0 || chief==acting || !c.Holds(key,acting))) ||
                         (former!=0 && !u.Last.ContainsKey(former)))

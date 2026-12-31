@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using TaleWorlds.Library;
+using TaleWorlds.Core;
+using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 
 namespace YiGuMuster
@@ -17,6 +18,7 @@ namespace YiGuMuster
     {
         private readonly Book book;
         private readonly Dictionary<Agent,Person> field=new Dictionary<Agent,Person>();
+        private readonly Dictionary<Person,BasicCharacterObject> portraits42=new Dictionary<Person,BasicCharacterObject>();
         private readonly Dictionary<Person,int> detachedKills=new Dictionary<Person,int>();
         private readonly List<Notice> pending=new List<Notice>(6);
         private bool stopped;
@@ -37,12 +39,16 @@ namespace YiGuMuster
         internal void Stop()
         {
             stopped=true;
-            pending.Clear();field.Clear();detachedKills.Clear();previous=null;
+            pending.Clear();field.Clear();portraits42.Clear();detachedKills.Clear();previous=null;
         }
-        internal void Bind(Agent agent,Person person)
+        internal void Bind(Agent agent,Person person,BasicCharacterObject character=null)
         {
             if(Enabled && agent!=null && person!=null && person.No>0 && person.No<=book.All.Count &&
-                book.All[person.No-1]==person)field[agent]=person;
+                book.All[person.No-1]==person)
+            {
+                field[agent]=person;
+                if(character!=null)portraits42[person]=character;
+            }
         }
         internal Person Witness(Agent agent)
         {
@@ -67,7 +73,7 @@ namespace YiGuMuster
             string duty=book.Duty40(p);
             if(duty.Length==0)return;
             // The battle settlement can reverse a mission casualty.
-            Push(p,duty+p.Name+" 倒下了，伤亡待战后核实。",Officer,true);
+            Push(p,duty+p.Name+" 倒下了！",Officer,true);
         }
 
         internal void Victory(Person p,bool killed,EliteKill victim,string general,int scene,int encounter)
@@ -165,9 +171,14 @@ namespace YiGuMuster
         {
             var item=Next(dt);
             if(item==null)return;
-            Color color=item.Warning?new Color(1f,.54f,.39f):
-                item.Priority==Ordinary?new Color(.66f,.90f,.80f):new Color(1f,.84f,.42f);
-            MusterBehavior.Message(item.Text,color);
+            // Share YiGu's milestone queue. Do not clear native or other mods' notices.
+            var text=Short(FontText.Visible(item.Text).Replace("{","").Replace("}","")
+                .Replace("<","").Replace(">","").Replace("\t"," "),58);
+            if(text.Length==0)return;
+            BasicCharacterObject source;
+            portraits42.TryGetValue(item.Soldier,out source);
+            ready=clock+2.4f;
+            MBInformationManager.AddQuickInformation(new TextObject("{=!}"+text),0,source,null,"");
         }
 
         internal static string Obituary(Book book,Person p)

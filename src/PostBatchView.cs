@@ -7,7 +7,7 @@ namespace YiGuMuster
 {
     public sealed partial class RosterVM
     {
-        private const string PostHelp="点「批次」按调防记录整批调回，也可全选当前筛选的所有页。";
+        private const string PostHelp="";
         // Keep old, unnumbered postings apart by fort. They are never treated
         // as a single historical transfer, even if their dates happen to match.
         private static string PostingKey(Person p)
@@ -53,11 +53,11 @@ namespace YiGuMuster
         }
         private string PostingHelp()
         {
-            if(group=="")return "每次调防单独编号，最近的在上方。选定一批后可整批调回。";
+            if(group=="")return "";
             if(visible.Count==0)return "当前批次没有匹配的士兵。";
             var batch=SelectedPosting;
-            if(batch==null)return "旧军籍没有批号，按驻地列出。请点姓名或全选后调回。";
-            if(search.Trim().Length>0)return "仅显示搜索结果。可全选当前结果，清空搜索后可整批调回。";
+            if(batch==null)return "旧军籍 · 批号未记";
+            if(search.Trim().Length>0)return "当前批次 · 仅显示搜索结果";
             return "第"+batch.Id+"批  ·  "+PostedOn(batch)+"  ·  "+Clip(batch.From,10)+"调入 "+batch.Count+
                 " 人  ·  现驻 "+visible.Count+" 人  ·  已有调令 "+visible.Count(p=>p.Ordered || p.OnMarch)+" 人";
         }

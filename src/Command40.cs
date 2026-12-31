@@ -90,12 +90,7 @@ namespace YiGuMuster
                 while(c.BySlot.ContainsKey(next))next++;
                 c.Add(next,u.Last[p.No]);
                 p.Note(date,"编伍 · "+u.Name+" · "+Command40.Label(Command40.Key(next,0)));
-                for(int level=0;level<4;level++)
-                {
-                    int key=Command40.Key(next,level);
-                    if((next+1)%Command40.Width[level]==0 && !c.Posts.ContainsKey(key))
-                        c.Posts.Add(key,new Command40.Office());
-                }
+                OpenFullPosts42(c,next);
                 next++;
             }
             return "编入 "+expected.Count+" 人，原有番号和军职保留。";

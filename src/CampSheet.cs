@@ -8,7 +8,7 @@ namespace YiGuMuster
     {
         // Build from the original service intervals once per open tab. Transfers
         // and promotions never mutate the inputs or credit a previous posting.
-        internal List<LedgerLeaf> CampSheets(CorpsUnit u,int tab)
+        internal List<LedgerLeaf> CampSheets(CorpsUnit u,int tab,int present=-1,string leaders=null)
         {
             var pages=new List<LedgerLeaf>();
             if(u==null || !Corps.Contains(u))
@@ -24,7 +24,7 @@ namespace YiGuMuster
                 if(pages.Count==0)
                 {
                     var blank=new LedgerLeaf(u.Name,"建营于 "+u.Date,"尚无军报","营中将士随军出征后，战事将按日期收录。");
-                    blank.Stat("现役将士",CorpsMembers(u).Count);
+                    blank.Stat("现役将士",present<0?CorpsMembers(u).Count:present);
                     blank.Stat("实战场次",0);
                     blank.Stat("本场斩敌",0);
                     blank.Stat("高阶斩杀",0);
@@ -32,7 +32,7 @@ namespace YiGuMuster
                 }
             }
             else if(tab==2)CampMemberSheets(u,history,pages);
-            else pages.Add(CampSummarySheet(u,history));
+            else pages.Add(CampSummarySheet(u,history,present,leaders));
             return pages;
         }
 
@@ -41,17 +41,17 @@ namespace YiGuMuster
             return total<=0 || count<0 || count>total?-1f:(float)count/total;
         }
 
-        private LedgerLeaf CampSummarySheet(CorpsUnit u,CorpsHistory h)
+        private LedgerLeaf CampSummarySheet(CorpsUnit u,CorpsHistory h,int present,string leaders)
         {
             var servingNow=CorpsMembers(u);
             int veterans=u.Terms.Take(u.Founders).Count(t=>CorpsOf(All[t.No-1])==u);
             int lost=u.Last.Values.Count(t=>t.Until<0 && IsMartyr(All[t.No-1]));
             int moved=u.Last.Values.Count(t=>t.Until>=0);
             int other=u.Last.Count-servingNow.Count-lost-moved;
-            var officers="主将  "+CorpsOfficer(u.ChiefId,u.ChiefName)+"     副将  "+CorpsOfficer(u.DeputyId,u.DeputyName);
+            var officers=leaders??("主将  "+CorpsOfficer(u.ChiefId,u.ChiefName)+"     副将  "+CorpsOfficer(u.DeputyId,u.DeputyName));
             var page=new LedgerLeaf(u.Name,officers,"营况    ·    "+u.Date+" 建营",
                 h.Unknown==0?"战绩仅计在营期间。":"有 "+h.Unknown+" 场军报缺少高阶记录，详文可查。");
-            page.Stat("现役将士",servingNow.Count);
+            page.Stat("现役将士",present<0?servingNow.Count:present);
             page.Stat("实战场次",h.Battles);
             page.Stat("累计斩敌",h.TotalKills);
             page.Stat("高阶斩杀",h.Actions.Count>0 && h.Unknown==h.Actions.Count?"未录":h.TotalElite.ToString());
@@ -78,7 +78,7 @@ namespace YiGuMuster
                 h.TotalKills==0 || h.Unknown>0?"":h.TotalElite+" / "+h.TotalKills,
                 h.Unknown>0?-1f:CampFraction(h.TotalElite,h.TotalKills));
             var detail=new List<string>();
-            CorpsOverview(u,h,detail);
+            CorpsOverview(u,h,detail,present,leaders);
             page.Detail(String.Join("\n",detail));
             return page;
         }

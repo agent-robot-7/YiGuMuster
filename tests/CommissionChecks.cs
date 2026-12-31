@@ -104,13 +104,15 @@ internal static partial class Scenarios
         var modalCount=0;
         var vm=new RosterVM(book,42,"今日","陈昭",b=>modalCount++,(k,n)=>"");
         vm.SearchText=hurt.Number;
-        vm.ExecuteCommission();
-        Check(modalCount==0 && !vm.CanCommission && vm.CommissionLabel=="待伤愈","disabled for wounded");
+        vm.ExecuteRecord41();
+        Check(!vm.PickOpen && vm.Nominee==null && modalCount==0 && !vm.CanCommission &&
+            vm.CommissionLabel=="待伤愈","a wounded card cannot nominate another soldier");
         vm.SearchText=selected.Number;
-        vm.ExecuteCommission();vm.ExecuteCommission();
-        Check(vm.Nominee==selected&&modalCount==1&&stack.At(0),"specific selection, no mutation before confirmation");
+        vm.ExecuteRecord41();vm.ExecuteRecord41();
+        Check(!vm.PickOpen && vm.Nominee==selected && modalCount==1 && selected.Active && stack.At(0),
+            "current card nominates only once, no mutation before confirmation");
         var prompt=new CommissionPrompt();
-        prompt.Show(book,selected);
+        prompt.Show(book,vm.Nominee);
         Check(item.TitleText.Contains(selected.Name)&&item.Text.Contains(selected.Number)&&
             item.Text.Contains(selected.Unit),"inquiry states selected person and cost");
         item.NegativeAction();Check(!prompt.Pending && selected.Active && stack.At(0),"cancel does not deduct");

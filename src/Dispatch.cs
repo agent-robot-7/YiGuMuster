@@ -124,7 +124,7 @@ namespace YiGuMuster
         private void BattleListHint()
         {
             Tip(visible.Count==0?BattleEmptyHint:scope!=0 || search.Trim().Length!=0?
-                "中栏列出符合条件的将士  ·  军报摘要统计全场战果":"点姓名查看军籍  ·  军报按时间倒序");
+                "军报摘要统计全场战果":DefaultTip);
         }
         private void ShowBattleScope(int filter)
         {
@@ -171,7 +171,7 @@ namespace YiGuMuster
             if(r==null)
             {
                 OpenDetail(1,AwayReports?"别部军报":"战后军报","报",new[]{search.Trim().Length>0?"未找到匹配的军报。请清空搜索重试。":
-                    AwayReports?"尚无别部战报。\n\n主队未参战时，能与军籍核对的分队及驻军战果将记在这里。\n\n点「全部军报」也可查看主队参战的场次。":
+                    AwayReports?"尚无别部战报。":
                     "还没有战报。\n\n新版启用后的交战会按场次登记。\n过往战斗仍可在士兵履历里查看。\n\n在「全军统计」可关闭战后自动弹出。"});
                 return;
             }
@@ -229,7 +229,7 @@ namespace YiGuMuster
             SortPeople();
             if(reset){ShowBrief();Tip("已显示本场全部将士。");return;}
             if(visible.Count==0){ShowBrief();Tip(EmptyHint);return;}
-            Tip("本场阵亡名册 "+visible.Count+" 人  ·  点姓名查看军籍，点「军报摘要」返回。");
+            Tip("本场阵亡名册 "+visible.Count+" 人");
         }
         public void ExecuteRecommended()
         {
@@ -264,7 +264,7 @@ namespace YiGuMuster
             SetArmyFigures(own);
             intro+="\n"+ArmyColumns;
             OpenDetail(5,"全军统计","统",Enumerable.Repeat(intro,Math.Max(1,(years.Count+3)/4)));
-            AnnualRows();Tip("点「战绩曲线」查看主队趋势，点「高阶斩杀」查看全册汇总。");
+            AnnualRows();Tip("");
         }
         private void AnnualRows()
         {

@@ -70,8 +70,9 @@ foreach($e in $all){
             $bound++
             continue
         }
-        if($key -eq 'Command.Click'){
-            if(!$source.GetMethod($v)){throw "No command $v on $source"}
+        if($key -in 'Command.Click','Command.HoverBegin','Command.HoverEnd'){
+            $handler=if($kind -eq 'HintWidget'){$Assembly.GetType('YiGuMuster.RosterHint42',$true)}else{$source}
+            if(!$handler.GetMethod($v)){throw "No command $v on $handler"}
             $bound++
             continue
         }

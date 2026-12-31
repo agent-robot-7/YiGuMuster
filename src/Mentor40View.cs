@@ -9,7 +9,7 @@ namespace YiGuMuster
         private void ShowMentor40(Person p)
         {
             if(p==null)return;
-            Page40(p.Name+" · 师承","同战满 3 场入门，8 场亲传，15 场且徒弟受教斩敌 20 人出师。",delegate{
+            Page40(p.Name+" · 师承",p.Number+"   "+p.Unit+"   "+book.School40(p),delegate{
                 var link=book.Study40(p);
                 bool ready=book.ReadyMentor40(p);
                 int n=book.Teaching40(p),max=book.PupilLimit40(p);
@@ -134,7 +134,7 @@ namespace YiGuMuster
         }
         private void SchoolTree40(Person p)
         {
-            Page40(book.School40(p)+" · 谱系","按辈分列出各代师承，点姓名查阅军籍。",delegate{
+            Page40(book.School40(p)+" · 谱系","",delegate{
                 var line=new Queue<KeyValuePair<Person,int>>();
                 line.Enqueue(new KeyValuePair<Person,int>(book.Root40(p),1));
                 while(line.Count!=0)

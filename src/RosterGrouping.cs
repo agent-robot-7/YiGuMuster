@@ -28,7 +28,7 @@ namespace YiGuMuster
         [DataSourceProperty] public bool GroupCulture {get{return Division==RosterGrouping.Culture;}}
         [DataSourceProperty] public bool GroupPost {get{return ByPost;}}
         [DataSourceProperty] public bool GroupPosting {get{return Division==RosterGrouping.Posting;}}
-        [DataSourceProperty] public bool GroupFiltered {get{return !InBattle&&group!="";}}
+        [DataSourceProperty] public bool GroupFiltered {get{return !InBattle&&(RosterFiltered42 || group!="");}}
         private string GroupCaption
         {
             get {return GroupPosting?"批次":GroupColumn?"分队":ByPost?PostTab31:GroupRole?"类别":GroupRank?"阶数":GroupCulture?"文化":"兵种";}
@@ -42,15 +42,16 @@ namespace YiGuMuster
             return f;
         }
         private static string KeyOrUnknown(string key){return String.IsNullOrEmpty(key)?"~unlisted~":key;}
-        private string GroupOf(Person p)
+        private string GroupOf(Person p){return GroupOf(p,Division);}
+        private string GroupOf(Person p,RosterGrouping mode)
         {
-            if(GroupName)return KeyOrUnknown(p.Kind);
-            if(GroupColumn)return KeyOrUnknown(p.ColumnId);
-            if(GroupPosting)return PostingKey(p);
-            if(ByPost)return section==11?March.Location(p):KeyOrUnknown(p.Post);
+            if(mode==RosterGrouping.Name)return KeyOrUnknown(p.Kind);
+            if(mode==RosterGrouping.Column)return KeyOrUnknown(p.ColumnId);
+            if(mode==RosterGrouping.Posting)return PostingKey(p);
+            if(mode==RosterGrouping.Post)return section==11?March.Location(p):KeyOrUnknown(p.Post);
             var f=Facet(p);
-            if(GroupRole)return f.Category;
-            if(GroupRank)return f.Tier.ToString(CultureInfo.InvariantCulture);
+            if(mode==RosterGrouping.Role)return f.Category;
+            if(mode==RosterGrouping.Rank)return f.Tier.ToString(CultureInfo.InvariantCulture);
             return KeyOrUnknown(f.CultureId);
         }
         private string LabelOf(Person p)
@@ -71,9 +72,12 @@ namespace YiGuMuster
         private void CollectGroups(string prior,RosterChoiceVM priorRow)
         {
             groups.Clear();
+            // Count the alternatives in this tab with all the other filters
+            // applied. Choosing one group must not hide its siblings.
+            var entries=RosterFiltered42?source.Where(p=>ThroughFilters42(p,true)).ToList():source;
             groups.Add(new RosterChoiceVM("","全部"+GroupCaption,prior=="",ChooseGroup,
-                GroupInfo(source.Count,source.Count(p=>Matches(p,2))),"","全"));
-            var sets=source.GroupBy(GroupOf).ToList();
+                GroupInfo(entries.Count,entries.Count(p=>Matches(p,2))),"","全"));
+            var sets=entries.GroupBy(GroupOf).ToList();
             if(GroupPosting)
             {
                 AddPostingRows(sets,prior);
@@ -90,7 +94,7 @@ namespace YiGuMuster
                         GroupInfo(batch.Count(),batch.Count(x=>Matches(x,2))):"0 人";
                     groups.Add(new RosterChoiceVM(label,label,label==prior,ChooseGroup,info,"",label.Substring(0,2)));
                 }
-                group=groups.Any(g=>g.Key==prior)?prior:"";groupPage=0;
+                RestoreFilters42(prior);
                 return;
             }
             var labels=sets.ToDictionary(g=>g.Key,g=>LabelOf(g.First()),StringComparer.Ordinal);
@@ -113,7 +117,8 @@ namespace YiGuMuster
                 }
                 groups.Add(new RosterChoiceVM(set.Key,title,set.Key==prior,ChooseGroup,info,"",mark));
             }
-            RestoreGroup(prior,priorRow);
+            if(TroopMode42(Division))RestoreFilters42(prior);
+            else RestoreGroup(prior,priorRow);
         }
         private void RestoreGroup(string prior,RosterChoiceVM priorRow)
         {
@@ -129,8 +134,9 @@ namespace YiGuMuster
             if(mode==RosterGrouping.Posting && !RecallTools)return;
             if(RecallTools && mode!=Division && (GroupPosting || mode==RosterGrouping.Posting))
                 ClearRecallSelection();
+            bool keep=TroopMode42(Division) && TroopMode42(mode);
             if(ColumnTabs)columnGrouping=mode;else if(PostedSection)postGrouping=mode;else grouping=mode;
-            Filter();
+            if(keep)RefreshGroups(false);else Filter();
             if(RecallTools && !GroupPosting)Tip(PostHelp);
         }
         public void ExecuteGroupName(){DivideBy(RosterGrouping.Name);}

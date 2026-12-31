@@ -130,8 +130,10 @@ internal static partial class Scenarios
         var vm=new RosterVM(b,36,"今日","主公",_=>{},(k,n)=>"");
         vm.PlanMarch=list=>new List<MarchPlan>{Plan31(list)};
         vm.ReadHour=()=>600;
-        vm.ExecuteHall40();vm.ExecuteHallDuty();
-        Check(vm.DutyIntro && vm.DutyCamp==u.Name && vm.DutyCanAuto,"selected soldier opens their unorganized company");
+        vm.ExecuteCorps();Command27(vm,"军职任免");
+        Check(vm.DutyDesk && !vm.DutyIntro && vm.DutyCamp==u.Name && vm.DutyCanAuto &&
+            b.Commands40.Count==0 && vm.DutyPosts.Count==5,
+            "unorganized company opens immediately with two generals and three projected offices");
         vm.ExecuteDutyAuto();
         Check(vm.DutyPlan && b.Commands40.Count==0 && b.Pending40(u).Count==10,"command preview is read-only");
         vm.ExecuteDutyBack();

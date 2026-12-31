@@ -106,6 +106,7 @@ namespace YiGuMuster
             internal bool Batch;
             internal WarReport Report;
             internal RosterGrouping Grouping,PostGrouping,ColumnGrouping;
+            internal RosterFilter42[] Filters;
         }
         private readonly List<FriendPage> previousFriends=new List<FriendPage>();
         [DataSourceProperty] public bool CanFriendBack
@@ -136,6 +137,7 @@ namespace YiGuMuster
                 Card=HaveCard?Card.Person:null,Section=section,Group=group,GroupPage=groupPage,
                 GroupTitle=activeGroup==null?"":activeGroup.Title,GroupMark=activeGroup==null?"":activeGroup.Mark,
                 Search=search,Sort=sort,Reverse=reverse41,Scope=scope,Unit=selectedUnit,Batch=batch,Report=currentReport,
+                Filters=filters42.Values.SelectMany(items=>items.Values).ToArray(),
                 Grouping=grouping,PostGrouping=postGrouping,ColumnGrouping=columnGrouping
             };
         }
@@ -148,9 +150,10 @@ namespace YiGuMuster
             sort=prior.Sort;reverse41=prior.Reverse;
             search=prior.Search;OnPropertyChangedWithValue(SearchText,"SearchText");
             currentReport=prior.Report;
-            Filter();
+            foreach(var filter in prior.Filters)AddFilter42(filter);
+            RefreshGroups(false);
             if(InBattle){scope=prior.Scope;selectedUnit=prior.Unit;}
-            else if(prior.Group!="")
+            else if(prior.Group!="" && !RosterFiltered42)
             {
                 // Renaming someone on the destination card can empty the old
                 // group. Keep it empty rather than silently widening selection.

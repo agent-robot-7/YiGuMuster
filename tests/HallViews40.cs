@@ -36,7 +36,7 @@ internal static partial class Scenarios
         var start=new RosterVM(b,41,first,"徐凤年",x=>{},(k,n)=>"");
         start.OfficerSource=()=>generals;
         start.SearchText="#"+chief.Number;
-        start.ExecuteHall40();start.ExecuteHallDuty();
+        start.ExecuteCorps();Command27(start,"军职任免");
         Check(start.DutyOpen && !start.HallBrowse && !b.Commands40.ContainsKey(camp),"first formation has no appointments");
         views["hall-start"]=CaptureDesk(start);
         start.ExecuteDutyBack();start.ExecuteHallClose();start.OnFinalize();
@@ -80,29 +80,20 @@ internal static partial class Scenarios
         var vm=new RosterVM(b,66,today,"徐凤年",x=>{},(k,n)=>"");
         vm.OfficerSource=()=>generals;
         vm.OpenReport(b.Reports.Last());
-        Check(vm.HallEntry && vm.HallEntryLabel=="论功行赏" && vm.Card.Person==chief,"entry from battle");
-        vm.ExecuteHall40();
+        Check(vm.ReportTools42 && vm.Card.Person==chief,"entry from battle");
+        vm.ExecuteDebrief42();
         Action<string> snapshot=key=>{
             Check(vm.HallBrowse && vm.HallRows.Count>0 && vm.HallDuty=="什长" && vm.HallSubject==chief.Name,
                 "hall preview "+key+" loaded: "+vm.HallHint);
             views["hall-"+key]=CaptureDesk(vm);
         };
         Action<string> pick=label=>vm.HallRows.Single(x=>x.Title==label).ExecuteChoose();
-        Action<Action> chooseChief=open=>{
-            open();
-            Check(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept,"choose a new subject from the hall");
-            vm.PickSearch="#"+chief.Number;
-            Check(vm.PickRows.Single().Person==chief,"review the selected veteran");
-            vm.PickRows[0].ExecuteChoose();vm.ExecutePickAccept();
-        };
-        snapshot("home");
-        pick("本场论功行赏");
         Check(vm.PickOpen && vm.PickRows.First().Person==chief && vm.PickInfo.Contains("破将 1"),
             "battle-specific merits appear before career totals");
         vm.PickRows[0].ExecuteChoose();
         views["pick-grant"]=CaptureDesk(vm);
         vm.ExecutePickCancel();
-        pick("军职任免");
+        vm.ExecuteCorps();Command27(vm,"军职任免");
         Check(vm.HallOpen && vm.DutyOpen && !vm.DutyPlan && !vm.HallBrowse &&
             vm.DutyPosts.Count>0 && vm.DutyPeople.Count>=6,"incumbent sergeant and candidates");
         views["hall-duty"]=CaptureDesk(vm);
@@ -118,8 +109,12 @@ internal static partial class Scenarios
         Check(vm.DutyOpen && vm.DutyPosts.Count>0 && vm.DutyPeople.Count>=6,"choose the camp general");
         views["hall-general"]=CaptureDesk(vm);
         vm.ExecuteDutyBack();
-        Check(vm.HallBrowse && !vm.DutyOpen && camp.ChiefName=="赵云","return to the hall without appointing a general");
-        chooseChief(vm.ExecuteDossierMentor);snapshot("mentor");
+        Check(vm.AtCamp && !vm.DutyOpen && camp.ChiefName=="赵云","return to camp");
+        vm.DismissDetail();
+        vm.SearchText="#"+chief.Number;
+        if(!vm.ShowCard){vm.Sections[0].ExecuteChoose();vm.SearchText="#"+chief.Number;}
+        Check(vm.ShowCard && vm.Card.Person==chief,"selected soldier");
+        vm.ExecuteDossierMentor();snapshot("mentor");
         pick("师门谱系");snapshot("school");
         vm.ExecuteHallBack();pick("收徒");
         Check(vm.PickOpen && vm.PickRows.Count>1,"apprentice candidates in the common picker");
@@ -130,7 +125,7 @@ internal static partial class Scenarios
         vm.PickRows[0].ExecuteChoose();vm.ExecutePickAccept();
         Check(vm.HallRows.Count==7,"preview all seven disciplines");
         snapshot("lesson");
-        chooseChief(vm.ExecuteDossierGear);
+        vm.ExecuteHallClose();vm.ExecuteDossierGear();
         var items41=(List<KeyValuePair<Arm40,int>>)typeof(RosterVM).GetField("kitStock",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(vm);
         var names41=new[]{"大汉围巾","玄色兜鍪","两当铠","精制环首刀","步弓","雕翎箭","坚固的精铁护臂","牛皮战靴","虎纹重甲"};
         int[] slots41={9,5,6,0,0,0,8,7,6};
@@ -139,6 +134,10 @@ internal static partial class Scenarios
         typeof(RosterVM).GetMethod("BagRows41",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(vm,null);
         Check(vm.KitOpen41 && vm.KitBag41.Count==8 && vm.KitNext,"paginated kit");
         int receipts=b.Gear40.Count;
+        // The in-game inventory provider is absent here. Clear its empty-bag
+        // notice after loading the mock items used by this proof.
+        typeof(RosterVM).GetField("kitTip",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(vm,"");
+        views["kit-name"]=CaptureDesk(vm);
         vm.KitBag41[2].ExecuteChoose();
         Check(vm.KitReady && vm.KitAction=="确认换装" && vm.KitDetail.Contains("玄铁札甲") && vm.KitBody41[2].Status=="试穿","issued armor replacement preview");
         vm.ExecuteKitCancel();
@@ -156,15 +155,25 @@ internal static partial class Scenarios
         Check(!vm.KitReady && vm.KitNote.Contains("不符") && b.Gear40.Count==receipts,"wrong slot declines");
         vm.KitBag41[0].ExecuteChoose();vm.ExecuteKitGive();vm.ExecuteKitGive();
         Check(!vm.KitReady && b.Gear40.Count==receipts && b.Slot40(chief,9)==null,"a missing live bag blocks a double click");
+        Check(vm.KitMayName42,"direct naming entry");
+        vm.ExecuteKitName42();pick("兵器一");
+        Check(vm.HallEdit && vm.HallInfo.Contains("兵器一"),"pick issued item");
+        vm.HallAnswer="流光";vm.ExecuteHallYes();
+        Check(vm.KitOpen41 && vm.KitMayName42 && b.Gear40.Count==receipts && b.Slot40(chief,0).Alias=="流光",
+            "named item returns to the same soldier with no transfer");
+        vm.ExecuteKitName42();pick("兵器一");vm.HallAnswer="破阵";vm.ExecuteHallYes();
         pick("兵器一");pick("收回背包");
         Check(vm.HallAsk && vm.HallInfo.Contains("破阵"),"receipt before reclaim");
         vm.ExecuteHallBack();pick("为兵甲赐名");
         vm.HallAnswer="虎啸";vm.ExecuteHallYes();vm.ExecuteHallYes();
         Check(b.Gear40[0].Alias=="虎啸" && b.Gear40[0].Fights==15 && b.Gear40.Count==3 &&
             b.Gear40[0].Trail.Count(x=>x.Contains("虎啸"))==1,"edit once, no transfer");
-        chooseChief(vm.ExecuteDossierReward);snapshot("grant");
-        vm.ExecuteHallHome();vm.ExecuteHallClose();
-        Check(!vm.HallOpen && vm.Brief && vm.Card.Person==chief,"browsing the hall preserves the selected battle");
+        vm.ExecuteHallClose();vm.ExecuteDossierReward();snapshot("grant");
+        pick("授予军职");
+        Check(vm.HallSubject==chief.Name && !vm.PickOpen,"appointment already has a recipient");
+        views["personal-post"]=CaptureDesk(vm);
+        vm.ExecuteHallBack();vm.ExecuteHallClose();
+        Check(!vm.HallOpen && vm.ShowCard && vm.Card.Person==chief,"return to the selected veteran");
         vm.OnFinalize();
     }
 }

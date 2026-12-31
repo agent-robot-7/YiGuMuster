@@ -48,6 +48,34 @@ namespace YiGuMuster
         [DataSourceProperty] public string KitDeal {get{return !KitReady?"":Arm40.Place(kitChoice.Slot)+"    "+kitChoice.Name+"  × 1";}}
         [DataSourceProperty] public string KitDetail {get{return !KitReady?"":kitPrior==null?
             "从背包取一件。兵种原装留在原处。":"换下的「"+kitPrior.Label+"」原品质退回背包，结清旧军械号。";}}
+        [DataSourceProperty] public bool KitMayName42 {get{return KitOpen41 && !KitReady && !book.Lock40 &&
+            book.Gear40.Any(g=>g.Owner==KitPerson.No);}}
+        public void ExecuteKitName42()
+        {
+            if(!KitMayName42 || hallBusy || KitDragging)return;
+            var p=KitPerson;
+            var items=book.Gear40.Where(g=>g.Owner==p.No).OrderBy(g=>g.Slot).ToList();
+            if(items.Count==1){NameGear42(p,items[0],false);return;}
+            Page40(p.Name+" · 兵甲赐名","已赐 "+items.Count+" 件",()=>{
+                foreach(var gear in items)
+                {
+                    var g=gear;
+                    if(book.Slot40(p,g.Slot)==g)
+                        Row40(Arm40.Place(g.Slot),g.Label,()=>NameGear42(p,g,true),"赐名");
+                }
+            });
+        }
+        private void NameGear42(Person p,Arm40 g,bool fromList)
+        {
+            if(book.Slot40(p,g.Slot)!=g || book.Lock40)return;
+            Input40("兵甲赐名",p.Name+"  ·  "+Arm40.Place(g.Slot)+"  ·  "+g.Name,g.Alias,8,name=>{
+                bool done=book.NameArm40(p,g,name,date);
+                if(fromList && hallStack.Count>1)hallStack.RemoveAt(hallStack.Count-1);
+                string note=done?(name==""?"已恢复本名":"赐名「"+name+"」"):"名称未变";
+                Refresh40(note);
+                if(KitOpen41){kitTip=note;Notify("KitNote");}
+            });
+        }
         private void ResetKit41()
         {
             ResetDrag41();
@@ -60,7 +88,7 @@ namespace YiGuMuster
         {
             ResetKit41();
             if(!book.Known40(p))return;
-            kitTip=p.Active?"拖入左侧装备格，或点背包物品试穿。点已赐兵甲可收回、赐名。":"仅在主队可赐装。点已赐兵甲可查看交接记录。";
+            kitTip=p.Active?"":"未随主队";
             kitBase=ArmoryVisual41.Uniform(p);
             if(p.Active && !book.Lock40)
             {
@@ -75,7 +103,7 @@ namespace YiGuMuster
                     }
                 }
                 catch(Exception ex){kitStock.Clear();Debug.Print("[YiGuMuster] Backpack unavailable: "+ex.Message);}
-                if(kitStock.Count==0)kitTip="暂无适合此人的可赐装备。已上锁的物品不会列出。";
+                if(kitStock.Count==0)kitTip="暂无可用兵甲";
             }
             if(book.Lock40)kitTip="军械簿封存，请勿保存，读取交接前的存档。";
             SetKit41();
@@ -103,7 +131,7 @@ namespace YiGuMuster
             OnPropertyChangedWithValue(kitFigure,"ArmorFigure");
             BagRows41();
             Notify("KitOpen41","KitTitle","KitReady","KitIdle","KitPersonInfo","KitNoFigure","KitInitial","KitNote",
-                "KitAction","KitDeal","KitDetail");
+                "KitMayName42","KitAction","KitDeal","KitDetail");
         }
         private static bool SameKit41(Arm40 a,Arm40 b)
         {return a!=null && b!=null && a.Item==b.Item && a.Modifier==b.Modifier;}
@@ -158,7 +186,7 @@ namespace YiGuMuster
             kitChoice=kitPrior=null;
             if(receipt!=null){InspectArm40(KitPerson,receipt);return;}
             kitSlot=slot;kitFilter=slot<4?"":Arm40.Place(slot);kitTab=slot<4?1:2;kitPage=0;
-            kitTip="已筛选"+Arm40.Place(slot)+"可用装备，点右侧物品试穿。";SetKit41();
+            kitTip="已筛选"+Arm40.Place(slot)+"可用装备";SetKit41();
         }
         private void DropKit41(RosterChoiceVM row,int slot)
         {
@@ -175,7 +203,7 @@ namespace YiGuMuster
         {
             if(!KitOpen41)return;
             kitChoice=kitPrior=null;kitSlot=-1;
-            kitTip="已取消试穿，背包和军械簿未变。";SetKit41();
+            kitTip="已取消试穿";SetKit41();
         }
         public void ExecuteKitGive()
         {

@@ -93,6 +93,13 @@ namespace YiGuMuster
                 {CancelDrag41();return true;}
                 var input=layer.Input;
                 if(input.IsHotKeyReleased("Exit")){CancelDrag41();return model.DismissDetail();}
+                if(model.GeneralOpen42)
+                {
+                    float turn=input.GetDeltaMouseScroll();
+                    if(turn>0 || input.IsKeyPressed(InputKey.PageUp))model.ExecuteGeneralPrev42();
+                    else if(turn<0 || input.IsKeyPressed(InputKey.PageDown))model.ExecuteGeneralNext42();
+                    return true;
+                }
                 if(model.KitOpen41)
                 {
                     bool pressed=input.IsKeyPressed(InputKey.LeftMouseButton);

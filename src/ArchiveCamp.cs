@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TaleWorlds.CampaignSystem;
-using TaleWorlds.Library;
 
 namespace YiGuMuster
 {
@@ -13,13 +11,14 @@ namespace YiGuMuster
         private void FillCamps()
         {
             ArchiveLabel="部曲名录";ArchiveHint="搜营名或将领";
+            LoadPeople42(false);
             var items=book.Corps.Where(c=>Contains(c.Name,archiveQuery.Trim()) ||
-                Contains(c.ChiefName,archiveQuery.Trim()) || Contains(c.DeputyName,archiveQuery.Trim())).ToList();
+                Contains(CampOfficer42(c,false),archiveQuery.Trim()) || Contains(CampOfficer42(c,true),archiveQuery.Trim())).ToList();
             if(!items.Contains(camp27))camp27=items.FirstOrDefault();
             foreach(var u in items)
             {
-                var n=book.CorpsMembers(u).Count;
-                Row27(u.Name,u.Name,"主将  "+(u.ChiefName==""?"待任":u.ChiefName),u.Name.Substring(0,1),n+" 人",
+                var n=MemberCount42(u);
+                Row27(u.Name,u.Name,"主将  "+CampOfficer42(u,false),u.Name.Substring(0,1),n+" 人",
                     ()=>{camp27=u;CampPage(0);});
             }
             if(camp27!=null)archiveKey=camp27.Name;
@@ -34,14 +33,12 @@ namespace YiGuMuster
             if(u==null)
             {
                 Display27("营","部曲 · 建营",new List<string>{
-                    (book.Corps.Count>0?"没有匹配的部曲。清空搜索可看全部。":"尚未立营。")+
-                    "\n\n点「新建部曲」，选定开营将士。\n核对名单，填好番号，再确认建营。\n一人也可开营，日后可随时补员。"+
-                    "\n\n开营元老、历代成员、所属战绩\n都会随番号保留。空营仍可补充。"+
-                    "\n\n指派将领只登记职务，\n不会改变游戏中的领军权与官职。"});
+                    book.Corps.Count>0?"未寻得此营":"尚未立营"});
             }
             else
             {
-                Sheets("营",book.CampSheets(u,tab));
+                Sheets("营",book.CampSheets(u,tab,MemberCount42(u),
+                    "主将  "+CampOfficer42(u,false)+"     副将  "+CampOfficer42(u,true)));
                 Action27("现役成员",()=>OpenCampMembers(u));
                 Action27(tab==1?"返回营册":"历次战事",()=>CampPage(tab==1?0:1));
                 Action27(tab==2?"返回营册":"历代成员",()=>CampPage(tab==2?0:2));
@@ -148,20 +145,6 @@ namespace YiGuMuster
                 batch=false;
                 FinishCamp(null,camp27.Name+" 已选 "+list.Count+" 人。\n战斗中按 Ctrl + B 集合。");
             });
-        }
-        internal Func<IEnumerable<KeyValuePair<string,string>>> OfficerSource=CampaignOfficers;
-        private static IEnumerable<KeyValuePair<string,string>> CampaignOfficers()
-        {
-            if(Campaign.Current==null || Clan.PlayerClan==null)yield break;
-            var seen=new HashSet<string>(StringComparer.Ordinal);
-            foreach(var hero in new[]{Hero.MainHero}.Concat(Clan.PlayerClan.Companions))
-            {
-                if(hero==null || !hero.IsAlive || String.IsNullOrEmpty(hero.StringId))continue;
-                string key=HeroBinding.Key(hero)??hero.StringId;
-                if(!seen.Add(key))continue;
-                string label=Intake.Text(hero.Name);
-                if(label.Length>0)yield return new KeyValuePair<string,string>(key,label);
-            }
         }
     }
 }

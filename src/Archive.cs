@@ -212,7 +212,7 @@ namespace YiGuMuster
             if(p==null)
             {
                 bool any=book.All.Count>0;
-                Display27("袍","同袍",new List<string>{any?"点「换人查看」，选择要查阅同袍录的将士。":"尚无将士入册。"});
+                Display27("袍","同袍",new List<string>{any?"尚无同袍记录":"尚无将士入册。"});
                 if(any)Action27("换人查看",PickComrade41);
                 Info27(any?"可按兵种、姓名或军籍查找。":"");return;
             }
@@ -250,7 +250,7 @@ namespace YiGuMuster
             Action27("换人查看",PickComrade41);
             if(Book.IsMartyr(target))Action27("前往英烈祠",()=>BeginArchive(2,target));
             if(book.CorpsOf(target)!=null)Action27("查看所属部曲",()=>BeginArchive(3,target));
-            Info27("点左侧姓名对照两人战绩。\n点「军籍」或卷中姓名查看本人。");
+            Info27("");
         }
         private void FillShrine()
         {
@@ -277,7 +277,7 @@ namespace YiGuMuster
             Action27("英烈祠总览",ShrineOverview);
             Action27("查看军籍",()=>Visit(p));
             Action27("追寻同袍",()=>BeginArchive(1,p));
-            Info27("在军籍中追赠称号，\n用「备注」留下碑文。");
+            Info27("");
         }
         private void FillAnnals()
         {
@@ -299,7 +299,7 @@ namespace YiGuMuster
                 commands27.Add(new RosterChoiceVM(term,term,archiveQuery.Trim()==q,r=>{SetArchiveQuery(q);FillArchive();},
                     count:totals[i].ToString()));
             }
-            Info27("可用空格组合搜索。\n例如「初胜 袁绍」。");
+            Info27("");
         }
     }
 }

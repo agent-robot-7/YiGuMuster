@@ -32,7 +32,7 @@ namespace YiGuMuster
             if(!CompanionCard){ExecuteCommission();return;}
             var p=Card.Person;
             OpenDetail(11,p.Name+" · 同伴战历","将",new[]{""});
-            Tip("军籍贯穿册封前后。点「历次军报」查阅这个人的战斗，含随军记录。");
+            Tip("");
         }
         public void ExecuteServiceReports()
         {

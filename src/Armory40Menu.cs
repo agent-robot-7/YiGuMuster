@@ -9,7 +9,7 @@ namespace YiGuMuster
         private string GearBrief40(Person p)
         {
             var held=book.Gear40.Where(g=>g.Owner==p.No).ToList();
-            if(held.Count==0)return p.Active?"从背包赐予兵器、盾牌和甲胄":"此人名下没有保管的兵甲";
+            if(held.Count==0)return p.Active?"兵种原装":"此人名下没有保管的兵甲";
             return (Book.IsMartyr(p)?"遗物 ":"已赐 ")+held.Count+" 件 · "+String.Join("、",held.Select(g=>g.Label));
         }
         private void ShowArmory40(Person p)
@@ -33,8 +33,8 @@ namespace YiGuMuster
         }
         private void ShowAllGear40()
         {
-            Page40("全军军械簿","按遗物、军籍、兵甲栏排列。可查姓名、兵甲名或军籍号，点选后收回、赐名或传承。",()=>{
-                if(book.Gear40.Count==0)Row40("尚无兵甲","在将士军籍中进入个人兵甲，可从背包赐装。");
+            Page40("全军军械簿","",()=>{
+                if(book.Gear40.Count==0)Row40("尚无兵甲","");
                 foreach(var g in book.Gear40.OrderByDescending(x=>Book.IsMartyr(book.All[x.Owner-1])).ThenBy(x=>x.Owner).ThenBy(x=>x.Slot))
                 {
                     var p=book.All[g.Owner-1];
@@ -57,7 +57,7 @@ namespace YiGuMuster
         {
             Page40(p.Name+" · "+Arm40.Place(slot),"仅列背包中可辨识的实物，保留原品质。上锁、任务物、外观和自锻品不列入。",()=>{
                 var stock=Stock40.Bag(p);
-                if(stock==null){Row40("暂缓交接","请在大地图非战斗状态下打开军府。");return;}
+                if(stock==null){Row40("暂缓交接","请回大地图再交接兵甲。");return;}
                 var choices=stock.Available(slot).OrderBy(k=>k.Key.Name).ToList();
                 if(choices.Count==0)Row40("暂无合适兵甲","请核对背包库存与所选栏位。");
                 foreach(var pair in choices)
@@ -77,9 +77,7 @@ namespace YiGuMuster
                 Row40("收回背包",g.Label+" · 原品质 1 件",()=>Confirm40("收回 · "+p.Name,
                     "收回 "+p.Number+"  "+p.Name+" 名下的「"+g.Label+"」1 件。此件从军械簿结清，归还背包后不保留赐名。",
                     ()=>FinishArm40(book.Recover40(p,g,Stock40.Bag(),date),1)),"收回");
-                Row40("为兵甲赐名",g.Alias.Length>0?g.Alias:"以名记功，承继后沿用",()=>Input40("兵甲赐名",
-                    g.Name+" · 仅在军械簿和战历中使用，留空恢复本名。",g.Alias,8,
-                    name=>Refresh40(book.NameArm40(p,g,name,date)?"已记下赐名。":"名称未变。")),"赐名");
+                Row40("为兵甲赐名",g.Alias.Length>0?g.Alias:g.Name,()=>NameGear42(p,g,false),"赐名");
                 if(Book.IsMartyr(p))Row40("传给弟子","整件传承，沿用原品质、赐名及随军经历",()=>Heirs40(p,g),"传承");
                 Row40("查看军籍",p.Number+" · "+p.Name+" · "+p.State,()=>Visit40(p),"前往");
                 for(int i=g.Trail.Count-1;i>=0;i--)Row40("随军记",g.Trail[i]);

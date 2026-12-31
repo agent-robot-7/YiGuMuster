@@ -14,8 +14,8 @@ $base=@('SubModule.xml','GUI/Prefabs/YiGuMusterRoster.xml','GUI/Brushes/YiGuMust
         'GUI/YiGuMusterFolioSpriteData.xml','GUI/Folio/ui_ygm_folio28_1.png')|ForEach-Object {"$module/$_"}
 $docs=@('LICENSE.md','使用说明.md','compare.html','sample.html','origins.html')
 $pictures=@(Get-ChildItem -LiteralPath "$root/previews" -Filter '*.webp' -File|Sort-Object Name|ForEach-Object {"previews/$($_.Name)"})
-if($pictures.Count -ne 134){throw "Expected 134 previews in $root/previews"}
-foreach($item in 'hall-duty','hall-start','hall-plan','hall-general','pick-person'){
+if($pictures.Count -ne 140){throw "Expected 140 previews in $root/previews"}
+foreach($item in 'hall-duty','hall-start','hall-plan','hall-general','pick-person','generals','camp-teams','camp-add','camp-leaders','pick-multi','kit-name','personal-post'){
     if("previews/$item.webp" -cnotin $pictures){throw "Missing appointment preview $item"}
 }
 $sourceFiles=@('Build.ps1','Test.ps1','Verify.ps1','VerifyGui.ps1','VerifyFolio.ps1','Probe.ps1','Package.ps1',

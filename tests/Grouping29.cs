@@ -40,7 +40,7 @@ internal static partial class Scenarios
             Check(vm.GroupName && vm.Groups.Count==8&&vm.Groups.Count(x=>x.Title.StartsWith("汉材官"))==2,"same troop name never merges different templates");
             vm.Groups.Single(x=>x.Key=="a").ExecuteChoose();
             Check(vm.Soldiers.Count==4&&vm.Soldiers.All(x=>x.Person.Kind=="a"),"ID-based name group");
-            vm.ExecuteGroupRole();
+            vm.ExecuteAll();vm.ExecuteGroupRole();
             Check(vm.GroupRole&&vm.Groups.Count==10&&!vm.GroupPaged&&vm.Groups.Skip(1).Select(x=>x.Title).SequenceEqual(YiGuTroops.Branches.Names),"all nine training types");
             vm.Groups.Single(x=>x.Title=="长杆骑兵").ExecuteChoose();
             Check(vm.ListHeader.Contains("18 人")&&vm.Soldiers.All(x=>x.Person.Kind=="xiliang"||x.Person.Kind=="hubao"),"role combines matching troops");
@@ -50,13 +50,13 @@ internal static partial class Scenarios
             Check(vm.SelectAllLabel=="已全选" && book.All.Count(p=>p.Squad)==18&&book.All.All(p=>p.Squad==(p.Kind=="xiliang"||p.Kind=="hubao")),
                 "select all includes 18 across three pages and no other roles");
             vm.ExecuteBatch();
-            vm.ExecuteGroupRank();vm.Groups.Single(g=>g.Title=="7 阶").ExecuteChoose();
+            vm.ExecuteAll();vm.ExecuteGroupRank();vm.Groups.Single(g=>g.Title=="7 阶").ExecuteChoose();
             views["by-rank"]=CaptureDesk(vm);
             Check(vm.Groups[1].Title=="7 阶"&&vm.ListHeader.Contains("16 人"),"highest rank first");
             vm.SearchText="西凉铁骑";
             Check(vm.IsEmpty&&vm.GroupFiltered&&vm.ListHeader.Contains("0 人")&&vm.Groups.Any(x=>x.Active&&x.Title=="7 阶"),"empty search does not leak a different tier");
             vm.ExecuteClear();Check(vm.ListHeader.Contains("16 人"),"clear search within group");
-            vm.ExecuteGroupCulture();vm.Groups.Single(x=>x.Title=="幽州").ExecuteChoose();
+            vm.ExecuteAll();vm.ExecuteGroupCulture();vm.Groups.Single(x=>x.Title=="幽州").ExecuteChoose();
             views["by-culture"]=CaptureDesk(vm);
             Check(vm.ListHeader.Contains("16 人")&&vm.Groups.Count==5,"culture scope");
             vm.SearchText="南营";vm.ExecuteBatch();vm.ExecuteSelectAll();

@@ -84,8 +84,11 @@ internal static partial class Scenarios
         var teacher=b.All[0];var heir=b.All[1];var g=b.Gear40.Single();
         b.All[2].Name=heir.Name;
         var vm=new RosterVM(b,44,"初四","主公",_=>{},(k,n)=>"");
-        vm.ExecuteHall40();CommandClick40(vm,"全军军械簿");
+        vm.ExecuteArmory42();
+        Check(vm.HallBrowse && vm.HallTitle=="全军军械簿" && vm.HallBack=="返回名册" &&
+            !vm.PickOpen,"open the full armory without picking a soldier");
         vm.HallRows.Single(x=>x.Count=="遗物").ExecuteChoose();
+        Check(vm.HallBack=="返回上页","relic inspection returns to the equipment ledger");
         Action choose=()=>{
             CommandClick40(vm,"传给弟子");
             Check(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept && vm.PickRows.Single().Person==heir &&
@@ -108,7 +111,9 @@ internal static partial class Scenarios
         choose();vm.ExecutePickAccept();vm.ExecuteHallYes();vm.ExecuteHallYes();
         Check(!vm.HallAsk && vm.HallTitle=="全军军械簿" && g.Owner==heir.No && b.Gear40.Count==1 &&
             bag.Qty==1 && g.Trail.Count(x=>x.Contains("传予"))==1,"inherit once, then return to the equipment ledger");
-        vm.ExecuteHallClose();vm.OnFinalize();
+        vm.ExecuteHallBack();
+        Check(!vm.HallOpen && vm.NormalView,"one step back from the armory to the roster");
+        vm.OnFinalize();
     }
     private static void CheckRealBag40(Book b)
     {

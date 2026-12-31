@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("4.1.0.0")]
+[assembly: AssemblyVersion("4.2.0.0")]
 
 namespace YiGuMuster
 {
@@ -286,6 +286,7 @@ namespace YiGuMuster
             for(int i=0;i<roster.Count;i++)
             {
                 CharacterObject unit=roster.GetCharacterAtIndex(i);
+                if(unit!=null && unit.IsHero && roster.GetElementNumber(i)>0)RememberMain42(unit.HeroObject,p);
                 if(!Regular(unit) || roster.GetElementNumber(i)<=0) continue;
                 Group g=roll.Get(Kind(unit));
                 g.Count+=roster.GetElementNumber(i);
@@ -302,13 +303,23 @@ namespace YiGuMuster
         }
         private void BeforeSave()
         {
-            if(!live || failed) return;
-            try
+            if(failed)return;
+            bool captured=false;
+            if(live)try
             {
                 if(MobileParty.MainParty!=null && MobileParty.MainParty.MapEvent==null)
-                { Capture(true); CheckPosts(); RefreshCareers(); ObserveAnnals(); book.Audit40(Date); }
+                { Capture(true); CheckPosts(); RefreshCareers(); ObserveAnnals(); captured=true; }
             }
             catch(Exception e) { Warn(e); }
+            // A closed term, death or commission can already be in the book
+            // when a map event prevents scanning the party. Never serialize
+            // its old seat: the next load would reject the entire hall.
+            // Use only completed reports and the recorded roster here.
+            if(book.Lock40 || (!captured && book.Commands40.Count==0))return;
+            string stamp=null;
+            if(live)try{stamp=Date;}
+            catch(Exception e){Debug.Print("[YiGuMuster] Save date: "+e.Message);}
+            book.Audit40(String.IsNullOrEmpty(stamp)?"日期未记":stamp);
         }
         private bool badMarchOrders,badPostings,badOfficers,badFieldRecords,badVictims;
         public override void SyncData(IDataStore data)
@@ -344,6 +355,7 @@ namespace YiGuMuster
                     catch(Exception e){badVictims=true;Debug.Print("[YiGuMuster] Victim load: "+e);}
                     try {FieldStorage.Load(data,book);}
                     catch(Exception e){badFieldRecords=true;Debug.Print("[YiGuMuster] Field load: "+e);}
+                    LoadGenerals42(data);
                 }
                 book.Load40(data,failed);
                 return;
@@ -366,7 +378,7 @@ namespace YiGuMuster
                 stored=data.SyncData(prefix+"count",ref count) && stored;
                 for(int i=0;i<count;i++)stored=data.SyncData(prefix+i,ref parts[i]) && stored;
                 if(!book.Save40(data,stored))
-                    Message("军府资料异常，请保留旧档，勿覆盖。请读取上次完整存档。",Colors.Red);
+                    Message("军籍资料异常，请保留旧档，勿覆盖。请读取上次完整存档。",Colors.Red);
                 if(stored)
                 {
                     try{MarchStorage.Save(data,MarchStorage.Pack(book));}
@@ -399,6 +411,7 @@ namespace YiGuMuster
                         Debug.Print("[YiGuMuster] Field save: "+ex);
                         Message("军报的交战双方资料保存异常，请另存新档。",Colors.Yellow);
                     }
+                    SaveGenerals42(data);
                 }
             }
         }
@@ -481,7 +494,7 @@ namespace YiGuMuster
                 WarReport dispatch=reports.Poll(book,autoReady);
                 if(!welcome)
                 {
-                    if(book.Lock40)Message("军府账册存疑，已暂停军府事务。请保留本档并读取上次完整存档。",Colors.Red);
+                    if(book.Lock40)Message("军籍存疑，已暂停任免和交接。请保留本档并读取上次完整存档。",Colors.Red);
                     if(!ColumnEventsReady)Message("分队晋升记录未完全启用，请检查游戏版本。",Colors.Yellow);
                     if(!DisbandReady)Message("分队解散后并入驻军的记录未启用，请检查游戏版本。",Colors.Yellow);
                     if(badMarchOrders)Message("分队调令读取失败，未执行调遣。军籍保留，请核对后重新下令。",Colors.Yellow);

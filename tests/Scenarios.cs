@@ -104,6 +104,7 @@ internal static partial class Scenarios
         new MusterBehavior().SyncData(new MemoryStore());
         CheckCommand40();CheckMentor40();CheckHerald40();CheckRewards40();CheckGear40();
         CheckCommandPlan41();CheckParadeGear41();CheckPick41();CheckDossierLinks41();CheckRetreat41();CheckEquip41();CheckArmoryVisual41();CheckKitDrag41();
+        CheckCommand42();CheckRosterFilters42();CheckHints42();CheckGenerals42();CheckDuty42();CheckPersonalDuty42();
         var kinds=ReadKinds(folder);
         Check(kinds.Count>350,"native troop templates");
         var a=kinds.First(k=>k.Label=="幽州募兵");

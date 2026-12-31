@@ -126,7 +126,7 @@ namespace YiGuMuster
             return CorpsShort(p.Name,4)+(CorpsEligible(p)?"":"（故）");
         }
 
-        private void CorpsOverview(CorpsUnit u,CorpsHistory scores,List<string> pages)
+        private void CorpsOverview(CorpsUnit u,CorpsHistory scores,List<string> pages,int present=-1,string leaders=null)
         {
             var members=CorpsMembers(u);
             int veterans=u.Terms.Take(u.Founders).Count(t=>CorpsOf(All[t.No-1])==u);
@@ -136,9 +136,9 @@ namespace YiGuMuster
             int outOfService=u.Last.Count-members.Count-fallen-transferred;
             var lines=new List<string>{
                 "建营  "+u.Date,
-                "主将  "+CorpsOfficer(u.ChiefId,u.ChiefName)+"  副将  "+CorpsOfficer(u.DeputyId,u.DeputyName),
+                leaders??("主将  "+CorpsOfficer(u.ChiefId,u.ChiefName)+"  副将  "+CorpsOfficer(u.DeputyId,u.DeputyName)),
                 "开营 "+u.Founders+" 人  元老留营 "+veterans+" 人",
-                "历代 "+u.Last.Count+" 人  现役 "+members.Count+" 人",
+                present<0?"历代 "+u.Last.Count+" 人  现役 "+members.Count+" 人":"现役将士 "+present+" 人  历代军籍 "+u.Last.Count+" 人",
                 "主队 "+members.Count(p=>p.Active)+"  驻军 "+members.Count(p=>p.Stationed)+"  分队 "+members.Count(p=>p.Detached)+"  册封 "+members.Count(p=>p.Exit==Commission.Granted),
                 "阵亡 "+fallen+"  调离 "+transferred+"  其他离营 "+outOfService,
                 "",

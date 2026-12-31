@@ -29,53 +29,71 @@ internal static partial class Scenarios
                 vm.SearchText=="白马" && !card.ShowLife && card.HistoryRows.Count==8 && card.HistoryPage==oldPage &&
                 card.Entry1==oldLine,"one step back to the original expanded history");
         };
+        Action<Person,string> personal=(p,label)=>{
+            Check(!vm.PickOpen && vm.HallBrowse && vm.HallTitle.EndsWith(label) &&
+                vm.HallSubject==p.Name && vm.HallRole.StartsWith(p.Number) && vm.HallBack=="返回军籍",
+                "personal page belongs to the expected soldier: "+label);
+        };
         Action<Person,string> accept=(p,label)=>{
-            bool nested=vm.HallOpen;
-            Check(vm.PickOpen,"choose a person before entering "+label);
+            Check(vm.PickOpen && vm.HallOpen && !vm.PickMulti,"switch soldiers within "+label);
+            var before=vm.HallRole;
             vm.PickSearch=p.Number;
             Check(vm.PickRows.Count==1,"one result for "+p.Number);
             vm.PickRows[0].ExecuteChoose();
-            Check(vm.PickOpen && vm.HallOpen==nested,"selecting a row does not commit "+label);
+            Check(vm.PickOpen && vm.HallRole==before,"selecting a row does not commit "+label);
             vm.ExecutePickAccept();
-            Check(!vm.PickOpen && vm.HallBrowse && vm.HallTitle.EndsWith(label) && vm.HallSubject==p.Name,
-                "shortcut targets the selected service number for "+label);
+            personal(p,label);
         };
 
-        vm.ExecuteDossierGear();
-        Check(vm.PickOpen && !vm.HallOpen,"a shortcut begins with selection");
-        vm.PickRows[0].ExecuteChoose();vm.ExecutePickCancel();backAtCard();
-        vm.ExecuteDossierGear();
+        Check(vm.CampaignTools42 && !vm.ReportTools42,"campaign tools are distinct from debrief actions");
+        vm.ExecuteChangeGear42();vm.ExecuteChangeMentor42();vm.ExecuteChangeReward42();
+        vm.ExecuteDebrief42();vm.ExecuteRelief42();
+        backAtCard();
+        vm.ExecuteDossierGear();personal(card.Person,"个人兵甲");
+        Check(vm.KitOpen41 && vm.KitPersonInfo.Contains(card.Person.Number),"the current soldier wears the preview");
+        vm.ExecuteChangeMentor42();vm.ExecuteChangeReward42();
+        Check(!vm.PickOpen,"only equipment switching is available on the equipment screen");
+        vm.ExecuteChangeGear42();
+        vm.PickSearch=other.Number;vm.PickRows.Single().ExecuteChoose();vm.ExecutePickCancel();
+        personal(card.Person,"个人兵甲");
+        vm.ExecuteChangeGear42();
         vm.PickSearch=posted.Number;
         Check(vm.PickOpen && vm.PickRows.Count==0,"exclude a garrison soldier with no issued equipment");
         accept(fallen,"个人兵甲");
-        Check(vm.HallRows.Any(x=>x.Title=="兵器一"),"the fallen owner's equipment can be inspected");
-        vm.ExecuteDossierReward();accept(other,"封赏");
+        Check(vm.KitOpen41 && vm.KitPersonInfo.Contains(fallen.Number),"the fallen owner's equipment can be inspected");
+        vm.KitWeapons41.Single(x=>x.Title=="兵器一").ExecuteChoose();
+        Check(vm.HallBack=="返回上页" && vm.HallRows.Any(x=>x.Title=="传给弟子"),"open the actual relic in the weapon slot");
+        vm.ExecuteChangeGear42();
+        Check(!vm.PickOpen,"a nested gear inspection cannot change its owner");
+        vm.ExecuteHallBack();personal(fallen,"个人兵甲");
         vm.ExecuteHallBack();backAtCard();
 
-        vm.ExecuteDossierMentor();accept(wounded,"师承");
+        vm.ExecuteDossierMentor();personal(card.Person,"师承");
+        Check(vm.MaySwitch42,"mentor page exposes the switch-person button");
+        vm.ExecuteSwitchPerson42();accept(wounded,"师承");
         vm.HallRows.Single(x=>x.Title=="传习章程").ExecuteChoose();
-        vm.ExecuteHallBack();
-        Check(vm.HallBrowse && vm.HallTitle.EndsWith("师承"),"return one level from nested rules");
+        vm.ExecuteChangeMentor42();
+        Check(vm.HallBack=="返回上页" && !vm.MaySwitch42 && !vm.PickOpen,"nested rules have one parent and no picker");
+        vm.ExecuteHallBack();personal(wounded,"师承");
         Check(vm.DismissDetail(),"escape from direct mentor page");backAtCard();
 
-        vm.ExecuteDossierReward();accept(fallen,"封赏");
+        vm.ExecuteDossierReward();personal(card.Person,"封赏");
+        vm.ExecuteSwitchPerson42();accept(fallen,"封赏");
         Check(vm.HallRows.Any(x=>x.Title=="发放抚恤") && vm.HallRows.Any(x=>x.Title=="追授称号"),
             "honor or compensate a fallen soldier");
         vm.ExecuteHallBack();backAtCard();
 
-        vm.ExecuteDossierReward();accept(other,"封赏");
+        vm.ExecuteDossierReward();personal(card.Person,"封赏");
+        vm.ExecuteChangeReward42();accept(other,"封赏");
         vm.HallRows.Single(x=>x.Title=="赐予称号").ExecuteChoose();
+        vm.ExecuteChangeReward42();
+        Check(!vm.PickOpen && vm.HallEdit,"a pending title edit cannot change its recipient");
         vm.HallAnswer="白马先锋";vm.ExecuteHallBack();
         Check(vm.HallBrowse && other.CustomTitle=="","cancel edits without leaving the direct page");
         vm.ExecuteHallBack();backAtCard();
-        vm.ExecuteHall40();
-        vm.ExecuteDossierGear();accept(other,"个人兵甲");
-        vm.ExecuteHallBack();
-        Check(vm.HallBrowse && vm.HallTitle=="军府" && vm.HallSubject==other.Name,
-            "ordinary hall navigation changes its subject and does not inherit the shortcut");
-        vm.ExecuteHallClose();backAtCard();
 
-        vm.ExecuteDossierReward();accept(other,"封赏");
+        vm.ExecuteDossierReward();personal(card.Person,"封赏");
+        vm.ExecuteChangeReward42();accept(other,"封赏");
         vm.HallRows.Single(x=>x.Title=="赐予称号").ExecuteChoose();
         vm.HallAnswer="白马先锋";vm.ExecuteHallYes();vm.ExecuteHallBack();
         Check(other.CustomTitle=="白马先锋" && card.Person.CustomTitle=="" && !vm.HallOpen &&
@@ -85,6 +103,11 @@ internal static partial class Scenarios
         vm.SearchText="查无此人";
         vm.ExecuteDossierGear();vm.ExecuteDossierMentor();vm.ExecuteDossierReward();
         Check(!vm.HaveCard && !vm.PickOpen && !vm.HallOpen,"no actions through a blank card");
+        vm.ExecuteArmory42();
+        Check(vm.IsArmory42 && vm.HallBack=="返回名册" && vm.HallRows.Single().Count=="遗物",
+            "the full armory still works with an empty search result");
+        vm.ExecuteHallBack();
+        Check(!vm.HallOpen && !vm.HaveCard && vm.SearchText=="查无此人","armory preserves an empty roster search");
         vm.OnFinalize();
     }
 }

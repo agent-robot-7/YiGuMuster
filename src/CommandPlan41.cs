@@ -77,12 +77,7 @@ namespace YiGuMuster
             {
                 while(board.BySlot.ContainsKey(slot))slot++;
                 board.Add(slot,u.Last[p.No]);
-                for(int rank=0;rank<Command40.Width.Length;rank++)
-                {
-                    int key=Command40.Key(slot,rank);
-                    if((slot+1)%Command40.Width[rank]==0 && !board.Posts.ContainsKey(key))
-                        board.Posts.Add(key,new Command40.Office());
-                }
+                OpenFullPosts42(board,slot);
                 slot++;
             }
             return new CommandPlan41(u,pending,board,Nominations40(board),state.ToArray());

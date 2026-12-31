@@ -8,7 +8,7 @@ namespace YiGuMuster
 {
     public sealed partial class RosterVM
     {
-        const string DefaultTip="上下键换人    ·    滚轮分栏翻页    ·    Esc 返回";
+        const string DefaultTip="";
         private bool batch;
         private int detail,detailPage;
         private string buffer="";
@@ -80,18 +80,19 @@ namespace YiGuMuster
         private void Tip(string text){Footer=FontText.Visible(text);Notify("Footer");}
         private void UpdateTools()
         {
-            Notify("HallEntry","HallEntryLabel");
+            Notify("CampaignTools42","ReportTools42");
             NotifyRecall();NotifyMarch();
             Notify("IsMarked","IsChosen","NoRecordAction","TeamTools","ShowTeamButton","BatchPicking","CanSelectAll","SelectAllLabel");
             Notify("ShowCard","Blank","FavoriteLabel","SquadLabel","BatchLabel","CanRename","AllowName","CanSelect","TeamLabel","BackLabel");
         }
         private void SetDetail(int kind)
         {
+            RosterHint42.HideActive();
             ExecuteCloseSort();
             ExecuteJumpCancel();
             if(kind!=30){reviewedPosting=null;reviewedSite=null;}
             detail=kind;detailPage=0;
-            Notify("HallEntry","HallEntryLabel");
+            Notify("CampaignTools42","ReportTools42");
             NotifyRecall();NotifyMarch();
             UpdateFolio();
             if(kind==0){pages.Clear();EditText="";}
@@ -108,6 +109,7 @@ namespace YiGuMuster
         }
         internal bool DismissDetail()
         {
+            if(GeneralOpen42){ExecuteGeneralBack42();return true;}
             if(PickOrderOpen){ExecutePickSort();return true;}
             if(KitReady){ExecuteKitCancel();return true;}
             if(PickOpen){ExecutePickCancel();return true;}
@@ -134,12 +136,12 @@ namespace YiGuMuster
             if(KillPage && ReturnFromKills())return;
             if(detail==32 && sending31!=null){ShowMarchDestinations(PlanMarch(sending31));return;}
             if(detail==34 && subject31!=null && subject31.OnMarch){ReadMarch(subject31,false);return;}
-            if(detail==8 || detail==35 || FieldPage){ShowBrief();Tip("点姓名查看军籍  ·  军报按时间倒序");return;}
+            if(detail==8 || detail==35 || FieldPage){ShowBrief();BattleListHint();return;}
             if(detail==37){SetDetail(0);ExecuteRecord();return;}
             if(detail==9){ExecuteStats();return;}
             if(!HaveCard && (Brief || detail==1)){SwitchSection(6);return;}
             SetDetail(0);
-            Tip(GroupPosting?PostingHelp():InBattle?"点「军报摘要」返回战果，选中士兵可直接申请册封。":DefaultTip);
+            Tip(GroupPosting?PostingHelp():DefaultTip);
         }
         public void ExecuteDetailPrev(){if(PriorPages){detailPage--;UpdatePage();}}
         public void ExecuteDetailNext(){if(MorePages){detailPage++;UpdatePage();}}
@@ -165,10 +167,7 @@ namespace YiGuMuster
             if(!InBattle){currentReport=null;rows.Clear();}
             Notify("Caption","BookTitle","AllLabel","SearchHint","BatchLabel");
             Filter();
-            Tip(ColumnTabs?"仅列从主队调出的在册将士  ·  点主将查看麾下军籍":
-                AwayReports?"仅列主队未参战的军报  ·  搜主将或军籍号查战历":
-                RecallTools?(GroupPosting?PostingHelp():PostHelp):batch||section==9?"战斗 Ctrl + B 集合  ·  只调已上场的健康主队士兵":InBattle?
-                "点姓名查看军籍  ·  军报按时间倒序":section==12?"左栏选兵种，点姓名看军籍。点营名可回到本营。":DefaultTip);
+            Tip(GroupPosting?PostingHelp():InBattle && visible.Count==0?BattleEmptyHint:DefaultTip);
         }
         public void ExecuteFavorites(){SwitchSection(8);}
         public void ExecuteTeam(){SwitchSection(9);}
@@ -181,13 +180,13 @@ namespace YiGuMuster
                 if(Confirmable)return;
                 if(recallPicking)ClearRecallSelection();else recallPicking=true;
                 Redraw(false);
-                Tip(recallPicking?"点姓名逐人选择，或点全选勾选筛选范围内的所有页。":"已退出多选，原有调令不变。");return;
+                Tip(recallPicking?"调回选兵":"已退出多选，原有调令不变。");return;
             }
             // Keep the current group and search. A report or the team itself
             // is a separate view, so start those two pickers from the party.
             if(!batch && (InBattle || section==9))SwitchSection(0);
             batch=!batch;SetDetail(0);Notify("BatchLabel");
-            Tip(batch?"全选包含筛选后的所有页，仅编入主队士兵。点姓名可逐人增减。":"已保留自选名单  ·  战斗按 Ctrl + B 集合");
+            Tip(batch?"自选队点兵":"已保留自选名单");
         }
         private IEnumerable<Person> OrderByMetric(IEnumerable<Person> view)
         {
@@ -266,7 +265,7 @@ namespace YiGuMuster
             if(picking31)Pick31(row.Person);
             else if(RecallTools && recallPicking)ToggleRecallPerson(row.Person);
             else if(batch)ExecuteSquad();
-            else if(InBattle)Tip("点「军报摘要」返回战果  ·  右页列出当前军籍");
+            else if(InBattle)Tip(DefaultTip);
         }
         private void Redraw(bool membership)
         {
@@ -302,7 +301,7 @@ namespace YiGuMuster
             var p=Card.Person;
             p.Squad=!p.Squad;
             Redraw(section==9);
-            Tip(p.Name+(p.Squad?" 已编入":" 已移出")+"  ·  "+TeamLabel+" 人  ·  战斗 Ctrl + B 集合");
+            Tip(p.Name+(p.Squad?" 已编入":" 已移出")+"  ·  "+TeamLabel+" 人");
         }
         public void ExecutePageAdd()
         {
@@ -328,7 +327,7 @@ namespace YiGuMuster
                 added++;
             }
             Redraw(false);
-            Tip(scopeName+"新增 "+added+" 人  ·  已选 "+kept+" 人  ·  略过 "+skipped+" 人  ·  负伤者伤愈后集合");
+            Tip(scopeName+"新增 "+added+" 人  ·  已选 "+kept+" 人  ·  略过 "+skipped+" 人");
         }
         public void ExecuteClearTeam()
         {
@@ -346,7 +345,7 @@ namespace YiGuMuster
                 "\n当前称号    "+(p.DisplayTitle.Length==0?"无":p.DisplayTitle)+
                 "\n\n最多 8 个字，可给多人授予同一称号。\n留空保存可恢复自动称号，已获荣誉保留。\n自定义称号不增加生命值。"});
             EditText=p.CustomTitle;
-            Tip("称号会显示在名册姓名旁，支持搜索。Esc 取消。");
+            Tip("");
         }
         private void EditPerson(bool rename)
         {
@@ -357,7 +356,7 @@ namespace YiGuMuster
                     "输入 1 至 6 个字，不能与现有军籍重名。\n改名会记入个人履历，军籍号保持不变。":
                     "最多 80 个字，可在名册内搜索。\n所书之言，将随军籍留存。")});
             EditText=rename?p.Name:p.Memo;
-            Tip("点击输入框编辑，按「保存修改」生效。Esc 放弃编辑。");
+            Tip("");
         }
         internal static bool AllowedText(string value)
         {

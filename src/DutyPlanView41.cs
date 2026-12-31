@@ -6,12 +6,8 @@ namespace YiGuMuster
 {
     public sealed partial class RosterVM
     {
-        [DataSourceProperty] public string DutyStartInfo {get{
-            int total=(roster41==null?0:roster41.Seats.Count)+pending41.Count;
-            return total<5?"本营共 "+total+" 人，再添 "+(5-total)+" 人可满一伍。":"本次待编 "+pending41.Count+" 人，优先补足原有各伍。";
-        }}
-        [DataSourceProperty] public string DutyPlanTitle {get{return DutyCamp+"  ·  "+(DutyPlan && proposal41.Pending>0?"编伍拟任":"补任空缺");}}
-        [DataSourceProperty] public string DutyRecruits {get{return "待编将士   "+(DutyPlan?proposal41.Pending:0);}}
+        [DataSourceProperty] public string DutyPlanTitle {get{return DutyCamp+"  ·  "+"拟任名册";}}
+        [DataSourceProperty] public string DutyRecruits {get{return "新编军士   "+(DutyPlan?proposal41.Pending:0);}}
         [DataSourceProperty] public string DutyRecommend {get{return "拟任军士   "+(DutyPlan?proposal41.Nominations.Count:0);}}
         [DataSourceProperty] public bool DutyProposed {get{return !showRecruits41;}}
         [DataSourceProperty] public bool DutySoldiers {get{return showRecruits41;}}
@@ -19,11 +15,11 @@ namespace YiGuMuster
         [DataSourceProperty] public bool DutyPlanReady {get{return DutyPlan && proposal41.Available;}}
         [DataSourceProperty] public string DutyPlanInfo {get{
             if(!DutyPlan)return "";
-            if(!proposal41.Available)return "暂无健康人选，保留空缺。可返回手动任命。";
-            return "编后 "+proposal41.Members+" 人    补任 "+proposal41.Nominations.Count+" 职    留缺 "+proposal41.Remaining+" 职    原有任命不变";
+            if(!proposal41.Available)return "暂无合适军士";
+            return "军士 "+proposal41.Members+" 人    补任 "+proposal41.Nominations.Count+" 职    留缺 "+proposal41.Remaining+" 职";
         }}
         [DataSourceProperty] public bool DutyOnly {get{return DutyPlan && proposal41.Pending>0 && proposal41.Nominations.Count>0;}}
-        [DataSourceProperty] public string DutyConfirm {get{return DutyOnly?"确认编任":DutyPlan && proposal41.Pending>0?"只编伍":"确认补任";}}
+        [DataSourceProperty] public string DutyConfirm {get{return DutyPlan && proposal41.Nominations.Count==0?"确认编入":"确认补任";}}
         private void FillPreview41()
         {
             var plan=proposal41;
@@ -69,9 +65,9 @@ namespace YiGuMuster
             if(!DutyMilitary || PickOpen || Post41==null)return;
             int seat=key41,was=Chief41;
             var camp=camp41;
-            PickOne41("选任 "+DutyPostName,Book.Recommend40(members41.Where(p=>p.No!=was)),p=>{
+            PickOne41("选任 "+DutyPostName,Book.Recommend40(CampTroops42().Where(p=>p.No!=was && book.CanAppoint42(roster41,seat,p)==null)),p=>{
                 if(DutyMilitary && seat==key41 && camp==camp41)Soldier41(p,was);
-            },DutyHasChief?"改任":"任命",p=>DutyPostName+"    "+(book.Duty40(p)==""?"未任职":book.Duty40(p)));
+            },DutyHasChief?"改任":"任命",p=>InFile42(p)+"    "+Clip(March.Origin(p),8)+"    "+book.Duty40(p));
             grouping();
         }
         public void ExecuteDutyRole(){ChooseBy41(ExecutePickRole);}

@@ -131,7 +131,7 @@ namespace YiGuMuster
             {
                 detailPage=Math.Min(link.Page,pages.Count-1);UpdatePage();
             }
-            if(ShowCard)Tip("已返回 "+Card.Person.Name+" 的军籍  ·  "+(InBattle?"Esc 返回军报摘要":DefaultTip));
+            if(ShowCard)Tip("已返回 "+Card.Person.Name+" 的军籍");
         }
     }
 }

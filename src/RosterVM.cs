@@ -89,15 +89,17 @@ namespace YiGuMuster
                 if(PersonalReportList && InBattle && visible!=null && visible.Count==1)
                     return Clip(visible[0].Name,6)+"  ·  个人战绩";
                 string label=InBattle?(scope==3?"阵亡名单":currentReport!=null&&!currentReport.Own?"别部名册":"战时名册"):
+                    RosterFiltered42?RosterLabel42():
                     group==""?(ColumnTabs?"全部分队":section==12?"现役成员":tabs[section]):groups.First(g=>g.Key==group).Title;
                 if(section==12&&rosterCamp!=null)
-                    label=group==""?Clip(rosterCamp.Name,8):Clip(label,12);
+                    label=!GroupFiltered?Clip(rosterCamp.Name,8):Clip(label,12);
                 if(GroupPosting)label=PostingHeading();
                 if(InBattle && scope==UnitScope)label=Clip(selectedUnit,9);
                 if(label.Length>12)label=Clip(label,12);
-                return label+"  ·  "+visible.Count+" 人";
+                return label+"  ·  "+(ShowCampLeaders42?"军士 ":"")+visible.Count+" 人";
             }
         }
+        [DataSourceProperty] public bool NoRosterFilters42 {get{return !RosterFiltered42;}}
         private bool reverse41;
         [DataSourceProperty] public bool MetricView41 {get{return !InBattle;}}
         [DataSourceProperty] public bool ScopeView41 {get{return InBattle;}}
@@ -144,9 +146,11 @@ namespace YiGuMuster
             Nominee=Card.Person;
             requestClose(false);
         }
+        [DataSourceProperty] public string ActionNote42 {get{return Clip(Footer??"",32);}}
         [DataSourceProperty] public string Footer {get;private set;}
-        [DataSourceProperty] public string EmptyHint {get{return ColumnTabs && search.Trim().Length==0?"暂无外派将士。将主队士兵交给家族分队后，可在此查看军籍。":InBattle?BattleEmptyHint:
-            search.Trim().Length>0?"没有匹配结果，试试清空搜索或切换到全册。":section==12?"本营暂无现役成员。":section==11?"暂无待执行调令。可在「在队」「分队」点名调遣或召回驻军。":"此栏暂时没有登记的士兵。";}}
+        [DataSourceProperty] public string EmptyHint {get{return RosterFiltered42?"暂无符合条件的将士":
+            ColumnTabs && search.Trim().Length==0?"暂无外派将士。将主队士兵交给家族分队后，可在此查看军籍。":InBattle?BattleEmptyHint:
+            search.Trim().Length>0?"未寻得匹配军籍":section==12?"本营暂无普通士兵。":section==11?"暂无待执行调令":"此栏暂时没有登记的士兵。";}}
 
         internal RosterVM(Book b,int today,string when,string leader,Action<bool> close,Func<string,int,string> portrait)
         {
@@ -170,7 +174,8 @@ namespace YiGuMuster
             BuildSectionTabs();
             Filter();
         }
-        [DataSourceProperty] public bool MainShown41 {get{return NormalView && !PickOpen;}}
+        [DataSourceProperty] public bool ShowMainActions42 {get{return !ShowCampLeaders42;}}
+        [DataSourceProperty] public bool MainShown41 {get{return NormalView && !PickOpen && !GeneralOpen42;}}
         [DataSourceProperty] public bool HallShown41 {get{return HallVisible && !KitOpen41 && !PickOpen;}}
         [DataSourceProperty] public bool ArchiveShown41 {get{return ArchiveOpen && !PickOpen;}}
         [DataSourceProperty] public bool DutyShown41 {get{return DutyOpen && !PickOpen;}}
@@ -179,7 +184,9 @@ namespace YiGuMuster
             foreach(var name in names)
             {
                 OnPropertyChanged(name);
-                if(name=="NormalView")OnPropertyChanged("MainShown41");
+                if(name=="Footer")OnPropertyChanged("ActionNote42");
+                if(name=="NormalView" || name=="GeneralOpen42")OnPropertyChanged("MainShown41");
+                if(name=="ShowCampLeaders42")OnPropertyChanged("ShowMainActions42");
                 if(name=="HallVisible")OnPropertyChanged("HallShown41");
                 if(name=="ArchiveOpen")OnPropertyChanged("ArchiveShown41");
                 if(name=="DutyOpen")OnPropertyChanged("DutyShown41");
@@ -187,16 +194,14 @@ namespace YiGuMuster
         }
         public void ExecuteRecord41()
         {
-            if(!ShowCard || PickOpen || Nominee!=null)return;
+            if(!NormalView || !ShowCard || GeneralOpen42 || PickOpen || SortOpen || JumpOpen || Nominee!=null)return;
             var current=Card.Person;
-            if(CompanionCard || current.OnMarch || current.Ordered || CanCallGroup)
-            {ExecuteRecord();return;}
-            if(current.Stationed){PickRecall41();return;}
-            if(current.Detached){PickMarch41(true);return;}
-            PickOne41("册封为同伴",book.All.Where(p=>Commission.Eligible(p)),p=>{
-                if(Nominee!=null || !Commission.Eligible(p))return;
-                Nominee=p;requestClose(false);
-            },"核对册封",p=>p.TotalKills+" 杀   ·   参战 "+p.CombatCount+" 场");
+            if(!book.Known40(current) || (CanCommission && !Commission.Selected(book,current,current.Kind)))
+            {Tip("军籍已变，请重新选人。");return;}
+            if(!CanOpenRecord && !CanCallGroup){Tip(CommissionLabel);return;}
+            // ExecuteRecord previews the order or nominates this soldier for
+            // the existing confirmation inquiry. Neither action commits here.
+            ExecuteRecord();
         }
         private void ChooseSection(RosterChoiceVM tab)
         {
@@ -206,14 +211,15 @@ namespace YiGuMuster
         {
             return count+" 人   ·   负伤 "+wounded;
         }
-        private void Filter(){RefreshGroups(false);}
+        private void Filter(){filters42.Clear();RefreshGroups(false);}
         private void RefreshGroups(bool preserve)
         {
             SetDetail(0);
+            RefreshCampLeaders42();
             if(InBattle){FilterBattles(preserve);return;}
             string q=search.Trim();
             string camp=q.StartsWith("部曲 ",StringComparison.Ordinal)?q.Substring(3).Trim():"";
-            var entries=section==12?book.CorpsMembers(rosterCamp):book.All;
+            var entries=section==12?CampSoldiers42(rosterCamp):book.All;
             source=entries.Where(p=>Matches(p,section)&&(camp.Length>0 ?
                 InUnit(p,camp):q.Length==0||(ColumnTabs?CurrentColumnMatch(p,q):PostedSection?CurrentStationMatch(p,q):Matches(p,q,true)))).ToList();
             string prior=preserve?group:"";
@@ -228,11 +234,13 @@ namespace YiGuMuster
         }
         private void ChooseGroup(RosterChoiceVM row)
         {
+            if(!Groups.Contains(row))return;
             if(InBattle){SelectReport(Int32.Parse(row.Key));return;}
             if(GroupPosting && row.Key!=group)ClearRecallSelection();
-            group=row.Key;
-            Notify("GroupFiltered");
-            foreach(var item in Groups) item.Active=item.Key==group;
+            if(TroopMode42(Division))ToggleFilter42(row);
+            else group=row.Key;
+            Notify("GroupFiltered","RosterFiltered42","RosterFilters42","NoRosterFilters42");
+            foreach(var item in Groups)item.Active=GroupActive42(item.Key);
             SortPeople();
         }
         private void ShowGroups()
@@ -243,16 +251,16 @@ namespace YiGuMuster
                 string image=!GroupName||InBattle||item.Key=="~unlisted~"?"":art.Portrait(item.Key,0);
                 var h=item.BattleLabel;
                 if(h!=null && (h.Id.Length>0 || h.CanMatchName))image=marshals.Portrait(h.Id,h.Foe);
-                Groups.Add(new RosterChoiceVM(item.Key,item.Title,item.Key==group,ChooseGroup,
+                Groups.Add(new RosterChoiceVM(item.Key,item.Title,GroupActive42(item.Key),ChooseGroup,
                     item.Subtitle,image,item.Mark,item.Status){BattleLabel=h});
             }
-            Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered");
+            Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered","RosterFiltered42","RosterFilters42","NoRosterFilters42");
             Notify("PostTab31","GroupPosting","ColumnTabs","GroupColumn","AwayReports","ShowReportSwitch","ShowBatchButton","ReportSwitchLabel");
             Notify("GroupHeader","ColumnName","ColumnCount","GroupPage","GroupPaged","HavePreviousGroup","HaveNextGroup");
         }
         private void SortPeople()
         {
-            var view=source.Where(p=>InBattle || group==""||GroupOf(p)==group);
+            var view=source.Where(p=>InBattle || (RosterFiltered42?ThroughFilters42(p,false):group==""||GroupOf(p)==group));
             visible=InBattle?SortBattle(view).ToList():OrderByMetric(view).ToList();
             if(PersonalReportList || (InBattle && search.TrimStart().StartsWith("#",StringComparison.Ordinal)))BindServiceBattles();
             NarrowSelection();soldierPage=0;
@@ -319,7 +327,13 @@ namespace YiGuMuster
             }
         }
         public void ExecuteClear() {SearchText="";}
-        public void ExecuteAll() {if(InBattle){if(scope==UnitScope){scope=0;SortPeople();}ShowBrief();return;}if(GroupPosting)ClearRecallSelection();groupPage=0;group="";ShowGroups();SortPeople();}
+        public void ExecuteAll()
+        {
+            if(InBattle){if(scope==UnitScope){scope=0;SortPeople();}ShowBrief();return;}
+            if(GroupPosting)ClearRecallSelection();
+            if(RosterFiltered42){Filter();return;}
+            groupPage=0;group="";ShowGroups();SortPeople();
+        }
         public void ExecuteSort()
         {
             if(JumpOpen)return;

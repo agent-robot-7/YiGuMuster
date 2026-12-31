@@ -90,7 +90,7 @@ namespace YiGuMuster
     {
         internal Func<Person,RecallPlan> PlanRecall=MusterBehavior.QuoteRecall;
         internal Func<long> ReadHour=MusterBehavior.RecallHour;
-        private Person subject,recallAnchor41;
+        private Person subject;
         private string recallPost41,recallOwner41;
         private PostBatch recallPosting41;
         private int proposedDays;
@@ -107,7 +107,7 @@ namespace YiGuMuster
         public void ExecuteOrders()
         {
             SwitchSection(11);
-            Tip("点「查看调令」查进度。驻军召回可逐人撤销，分队调遣还可整批撤令。");
+            Tip("");
         }
         private string OrderStatus(Person p)
         {
@@ -128,27 +128,14 @@ namespace YiGuMuster
         }
         public void ExecuteRecall()
         {
-            if(!ShowCard || GraphOpen || !book.AtPost(Card.Person))return;
+            if(!ShowCard || GraphOpen || PickOpen)return;
+            if(!book.AtPost(Card.Person)){Tip("驻军状态已变，请重新核对军籍。");return;}
             if(Card.Person.OnMarch){ReadMarch(Card.Person,false);return;}
             ReviewRecall41(Card.Person);
         }
-        private void PickRecall41()
-        {
-            if(!ShowCard || GraphOpen || PickOpen)return;
-            var candidates=book.Posts.Values.SelectMany(list=>list)
-                .Where(p=>p.Stationed && !p.OnMarch && !p.Ordered).OrderBy(p=>p.No).ToList();
-            if(candidates.Count==0){Tip("暂无可调回的驻军，请核对已有调令。");return;}
-            PickOne41("从驻军调回部队",candidates,p=>{
-                if(!ShowCard || !book.AtPost(p) || p.OnMarch || p.Ordered)
-                {Tip("驻军状态变化，请重新选择。");return;}
-                ReviewRecall41(p);
-            },"核对归期",p=>Place(p)+(p.Posting==null?"":" · 第"+p.Posting.Id+"批")+(p.Wounded?" · 负伤":""));
-        }
         private void ReviewRecall41(Person p)
         {
-            // Keep the roster selection untouched. The order belongs to the ID
-            // on the review sheet, even if the roster is filtered to another fort.
-            subject=p;recallAnchor41=Card.Person;
+            subject=p;
             recallPost41=p.Post;recallOwner41=p.PostOwner;recallPosting41=p.Posting;
             if(p.Ordered)
             {
@@ -181,7 +168,7 @@ namespace YiGuMuster
         }
         private bool ShowValidOrder()
         {
-            return subject!=null && Card.Person==recallAnchor41 && book.AtPost(subject) &&
+            return subject!=null && Card.Person==subject && book.AtPost(subject) &&
                 subject.Post==recallPost41 && subject.PostOwner==recallOwner41 && subject.Posting==recallPosting41 &&
                 !subject.OnMarch && subject.Ordered==(detail==13);
         }

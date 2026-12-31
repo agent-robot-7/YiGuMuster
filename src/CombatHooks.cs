@@ -294,7 +294,7 @@ namespace YiGuMuster
                         if(companion==null)return;
                         owner.HeroHit(battle,party,troop,false,false);
                         soldiers.Add(agent,troop);
-                        herald.Bind(agent,companion);
+                        herald.Bind(agent,companion,troop);
                         return;
                     }
                     if(!MusterBehavior.Regular(troop))return;
@@ -306,7 +306,7 @@ namespace YiGuMuster
                         {
                             detached.Add(agent,column);
                             soldiers.Add(agent,troop);
-                            herald.Bind(agent,member);
+                            herald.Bind(agent,member,troop);
                         }
                         return;
                     }
@@ -320,7 +320,7 @@ namespace YiGuMuster
                         catch(Exception e){Log(e);}
                         try{owner.Benefits40(agent,p);}
                         catch(Exception e){Log(e);}
-                        herald.Bind(agent,p);
+                        herald.Bind(agent,p,troop);
                         squad.Register(agent,p);
                         RollCall.InBattle(Mission,agent,p);
                     }

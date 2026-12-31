@@ -13,7 +13,7 @@ namespace YiGuMuster
         // A pick is an ephemeral basket, independent of Squad and recall orders.
         private sealed class Picker41
         {
-            internal string Title,Verb,Query="",Group="";
+            internal string Title,Verb,Query="";
             internal bool Multi;
             internal int Page,GroupPage,Sort;
             internal bool Reverse,OrderOpen;
@@ -23,6 +23,9 @@ namespace YiGuMuster
             internal Dictionary<int,WarRow> Battle;
             internal List<PickGroup41> Groups;
             internal int Hits;
+            // Nonempty sets only. A cleared dimension places no restriction on the others.
+            internal readonly Dictionary<RosterGrouping,HashSet<string>> Filters=new Dictionary<RosterGrouping,HashSet<string>>();
+            internal readonly Dictionary<RosterGrouping,int> Pages=new Dictionary<RosterGrouping,int>();
             internal readonly HashSet<Person> Chosen=new HashSet<Person>();
             internal Func<Person,string> Note;
             internal readonly Dictionary<Person,string> Details=new Dictionary<Person,string>();
@@ -69,6 +72,25 @@ namespace YiGuMuster
         [DataSourceProperty] public SoldierCardVM PickCard {get{return pickCard41;}}
         [DataSourceProperty] public bool PickHasCard {get{return PickOpen && PickCard.Person!=null;}}
         [DataSourceProperty] public bool PickEmpty {get{return PickOpen && !PickHasCard;}}
+        [DataSourceProperty] public string PickEmptyText42 {get{return PickOpen && (PickFiltered42 || pick41.Query.Trim()!="")?
+            "没有符合筛选条件的将士":"暂无合适人选";}}
+        [DataSourceProperty] public bool PickFiltered42 {get{return PickOpen && pick41.Filters.Count!=0;}}
+        [DataSourceProperty] public string PickFilters42
+        {
+            get
+            {
+                if(!PickFiltered42)return "";
+                var labels=new List<string>();
+                foreach(var mode in filterOrder42)
+                {
+                    HashSet<string> selected;
+                    if(!pick41.Filters.TryGetValue(mode,out selected))continue;
+                    string name=mode==RosterGrouping.Role?"类别":mode==RosterGrouping.Rank?"阶数":mode==RosterGrouping.Culture?"文化":"名称";
+                    labels.Add(name+" "+selected.Count);
+                }
+                return String.Join(" · ",labels);
+            }
+        }
         [DataSourceProperty] public string PickInfo {get{return PickHasCard?Clip(PickNote41(PickCard.Person),27):"";}}
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> PickRows {get{return pickRows41;}}
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> PickGroups {get{return pickGroups41;}}
@@ -105,6 +127,7 @@ namespace YiGuMuster
             Func<Person,string> note,bool many,Dictionary<int,WarRow> battleRows=null)
         {
             if(PickOpen || candidates==null)return;
+            RosterHint42.HideActive();
             var people=candidates.Where(book.Known40).Where(p=>battleRows==null || battleRows.ContainsKey(p.No)).Distinct().ToList();
             pick41=new Picker41{Source=people,Title=Clip(title,18),Verb=Clip(verb,10),Multi=many,Done=done,Note=note,Battle=battleRows};
             var focus=HallOpen?subject40:HaveCard?Card.Person:null;
@@ -127,7 +150,15 @@ namespace YiGuMuster
             ClosePick41(); // The callback may open another picker or a confirmation.
             if(picked.Count>0 && picked.All(book.Known40))d.Done(picked);
         }
-        public void ExecutePickClear(){PickSearch="";}
+        public void ExecutePickClear(){ResetPick42(true);}
+        public void ExecutePickReset42(){ResetPick42(false);}
+        private void ResetPick42(bool clearSearch)
+        {
+            if(!PickOpen)return;
+            pick41.Filters.Clear();pick41.Pages.Clear();pick41.GroupPage=0;
+            if(clearSearch)pick41.Query="";
+            FilterPick41(true);
+        }
         public void ExecutePickNone()
         {
             if(!PickCanAccept)return;
@@ -151,8 +182,7 @@ namespace YiGuMuster
         private void FocusCandidate41(Person p)
         {
             if(!PickOpen || p==null || PickMulti || !pick41.Source.Contains(p))return;
-            pick41.Query=pick41.Group="";pick41.GroupPage=0;
-            FilterPick41(true);
+            ResetPick42(true);
             int index=pick41.Visible.IndexOf(p);
             if(index<0)return;
             pick41.Page=index/PageSize;
@@ -226,17 +256,12 @@ namespace YiGuMuster
                 Contains(StateOf(p),q) || Contains(p.DisplayTitle,q) || Contains(p.Memo,q) ||
                 InUnit(p,q) || Contains(PickNote41(p),q);
         }
-        private string PickKey41(Person p)
-        {
-            if(PickName)return KeyOrUnknown(p.Kind);
-            var f=Facet(p);
-            return PickRole?f.Category:PickRank?f.Tier.ToString(CultureInfo.InvariantCulture):KeyOrUnknown(f.CultureId);
-        }
+        private string PickKey41(Person p){return GroupOf(p,pick41.Mode);}
         private void DividePick41(RosterGrouping mode)
         {
             if(!PickOpen)return;
             var d=pick41;
-            d.Group="";d.GroupPage=0;d.Mode=mode;
+            d.Pages[d.Mode]=d.GroupPage;d.Mode=mode;d.Pages.TryGetValue(mode,out d.GroupPage);
             if(PickRole)
                 d.Groups=Branches.Names.Select(n=>new PickGroup41{Id=n,Label=n}).ToList();
             else
@@ -259,18 +284,34 @@ namespace YiGuMuster
                     foreach(var row in same)row.Label+=" · "+(++index);
                 }
             }
+            d.GroupPage=Math.Min(d.GroupPage,Math.Max(0,d.Groups.Count-1)/PickGroupSize41);
             FilterPick41(true);
         }
         private void FilterPick41(bool reset)
         {
             var d=pick41;
             string q=d.Query.Trim();
-            var hits=d.Source.Where(p=>MatchPick41(p,q)).ToList();
-            d.Hits=hits.Count;
-            var counts=hits.GroupBy(PickKey41).ToDictionary(g=>g.Key,g=>g.Count());
+            // Counts ignore only the current dimension so another choice in
+            // the same list always shows the people it can add to the union.
+            var counts=new Dictionary<string,int>(StringComparer.Ordinal);
+            var matches=new List<Person>();
+            HashSet<string> current;
+            d.Filters.TryGetValue(d.Mode,out current);
+            d.Hits=0;
+            foreach(var p in d.Source)
+            {
+                bool eligible=true;
+                foreach(var selected in d.Filters)
+                    if(selected.Key!=d.Mode && !selected.Value.Contains(GroupOf(p,selected.Key)))
+                    {eligible=false;break;}
+                if(!eligible || !MatchPick41(p,q))continue;
+                d.Hits++;
+                string key=PickKey41(p);
+                int count;counts.TryGetValue(key,out count);counts[key]=count+1;
+                if(current==null || current.Contains(key))matches.Add(p);
+            }
             foreach(var groupRow in d.Groups)counts.TryGetValue(groupRow.Id,out groupRow.Count);
-            // Never widen a selected category to every group on an empty search.
-            IEnumerable<Person> rows=hits.Where(p=>d.Group=="" || PickKey41(p)==d.Group);
+            IEnumerable<Person> rows=matches;
             if(d.Sort==1)rows=rows.OrderByDescending(p=>p.Battles);
             if(d.Sort==2)rows=rows.OrderByDescending(p=>d.Battle==null?p.TotalKills:d.Battle[p.No].TotalKills);
             if(d.Sort==3)rows=rows.OrderByDescending(p=>p.No);
@@ -288,18 +329,29 @@ namespace YiGuMuster
             // Reports contain a historical label, never a stable troop ID.
             // Do not infer a culture, tier or category from that old label.
             if(d.Battle!=null)all+=" · 按现军籍";
-            pickGroups41.Add(new RosterChoiceVM("",all,d.Group=="",ChoosePickGroup41,"","","全","",d.Hits+" 人"));
+            HashSet<string> current;
+            d.Filters.TryGetValue(d.Mode,out current);
+            pickGroups41.Add(new RosterChoiceVM("",all,current==null,ChoosePickGroup41,"","","全","",d.Hits+" 人"));
             foreach(var g in d.Groups.Skip(d.GroupPage*PickGroupSize41).Take(PickGroupSize41))
             {
                 string portrait=PickName && g.Id!="~unlisted~"?art.Portrait(g.Id,0):"";
-                pickGroups41.Add(new RosterChoiceVM(g.Id,g.Label,d.Group==g.Id,ChoosePickGroup41,
+                pickGroups41.Add(new RosterChoiceVM(g.Id,g.Label,current!=null && current.Contains(g.Id),ChoosePickGroup41,
                     "",portrait,StringInfo.GetNextTextElement(g.Label),"",g.Count+" 人"));
             }
         }
         private void ChoosePickGroup41(RosterChoiceVM row)
         {
             if(!PickOpen || !pickGroups41.Contains(row))return;
-            pick41.Group=row.Key;
+            var d=pick41;
+            if(row.Key=="")d.Filters.Remove(d.Mode);
+            else
+            {
+                HashSet<string> selected;
+                if(!d.Filters.TryGetValue(d.Mode,out selected))
+                    d.Filters[d.Mode]=selected=new HashSet<string>(StringComparer.Ordinal);
+                if(!selected.Add(row.Key))selected.Remove(row.Key);
+                if(selected.Count==0)d.Filters.Remove(d.Mode);
+            }
             FilterPick41(true);
         }
         private void ChoosePickRow41(RosterChoiceVM row)
@@ -349,7 +401,7 @@ namespace YiGuMuster
             OnPropertyChangedWithValue(pickCard41,"PickCard");
             Notify("MainShown41","HallShown41","ArchiveShown41","DutyShown41","KitOpen41");
             Notify("PickShortcut","PickShortcutLabel","PickOpen","PickOrderOpen","PickOrderClosed","PickTitle","PickSearch","PickAcceptLabel","PickMulti","PickCanAccept","PickInfo",
-                "PickSummary","PickHasCard","PickEmpty","PickRole","PickRank","PickName","PickCulture",
+                "PickSummary","PickHasCard","PickEmpty","PickEmptyText42","PickFiltered42","PickFilters42","PickRole","PickRank","PickName","PickCulture",
                 "PickUp","PickDown","PickSortLabel","PickGroupPage","PickPage","PickPrev","PickNext","PickGroupPrev","PickGroupNext");
         }
     }

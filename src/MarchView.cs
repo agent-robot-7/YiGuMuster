@@ -52,13 +52,13 @@ namespace YiGuMuster
             if((!MarchTools && !picking31) || PickOpen || KeepDraft41())return;
             bool next=!picking31;
             ResetMarchChoice();picking31=next;Redraw(false);
-            Tip(next?"点姓名增减。切换兵种保留选择，切换名册栏目退出选兵。":"已退出调遣选兵，战斗自选队保持原样。");
+            Tip(next?"调遣选兵":"已退出调遣选兵，战斗自选队保持原样。");
         }
         private void Pick31(Person p)
         {
             if(!Available31(p)){Tip("此人已有调令或不在役，请另选。");return;}
             if(!picks31.Remove(p))picks31.Add(p);
-            Redraw(false);Tip("调遣已选 "+picks31.Count+" 人，点「调遣」选择接收部队。");
+            Redraw(false);Tip("调遣已选 "+picks31.Count+" 人");
         }
         public void ExecuteMarchAll()
         {
@@ -74,7 +74,8 @@ namespace YiGuMuster
         }
         public void ExecuteMarchShortcut()
         {
-            if(!MarchTools || PickOpen || KeepDraft41())return;
+            if(!MarchTools || !NormalView || GeneralOpen42 || PickOpen || SortOpen || JumpOpen ||
+                Nominee!=null || KeepDraft41())return;
             if(section==12 && rosterCamp!=null)
             {
                 var all=book.CorpsMembers(rosterCamp);
@@ -84,19 +85,12 @@ namespace YiGuMuster
                 if(regular.Count>0)Tip(rosterCamp.Name+" · 整营按全营现役普通士兵核对，含其他页。已册封同伴不调动。");
                 return;
             }
-            if(!HaveCard)return;
-            if(Card.Person.OnMarch){ExecuteOrders();return;}
-            PickMarch41(false);
-        }
-        private void PickMarch41(bool home)
-        {
-            var pool=book.All.Where(p=>Available31(p) && (!home || p.Detached)).ToList();
-            if(pool.Count==0){Tip("暂无可调动的将士，请核对现役军籍和已有调令。");return;}
-            PickOne41(home?"从分队调回主队":"单人调遣",pool,p=>{
-                if(!HaveCard || !Available31(p) || (home && !p.Detached))
-                {Tip("军籍或调令已变，请重新选择。");return;}
-                StartMarch(new List<Person>{p},home);
-            },home?"核对调回":"选择去向",p=>March.Origin(p)+(p.Wounded?" · 负伤":""));
+            if(!HaveCard || !book.Known40(Card.Person)){Tip("请先选择一名在役士兵。");return;}
+            var selected=Card.Person;
+            if(selected.OnMarch){ExecuteOrders();return;}
+            if(selected.Ordered){Tip("此人已有归队调令，请先查看调令。");return;}
+            if(!Available31(selected)){Tip("仅可调遣主队、分队或驻军中的在役普通士兵。");return;}
+            StartMarch(new List<Person>{selected},false);
         }
         public void ExecuteMarchSend()
         {
@@ -110,6 +104,8 @@ namespace YiGuMuster
             var direct=destinations.FirstOrDefault(x=>x.To==March.Main);
             if(home && direct!=null && direct.Ready){Confirm31(direct);return;}
             ShowMarchDestinations(destinations);
+            if(home)Tip(direct==null || String.IsNullOrEmpty(direct.Error)?
+                "暂未找到可接收的主队。":"暂不能调回主队 · "+direct.Error);
         }
         private void ShowMarchDestinations(List<MarchPlan> options)
         {
@@ -127,16 +123,17 @@ namespace YiGuMuster
                         else Tip(plan.Name+" · "+plan.Error+"。可返回调整选兵人数。");
                     },stats,"","",plan.Ready?plan.Timing:Clip(plan.Error,13),plan.People.Count+" 人"));
             }
-            MarchHead="已选 "+sending31.Count+" 人";
+            MarchHead=sending31.Count==1?Clip(sending31[0].Name,7)+"  ·  "+sending31[0].Number:"已选 "+sending31.Count+" 人";
             MarchSub="接收部队与剩余名额";
             MarchFoot="原地人员不重复调动。可用名额已扣除待接收的士兵。";
             if(options.Count==0)
             {
-                MarchFoot="请先在家族中建立由同伴或家族成员带领的部队。";
+                MarchFoot=sending31.Any(x=>x.Detached)?"暂未找到可接收的部队，请稍后再试。":
+                    "请先在家族中建立由同伴或家族成员带领的部队。";
                 choices31.Add(new RosterChoiceVM("","暂无其他部队",false,null,"仅可调往本家族的领主部队"));
             }
             OpenMarch(31,"选择接收部队");
-            Tip("点击接收部队核对名单。显示红字的部队暂不可接兵。");
+            Tip("");
         }
         private void Review31(IEnumerable<Person> people,Func<Person,string> timing)
         {
@@ -152,7 +149,7 @@ namespace YiGuMuster
             MarchFoot="按下令时的距离计时。交接前仍在原队服役，满员时等候。";
             Review31(plan.People,p=>March.Span(plan.Hours(p)));
             OpenMarch(32,"核对调遣名单");
-            Tip("请核对军籍号、姓名和原部队。点「确认下令」后生效。");
+            Tip("");
         }
         private List<Person> Batch31()
         {

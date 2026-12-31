@@ -80,7 +80,7 @@ namespace YiGuMuster
             if(p.Ordered || p.OnMarch){Tip("此人已有调令，不重复下令。");return;}
             if(!recallPicked.Remove(p))recallPicked.Add(p);
             Redraw(false);
-            Tip("已选 "+recallPicked.Count+" 人，点姓名可增减。确认后才会下达调令。");
+            Tip("已选 "+recallPicked.Count+" 人");
         }
         private void MarkForRecall(IEnumerable<Person> candidates)
         {
@@ -88,7 +88,7 @@ namespace YiGuMuster
             recallPicking=true;
             foreach(var p in candidates)if(p.Stationed&&!p.Ordered&&!p.OnMarch)recallPicked.Add(p);
             Redraw(false);
-            Tip("已选 "+recallPicked.Count+" 人，略过已有调令者。点姓名可增减，缩小范围会取消范围外勾选。");
+            Tip("已选 "+recallPicked.Count+" 人，略过已有调令者。");
         }
         public void ExecuteRecallPage(){MarkForRecall(Soldiers.Select(x=>x.Person));}
         public void ExecuteClearCalls()

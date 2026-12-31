@@ -39,6 +39,7 @@ namespace YiGuMuster
                 if(elite>=50)titles.Add("精锐克星");
                 if(Founder)titles.Add("开国元勋");
                 if(TotalKills>=1000)titles.Add("千人斩");
+                titles.AddRange(Extra40);
                 return titles;
             }
         }

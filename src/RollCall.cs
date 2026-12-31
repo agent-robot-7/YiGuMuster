@@ -32,6 +32,7 @@ namespace YiGuMuster
         {
             internal Agent Body;
             internal Person Person;
+            internal string Duty="";
             internal float Distance2,Order;
             internal bool Shown,Clear;
             internal static int Compare(Tag a,Tag b)
@@ -79,7 +80,13 @@ namespace YiGuMuster
         {
             var view=mission.GetMissionBehavior<RollCall>();
             if(view!=null && !view.parade && p!=null && agent!=null && !view.disabled)
-                view.entries[agent]=new Tag{Body=agent,Person=p};
+            {
+                var tag=new Tag{Body=agent,Person=p};
+                view.entries[agent]=tag;
+                // Cache the rank once, outside the camera's projection loop.
+                try{tag.Duty=view.owner.HeraldBook40.Duty40(p);}
+                catch(Exception e){Debug.Print("[YiGuMuster] Field rank: "+e.Message);}
+            }
         }
         internal static Person Lookup(Agent agent)
         {
@@ -227,13 +234,14 @@ namespace YiGuMuster
                 if(!Project(camera,t.Body,screen,out eye,out x,out y)) continue;
                 LabelBox box;
                 bool expand=parade && !detailed && t.Distance2<=LabelRules.DetailRadius*LabelRules.DetailRadius;
-                if(!LabelRules.Place(x,y,screen.x,screen.y,scale,parade,expand,t.Person.Name.Length,layout,count,out box)
-                   && (!expand || !LabelRules.Place(x,y,screen.x,screen.y,scale,parade,false,t.Person.Name.Length,layout,count,out box)))
+                int chars=t.Person.Name.Length+t.Duty.Length;
+                if(!LabelRules.Place(x,y,screen.x,screen.y,scale,parade,expand,chars,layout,count,out box)
+                   && (!expand || !LabelRules.Place(x,y,screen.x,screen.y,scale,parade,false,chars,layout,count,out box)))
                     continue;
                 layout[count]=box;
                 detailed|=box.Expanded;
                 t.Shown=true;
-                canvas.Draw(count++,t.Person,box,today,parade?(int?)null:owner.LiveKills(t.Person));
+                canvas.Draw(count++,t.Person,box,today,parade?(int?)null:owner.LiveKills(t.Person),t.Duty);
                 if(count>=(parade?LabelRules.MaxParade:LabelRules.MaxBattle)) break;
             }
             canvas.HideFrom(count);

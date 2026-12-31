@@ -39,10 +39,10 @@ namespace YiGuMuster
                 return context==null?0:context.CustomScale;
             }
         }
-        internal void Draw(int index,Person person,LabelBox box,int day,int? kills)
+        internal void Draw(int index,Person person,LabelBox box,int day,int? kills,string duty="")
         {
             if(slots[index]==null) slots[index]=new Plate(context);
-            slots[index].Draw(person,box,day,kills);
+            slots[index].Draw(person,box,day,kills,duty);
             shown=Math.Max(shown,index+1);
         }
         internal void HideFrom(int index)
@@ -62,6 +62,7 @@ namespace YiGuMuster
             private bool detailed;
             private int lastDay;
             private int? lastKills;
+            private string lastDuty="";
 
             private static void Passive(Widget w)
             {
@@ -110,15 +111,17 @@ namespace YiGuMuster
                 ui.Root.AddChild(panel);
             }
             internal void Hide() { panel.IsVisible=false; }
-            internal void Draw(Person p,LabelBox b,int day,int? kills)
+            internal void Draw(Person p,LabelBox b,int day,int? kills,string duty)
             {
-                if(p!=last || detailed!=b.Expanded || lastDay!=day || lastKills!=kills)
+                if(p!=last || detailed!=b.Expanded || lastDay!=day || lastKills!=kills || duty!=lastDuty)
                 {
                     detailed=b.Expanded;
                     last=p;
                     lastDay=day;
                     lastKills=kills;
-                    name.Text=FontText.Visible(kills.HasValue?LabelRules.BattleTitle(p,kills.Value):LabelRules.Title(p,detailed));
+                    lastDuty=duty;
+                    name.Brush.FontSize=duty.Length+p.Name.Length>6?18:22;
+                    name.Text=FontText.Visible(kills.HasValue?Herald40.Label(p,kills.Value,duty):LabelRules.Title(p,detailed));
                     caption.IsVisible=trim.IsVisible=detailed;
                     if(detailed) caption.Text=FontText.Visible(LabelRules.Caption(p,day));
                     panel.Color=detailed?new Color(.04f,.15f,.15f,.94f):new Color(.04f,.10f,.105f,.78f);

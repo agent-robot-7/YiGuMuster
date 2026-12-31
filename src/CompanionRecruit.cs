@@ -156,6 +156,7 @@ namespace YiGuMuster
                 {
                     try { BindNewCompanion(p,recruit.Created); }
                     catch(Exception e) { Debug.Print("[YiGuMuster] New companion: "+e); }
+                    book.Promote40(p,recruit.Created,Date);
                 }
                 dirty=true;
                 return result;

@@ -139,7 +139,7 @@ internal static class CrossStorage
             module=Assembly.LoadFrom(dll);
             bool old=stage=="old-create" || stage=="old-rewrite";
             string version=module.GetName().Version.ToString();
-            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0" || version=="2.9.4.0" || version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0" || version=="3.2.0.0" || version=="3.2.1.0" || version=="3.3.0.0" || version=="3.4.0.0" || version=="3.4.1.0" || version=="3.4.2.0"):version=="3.5.0.0"),"wrong DLL");
+            Assert(module.GetName().Name=="YiGuMuster" && (old?(version=="2.8.1.0" || version=="2.8.0.0" || version=="2.9.0.0" || version=="2.9.1.0" || version=="2.9.2.0" || version=="2.9.3.0" || version=="2.9.4.0" || version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0" || version=="3.2.0.0" || version=="3.2.1.0" || version=="3.3.0.0" || version=="3.4.0.0" || version=="3.4.1.0" || version=="3.4.2.0" || version=="3.5.0.0"):version=="4.0.0.0"),"wrong DLL");
             foreach(bool pending in new[]{false,true})
             {
                 string prefix=Path.Combine(dir,pending?"recall-":"plain-");
@@ -165,7 +165,7 @@ internal static class CrossStorage
                         b=Load(second);Verify(b,pending,true,true,true);Save(back,b);
                         b=Load(prefix+"field.fixture");
                         var field=List(b,"All")[2];
-                        if(version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0" || version=="3.2.0.0" || version=="3.2.1.0" || version=="3.3.0.0" || version=="3.4.0.0" || version=="3.4.1.0" || version=="3.4.2.0")
+                        if(version=="3.0.0.0" || version=="3.1.0.0" || version=="3.1.1.0" || version=="3.2.0.0" || version=="3.2.1.0" || version=="3.3.0.0" || version=="3.4.0.0" || version=="3.4.1.0" || version=="3.4.2.0" || version=="3.5.0.0")
                             Assert((bool)Prop(field,"Detached") && (string)Get(field,"ColumnId")=="field_test" &&
                                 (string)Get(field,"ColumnName")=="张辽所部" && (string)Get(field,"ColumnLeader")=="leader_test" &&
                                 (string)Get(field,"Post")=="","3.0 decoded posting");

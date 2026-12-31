@@ -198,6 +198,12 @@ namespace YiGuMuster
             Scores score;
             return !finished && p!=null && totals.TryGetValue(p,out score) ? score.Live-score.PriorMissions : 0;
         }
+        // Re-entering the same engagement resets the nameplate, not career milestones.
+        internal int WitnessedKills40(Person p)
+        {
+            Scores score;
+            return !finished && p!=null && totals.TryGetValue(p,out score)?score.Live:0;
+        }
         internal void Commit(Roll roll,string date,string place,Func<Person,string> specific=null,
             BattleDetails details=null)
         {
@@ -219,7 +225,7 @@ namespace YiGuMuster
                 string where=(specific==null?null:specific(p))??place;
                 if(String.IsNullOrEmpty(where))continue;
                 if(report.Title.Length==0)report.Title=where;
-                var row=new WarRow {No=p.No,Unit=p.Unit??"",Fought=fought.Contains(p),
+                var row=new WarRow {No=p.No,Unit=p.Unit??"",Fought=fought.Contains(p),CommandSource40=March.Location(p),
                     Dead=dead.Contains(p),Wounded=injured.Contains(p),
                     Inferred=columnInferred.Contains(p),
                     Away=p.Detached || (details.Away!=null && details.Away(p))};

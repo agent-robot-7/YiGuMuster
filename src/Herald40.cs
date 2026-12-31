@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+
+namespace YiGuMuster
+{
+    public sealed partial class MusterBehavior
+    {
+        internal Book HeraldBook40 {get{return book;}}
+        internal int EncounterKills40(Person p){return ledger==null?0:ledger.WitnessedKills40(p);}
+    }
+
+    // One instance per live mission. No draws from a roster, writes to the
+    // ledger, simulation messages or references carried into the next battle.
+    internal sealed class Herald40
+    {
+        private readonly Book book;
+        private readonly Dictionary<Agent,Person> field=new Dictionary<Agent,Person>();
+        private readonly Dictionary<Person,int> detachedKills=new Dictionary<Person,int>();
+        private readonly List<Notice> pending=new List<Notice>(6);
+        private bool stopped;
+        private float clock,ready,lastAt;
+        private Person previous;
+        private const int Ordinary=1,Merit=2,Officer=3;
+        internal sealed class Notice
+        {
+            internal Person Soldier;
+            internal string Text;
+            internal int Priority;
+            internal bool Warning;
+            internal float Expires;
+        }
+
+        internal Herald40(Book source){book=source;}
+        internal bool Enabled {get{return !stopped && book!=null && book.HeraldMode40>0;}}
+        internal void Stop()
+        {
+            stopped=true;
+            pending.Clear();field.Clear();detachedKills.Clear();previous=null;
+        }
+        internal void Bind(Agent agent,Person person)
+        {
+            if(Enabled && agent!=null && person!=null && person.No>0 && person.No<=book.All.Count &&
+                book.All[person.No-1]==person)field[agent]=person;
+        }
+        internal Person Witness(Agent agent)
+        {
+            Person actual;
+            return Enabled && agent!=null && field.TryGetValue(agent,out actual)?actual:null;
+        }
+        internal static string Label(Person p,int kills,string duty)
+        {
+            string text=LabelRules.BattleTitle(p,kills);
+            return String.IsNullOrEmpty(duty)?text:duty+" "+text;
+        }
+        private static string Short(string text,int max)
+        {
+            string s=(text??"").Replace('\r',' ').Replace('\n',' ').Trim();
+            if(s.Length<=max)return s;
+            return s.Substring(0,Char.IsHighSurrogate(s[max-2])?max-2:max-1)+"…";
+        }
+        internal void Down(Agent agent)
+        {
+            var p=Witness(agent);
+            if(p==null)return;
+            string duty=book.Duty40(p);
+            if(duty.Length==0)return;
+            // The battle settlement can reverse a mission casualty.
+            Push(p,duty+p.Name+" 倒下了，伤亡待战后核实。",Officer,true);
+        }
+
+        internal void Victory(Person p,bool killed,EliteKill victim,string general,int scene,int encounter)
+        {
+            if(!Enabled || p==null || (!killed && String.IsNullOrWhiteSpace(general)))return;
+            // ColumnBattle settles separately. Only use its directly witnessed
+            // victories for this mission, never guess a lifetime threshold.
+            if(p.Detached && killed)
+            {
+                detachedKills.TryGetValue(p,out scene);
+                detachedKills[p]=++scene;
+            }
+            if(killed && scene<=0)return;
+            long career=killed && !p.Detached?(long)p.TotalKills+encounter:0;
+            bool first=career==1, milestone=career==10 || career==50 || career==100 || career==500 || career==1000;
+            bool streak=killed && (scene==5 || scene==10 || scene==15 || scene==20 || scene==30 || scene==50);
+            bool special=!String.IsNullOrWhiteSpace(general);
+            bool elite=killed && victim!=null && victim.Tier>=EliteKill.MinimumTier;
+            bool all=book.HeraldMode40==2;
+            Person master=null,pupil=null;
+            if(killed)
+            {
+                if(all && previous!=null && previous!=p && clock-lastAt<=8f)
+                {
+                    if(book.IsPupil40(p,previous)){master=previous;pupil=p;}
+                    else if(book.IsPupil40(previous,p)){master=p;pupil=previous;}
+                }
+                previous=p;lastAt=clock;
+            }
+            if(!special && !milestone && !streak && !first && master==null && !(all && elite))return;
+            string duty=book.Duty40(p);
+            string who=duty+p.Name;
+            string note=first?"从军以来首次斩敌":milestone?"累计斩敌 "+career+" 人":"";
+            if(streak)note="本场斩敌 "+scene+" 人"+(note.Length==0?"":"，"+note);
+            if(special)
+            {
+                string deed=(killed?"斩杀敌将 ":"击败敌将 ")+Short(general,12);
+                Push(p,who+" "+deed+(note.Length==0?"":"，"+note)+"。",Officer,false);
+                return;
+            }
+            if(milestone || streak){Push(p,who+" "+note+"。",Merit,false);return;}
+            if(master!=null)
+            {
+                Push(p,master.Name+"与弟子"+pupil.Name+"先后斩敌。",Merit,false);
+                return;
+            }
+            if(first)
+            {
+                string relation=book.Tutor40(p);
+                if(!all && duty.Length==0 && !p.Favorite && relation.Length==0 && p.Career==null)return;
+                Push(p,who+" "+note+"。"+(relation.Length==0?"":"  "+relation),Ordinary,false);
+            }
+            else if(all && elite)Push(p,who+" 斩敌军精锐 "+Short(victim.Name,12)+"。",Ordinary,false);
+        }
+
+        // Bound the feed during a mass charge. New milestones can supersede an
+        // unread lesser feat; never let an everyday kill evict an officer alert.
+        private void Push(Person p,string text,int rank,bool warning)
+        {
+            int lowest=0;
+            for(int i=0;i<pending.Count;i++)
+            {
+                var old=pending[i];
+                if(old.Soldier==p && old.Warning==warning && old.Priority<Officer)
+                {
+                    if(rank<old.Priority)return;
+                    pending.RemoveAt(i);
+                    break;
+                }
+                if(old.Priority<pending[lowest].Priority)lowest=i;
+            }
+            if(pending.Count>=6)
+            {
+                if(pending[lowest].Priority>rank)return;
+                pending.RemoveAt(lowest);
+            }
+            pending.Add(new Notice{Soldier=p,Text=text,Priority=rank,Warning=warning,Expires=clock+(rank==Officer?9f:5f)});
+        }
+        internal Notice Next(float dt)
+        {
+            if(!Enabled){pending.Clear();return null;}
+            if(dt>0 && !Single.IsInfinity(dt))clock+=dt;
+            if(pending.Count==0 || clock<ready)return null;
+            int best=-1;
+            for(int i=pending.Count-1;i>=0;i--)
+                if(pending[i].Expires<=clock)pending.RemoveAt(i);
+            for(int i=0;i<pending.Count;i++)
+                if(best<0 || pending[i].Priority>pending[best].Priority)best=i;
+            if(best<0)return null;
+            var item=pending[best];pending.RemoveAt(best);
+            ready=clock+(book.HeraldMode40==2?1.1f:1.8f);
+            return item;
+        }
+        internal void Tick(float dt)
+        {
+            var item=Next(dt);
+            if(item==null)return;
+            Color color=item.Warning?new Color(1f,.54f,.39f):
+                item.Priority==Ordinary?new Color(.66f,.90f,.80f):new Color(1f,.84f,.42f);
+            MusterBehavior.Message(item.Text,color);
+        }
+
+        internal static string Obituary(Book book,Person p)
+        {
+            if(book==null || !Book.IsMartyr(p))return "";
+            int end=p.Career==null?p.LeftDay:p.Career.End;
+            string who=Short(p.Name,6);
+            if(!String.IsNullOrWhiteSpace(p.Initial))who+="，初为"+Short(p.Initial,8);
+            string line=who+"。"+(end>=p.JoinedDay?"在册"+p.Days(end)+"日，":"")+
+                "参战"+p.CombatCount+"场"+(p.TotalKills>0?"，斩敌"+p.TotalKills+"人":"")+"。";
+            string by=LastBlow.Of(p);
+            if(by.Length>0)line+="殁于"+by+"之手。";
+            else if(p.OfficerVictory)line+="生前曾击败敌将。";
+            return Short(line,52);
+        }
+    }
+}

@@ -69,6 +69,7 @@ const sealBrand=stamp(26,25,54,'军',32)
 const mast=(caption,sub='@Date',owner='@Commander')=>sealBrand+title(90,13,191,72,caption,41,ivory)+
     vert(282,26,48,'DEC08C72')+t(302,17,196,33,owner,19,ivory)+t(302,50,204,31,sub,18,gold)
 const tools=mast('@BookTitle')+
+    b('Hall40',510,24,180,54,'@HallEntryLabel','Jade',22,'','@HallEntry')+
     act('FriendBack',510,24,180,54,box(1,1,178,52,'12332FEF')+center(0,0,180,54,'@FriendBackLabel',20,ivory),'Slate','','@CanFriendBack')+
     act('ReturnFromReport',510,24,180,54,box(1,1,178,52,'12332FF5')+center(0,0,180,54,'@ReportBackLabel',20,ivory),'Slate','','@CanReturnFromReport')+
     nav('Reports',704,23,100,56,'军报','@ReadingReports')+nav('Stats',810,23,100,56,'统计','@Stats')+vert(929,36,27,'E7CCA65C')+
@@ -507,6 +508,48 @@ const plotFooter=bar(46,866,1708)+t(55,877,1093,43,'@FocusPeriod',23,ivory)+t(55
     right(1123,878,354,41,'点时段查看数值',19,mist)+right(883,923,594,38,'@ChartHint',19,mist)+b('ReadBattle',1514,890,231,59,'查看这场军报','Jade',22,'','@HasBattle')
 const graph=layer(0,0,w,h,'@GraphOpen',chartHeader+measurements+plotControls+guides+points+plotFooter)
 
+// Keep the subject and their seal in view while turning through the registers.
+// Confirmation replaces every navigation control, including the search field.
+const hallHeader=mast('士兵名册')+layer(0,0,w,100,'@HallBrowse',
+    field(1067,26,458,49,'@HallSearch','查找姓名、军籍号或条目',8,64,'',21,true)+
+    b('HallClear',1536,25,100,52,'清空','Night',20)+vert(1667,36,27,'E7CCA65C')+
+    act('HallClose',1703,20,64,62,wash('cross',9,9,45,45)+center(0,0,64,62,'×',34,gold,'@PlainArt')))
+const hallSide=layer(31,119,410,840,'',
+    wash('portrait',6,4,137,120)+center(8,7,133,106,'@HallStamp',55,gold)+
+    t(151,11,254,58,'@HallSubject',33,ivory)+t(153,70,250,44,'@HallDuty',23,gold)+
+    t(18,138,384,46,'@HallRole',22,ivory)+t(18,184,384,43,'@HallTutor',21,mist)+
+    bar(10,243,388,'DCBE805D')+
+    layer(7,268,394,412,'@HallBrowse',
+        b('HallHome',1,0,390,65,'军府首页','Slate',24)+
+        layer(0,83,394,328,'@HallPerson',map(['Duty','Mentor','Gear','Reward'],(cmd,i)=>
+            act('Hall'+cmd,0,82*i,394,80,
+                box(19,36,8,8,'BD9862FF','',{Rotation:45,PivotX:.5,PivotY:.5})+
+                title(55,3,264,73,['编伍任职','拜师授艺','点验兵甲','论功行赏'][i],28,ivory)+
+                right(333,4,44,72,'〉',22,gold)+bar(10,79,375,'DAB97832')))))+
+    wash('mountains',8,681,390,154))
+const hallLine=widget(0,0,1226,82,{},
+    act('Choose',0,1,1226,79,box(7,36,8,8,pine,'@Active',{Rotation:45,PivotX:.5,PivotY:.5})+
+        ink(35,2,335,75,'@Title',23)+right(1179,2,43,74,'〉',21,pine,'@Active'),'Day','@Active')+
+    ink(385,3,570,75,'@Subtitle',21,fade)+
+    right(969,3,203,75,'@Count',22,pine)+bar(1,81,1224,'95754E46'))
+const hallList=layer(0,0,1314,864,'@HallBrowse',
+    ink(48,82,1218,68,'@HallInfo',21,fade)+bar(44,155,1226,rule)+
+    list('HallRows',44,156,1226,574,hallLine)+
+    layer(48,226,1218,351,'@HallEmpty',center(5,46,1208,85,'没有相符的条目',28,fade)+
+        b('HallClear',485,154,248,66,'清空搜索','Jade',22))+
+    ink(47,736,1220,54,'@HallHint',20,fade)+bar(42,792,1230,rule)+
+    b('HallBack',42,798,207,54,'@HallBack','Tan',22)+
+    pager(817,797,455,56,'HallPrior','HallLater','@HallCount','@HallPrev','@HallNext','Day','上一页','下一页',130))
+const hallAsk=layer(0,0,1314,864,'@HallAsk',
+    ink(119,131,1076,275,'@HallInfo',26)+
+    layer(118,437,1078,80,'@HallEdit',field(0,0,1078,80,'@HallAnswer','在此填写',9,80,'',24))+
+    center(120,539,1074,85,'@HallHint',22,fade)+bar(113,651,1088,rule)+
+    b('HallBack',369,692,252,76,'@HallBack','Tan',25)+b('HallYes',693,692,252,76,'确认','Edict',25))
+const hall=layer(0,0,w,h,'@HallOpen',hallHeader+hallSide+
+    layer(460,108,1314,864,'',box(0,0,1314,864,parchment)+wash('scroll',0,0,1314,864)+
+        stamp(39,15,58,'令',32)+ink(124,11,994,63,'@HallTitle',35)+
+        wash('knot',1161,34,95,25)+wash('lead',40,77,199,6)+hallList+hallAsk))
+
 const base=box(0,0,w,h,'192727FF')+wash('silk',0,0,w,h)+wash('ridge',0,0,w,104)+bar(20,101,1760,'B18A4DBC')+
     bar(20,104,1760,'B18A4D4A')
 const frame=box(0,0,w,1,'C4A369E5')+box(0,h-1,w,1,'C4A369E5')+vert(0,1,h-2,'C4A369E5')+vert(w-1,1,h-2,'C4A369E5')+
@@ -520,7 +563,7 @@ const jump=layer(0,0,w,h,'@JumpOpen',box(0,0,w,h,'030C10A8')+
         field(38,138,289,58,'@JumpInput','输入页码',7,8,'',24,true)+b('JumpGo',342,137,183,60,'前往','Jade',24)+
         bar(30,226,502,'CDB88570')+map(['First','Behind','Ahead','Last'],(cmd,i)=>
             b('Jump'+cmd,36+124*i,252,118,55,['首页','前十页','后十页','末页'][i],'Slate',21))))
-const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+frame+sortMenu+jump)
+const sheet=widget(0,0,w,h,{Id:'RosterSheet',HorizontalAlignment:'Center',VerticalAlignment:'Center'},base+main+archive+graph+hall+frame+sortMenu+jump)
 const out=tag('Widget',{WidthSizePolicy:'StretchToParent',HeightSizePolicy:'StretchToParent',Sprite:'BlankWhiteSquare_9',Color:'#070D10CD'},sheet)
 function pretty(s) {
     let n=0

@@ -67,7 +67,7 @@ namespace YiGuMuster
         private Period chosen;
         [DataSourceProperty] public MBBindingList<RosterChoiceVM> Points {get;private set;}
         [DataSourceProperty] public bool GraphOpen {get;private set;}
-        [DataSourceProperty] public bool NormalView {get{return !GraphOpen && !ArchiveOpen;}}
+        [DataSourceProperty] public bool NormalView {get{return !GraphOpen && !ArchiveOpen && !HallOpen;}}
         [DataSourceProperty] public bool NoPoints {get{return periods.Count==0;}}
         [DataSourceProperty] public bool Earlier {get{return windowEnd>WindowSize;}}
         [DataSourceProperty] public bool Later {get{return windowEnd<periods.Count;}}

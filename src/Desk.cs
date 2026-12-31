@@ -80,6 +80,7 @@ namespace YiGuMuster
         private void Tip(string text){Footer=FontText.Visible(text);Notify("Footer");}
         private void UpdateTools()
         {
+            Notify("HallEntry","HallEntryLabel");
             NotifyRecall();NotifyMarch();
             Notify("IsMarked","IsChosen","NoRecordAction","TeamTools","ShowTeamButton","BatchPicking","CanSelectAll","SelectAllLabel");
             Notify("ShowCard","Blank","FavoriteLabel","SquadLabel","BatchLabel","CanRename","AllowName","CanSelect","TeamLabel","BackLabel");
@@ -90,6 +91,7 @@ namespace YiGuMuster
             ExecuteJumpCancel();
             if(kind!=30){reviewedPosting=null;reviewedSite=null;}
             detail=kind;detailPage=0;
+            Notify("HallEntry","HallEntryLabel");
             NotifyRecall();NotifyMarch();
             UpdateFolio();
             if(kind==0){pages.Clear();EditText="";}
@@ -106,6 +108,7 @@ namespace YiGuMuster
         }
         internal bool DismissDetail()
         {
+            if(HallOpen){ExecuteHallBack();return true;}
             if(JumpOpen){ExecuteJumpCancel();return true;}
             if(SortOpen){ExecuteCloseSort();return true;}
             if(ArchiveOpen){ExecuteArchiveBack();return true;}

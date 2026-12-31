@@ -205,6 +205,7 @@ namespace YiGuMuster
             private readonly Dictionary<Agent, ColumnBattle> detached = new Dictionary<Agent, ColumnBattle>();
             private readonly HashSet<Agent> removed = new HashSet<Agent>();
             private readonly MusterSquad squad = new MusterSquad();
+            private readonly Herald40 herald;
             private bool entered;
 
             internal BattleRecorder(MusterBehavior owner, MapEvent battle, PartyBase main)
@@ -212,6 +213,7 @@ namespace YiGuMuster
                 this.owner = owner;
                 this.battle = battle;
                 this.main = main;
+                herald=new Herald40(owner.HeraldBook40);
             }
 
             private bool Current
@@ -224,6 +226,16 @@ namespace YiGuMuster
                 if(!entered && Current && Mission.CombatType==Mission.MissionCombatType.Combat &&
                     (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
                 {entered=true;owner.Fighting(battle);}
+                if(entered && herald.Enabled)
+                {
+                    try
+                    {
+                        if(Current && !Mission.MissionEnded && !Mission.IsMissionEnding &&
+                            (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
+                            herald.Tick(dt);
+                    }
+                    catch(Exception e){herald.Stop();Log(e);}
+                }
                 try
                 {
                     if(MusterSquad.Pressed() && Current) squad.Gather(Mission,main,battle);
@@ -250,19 +262,23 @@ namespace YiGuMuster
                     {
                         if(troop==null || !troop.IsHero)troop=agent.Character as CharacterObject;
                         if(party==main && troop!=null && troop==CharacterObject.PlayerCharacter)owner.AnnalDeployed(battle);
-                        if(owner.Tracked(troop)==null)return;
+                        var companion=owner.Tracked(troop);
+                        if(companion==null)return;
                         owner.HeroHit(battle,party,troop,false,false);
                         soldiers.Add(agent,troop);
+                        herald.Bind(agent,companion);
                         return;
                     }
                     if(!MusterBehavior.Regular(troop))return;
                     if(party!=main)
                     {
                         var column=owner.ColumnFor(battle,party);
-                        if(column!=null && column.Act(troop.StringId,agent.Origin.UniqueSeed)!=null)
+                        var member=column==null?null:column.Act(troop.StringId,agent.Origin.UniqueSeed);
+                        if(member!=null)
                         {
                             detached.Add(agent,column);
                             soldiers.Add(agent,troop);
+                            herald.Bind(agent,member);
                         }
                         return;
                     }
@@ -270,8 +286,10 @@ namespace YiGuMuster
                     soldiers.Add(agent, troop);
                     if(p!=null)
                     {
+                        herald.Bind(agent,p);
                         squad.Register(agent,p);
                         RollCall.InBattle(Mission,agent,p);
+                        owner.Outfit40(agent,p);
                     }
                 }
                 catch (Exception e) { Log(e); }
@@ -302,6 +320,8 @@ namespace YiGuMuster
                         }
                         else if(!troop.IsHero)owner.Lost(battle, affectedAgent, troop, died,by);
                         else if(by!=null)owner.HeroBlow(battle,troop,by);
+                        try{herald.Down(affectedAgent);}
+                        catch(Exception e){herald.Stop();Log(e);}
                     }
                     if (affectorAgent == null || !soldiers.TryGetValue(affectorAgent, out troop) ||
                         affectedAgent.Origin == null) return;
@@ -329,10 +349,16 @@ namespace YiGuMuster
                     }
                     catch(Exception error){Log(error);}
                     if(!died && officer==null)return;
+                    Person credited=herald.Witness(affectorAgent);
                     if(troop.IsHero)owner.HeroHit(battle,party,troop,died,false,victim,officer);
                     else if(detached.TryGetValue(affectorAgent,out column))
-                        column.Act(troop.StringId,affectorAgent.Origin.UniqueSeed,died,victim,officer);
+                    {
+                        var member=column.Act(troop.StringId,affectorAgent.Origin.UniqueSeed,died,victim,officer);
+                        if(member!=credited)return;
+                    }
                     else owner.Tally(battle,affectorAgent,troop,victim,officer,died);
+                    if(credited!=null)
+                        herald.Victory(credited,died,victim,officer,owner.LiveKills(credited),owner.EncounterKills40(credited));
                 }
                 catch (Exception e) { Log(e); }
             }
@@ -345,6 +371,7 @@ namespace YiGuMuster
 
             public override void OnClearScene()
             {
+                herald.Stop();
                 squad.Reset();
                 base.OnClearScene();
             }

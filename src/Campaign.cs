@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("3.5.0.0")]
+[assembly: AssemblyVersion("4.0.0.0")]
 
 namespace YiGuMuster
 {
@@ -306,7 +306,7 @@ namespace YiGuMuster
             try
             {
                 if(MobileParty.MainParty!=null && MobileParty.MainParty.MapEvent==null)
-                { Capture(true); CheckPosts(); RefreshCareers(); ObserveAnnals(); }
+                { Capture(true); CheckPosts(); RefreshCareers(); ObserveAnnals(); book.Audit40(Date); }
             }
             catch(Exception e) { Warn(e); }
         }
@@ -317,8 +317,9 @@ namespace YiGuMuster
             if(data.IsLoading)
             {
                 int count=0;
-                if(!data.SyncData(prefix+"count",ref count) || count==0) return;
-                if(count<0 || count>65536) { failed=true; return; }
+                if(!data.SyncData(prefix+"count",ref count) || count==0)
+                {book.Load40(data,false);failed=book.Lock40;return;}
+                if(count<0 || count>65536) { failed=true;book.Load40(data,true);return; }
                 preserved=new string[count];
                 for(int i=0;i<count;i++)
                 {
@@ -344,6 +345,7 @@ namespace YiGuMuster
                     try {FieldStorage.Load(data,book);}
                     catch(Exception e){badFieldRecords=true;Debug.Print("[YiGuMuster] Field load: "+e);}
                 }
+                book.Load40(data,failed);
                 return;
             }
             if(data.IsSaving)
@@ -361,8 +363,10 @@ namespace YiGuMuster
                 }
                 var parts=preserved;
                 int count=parts.Length;
-                data.SyncData(prefix+"count",ref count);
-                for(int i=0;i<count;i++) data.SyncData(prefix+i,ref parts[i]);
+                stored=data.SyncData(prefix+"count",ref count) && stored;
+                for(int i=0;i<count;i++)stored=data.SyncData(prefix+i,ref parts[i]) && stored;
+                if(!book.Save40(data,stored))
+                    Message("军府资料异常，请保留旧档，勿覆盖。请读取上次完整存档。",Colors.Red);
                 if(stored)
                 {
                     try{MarchStorage.Save(data,MarchStorage.Pack(book));}
@@ -477,6 +481,7 @@ namespace YiGuMuster
                 WarReport dispatch=reports.Poll(book,autoReady);
                 if(!welcome)
                 {
+                    if(book.Lock40)Message("军府账册存疑，已暂停军府事务。请保留本档并读取上次完整存档。",Colors.Red);
                     if(!ColumnEventsReady)Message("分队晋升记录未完全启用，请检查游戏版本。",Colors.Yellow);
                     if(!DisbandReady)Message("分队解散后并入驻军的记录未启用，请检查游戏版本。",Colors.Yellow);
                     if(badMarchOrders)Message("分队调令读取失败，未执行调遣。军籍保留，请核对后重新下令。",Colors.Yellow);
@@ -503,6 +508,7 @@ namespace YiGuMuster
                         reports.Defer(dispatch);
                         return;
                     }
+                    book.Audit40(Date);
                     window=RosterWindow.Open(map,book,Today,Date,leader,dispatch);
                     if(window==null)
                     {

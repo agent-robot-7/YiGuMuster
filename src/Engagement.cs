@@ -429,6 +429,7 @@ namespace YiGuMuster
                 }
                 f.Prison=null;f.Columns.Clear();f.Sides.Clear();f.Origins.Clear();f.Parties.Clear();f.Ledger=null;
                 if(own && reconcile)Capture(true);
+                if(book!=null && !failed)book.Audit40(clock==null?Date:clock());
             }
         }
     }

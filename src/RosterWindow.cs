@@ -75,6 +75,16 @@ namespace YiGuMuster
                 if(ScreenManager.FocusedLayer!=layer || InformationManager.IsAnyInquiryActive())return true;
                 var input=layer.Input;
                 if(input.IsHotKeyReleased("Exit"))return model.DismissDetail();
+                if(model.HallOpen)
+                {
+                    if(model.HallBrowse)
+                    {
+                        float scroll=input.GetDeltaMouseScroll();
+                        if(scroll>0 || input.IsKeyPressed(InputKey.PageUp))model.ExecuteHallPrior();
+                        else if(scroll<0 || input.IsKeyPressed(InputKey.PageDown))model.ExecuteHallLater();
+                    }
+                    return true;
+                }
                 if(model.JumpOpen)
                 {
                     if(input.IsKeyPressed(InputKey.Enter) || input.IsKeyPressed(InputKey.NumpadEnter))model.ExecuteJumpGo();

@@ -24,6 +24,7 @@ internal static partial class Scenarios
     private static void PreviewDesk(Book b,string sample)
     {
         var views=new Dictionary<string,object>();
+        CheckHallViews40(views);
         CheckPageJump(views);
         CheckRosterLinks(views);
         CheckFallenList(views);

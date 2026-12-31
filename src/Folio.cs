@@ -234,7 +234,7 @@ namespace YiGuMuster
             NoHonors=badges.Count==0;
             var lanes=new[]{AwardsA,AwardsB,AwardsC,AwardsD};
             int i=0;
-            foreach(var badge in badges.AsEnumerable().Reverse())
+            foreach(var badge in badges.AsEnumerable().Reverse().Take(20))
                 lanes[i++%4].Add(new RosterChoiceVM(badge,badge,false,x=>{}));
         }
     }

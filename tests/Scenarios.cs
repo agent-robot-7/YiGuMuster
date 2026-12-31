@@ -102,6 +102,7 @@ internal static partial class Scenarios
     internal static void Run(string folder,string sample)
     {
         new MusterBehavior().SyncData(new MemoryStore());
+        CheckCommand40();CheckMentor40();CheckHerald40();CheckRewards40();CheckGear40();
         var kinds=ReadKinds(folder);
         Check(kinds.Count>350,"native troop templates");
         var a=kinds.First(k=>k.Label=="幽州募兵");

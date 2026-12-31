@@ -110,11 +110,15 @@ console.log("origins loaded")
 await page.setViewportSize({width:1440,height:930})
 await local("compare.html")
 const opts=await page.locator('#pick option').evaluateAll(choices=>choices.map(x=>x.value))
-assert.equal(opts.length,90)
+assert.equal(opts.length,97)
+assert(['hall-home','hall-duty','hall-mentor','hall-lesson','hall-school','hall-gear','hall-grant'].every(k=>opts.includes(k)))
 assert(['page-jump','dispatch-leaders','personal-reports','officer-rank'].every(k=>opts.includes(k)))
 assert(opts.includes("dispatch-sides") && opts.includes("dispatch-rivals") && opts.includes("officer-battle") && opts.includes("posting") && opts.includes("posting-return"))
 assert(opts.includes("history-expanded") && opts.includes("kill-fights") && opts.includes("kill-legacy") && opts.includes("sort-menu") && opts.includes("filter-menu"))
-assert.equal(await page.locator('#pick').inputValue(),'personal-reports')
+assert.equal(await page.locator('#pick').inputValue(),'hall-home')
+await click('[data-key="hall-mentor"]')
+assert.equal(await page.locator('#pick').inputValue(),'hall-mentor')
+assert(await page.isDisabled('#compare'))
 let old=0
 for(const value of opts){
     await page.selectOption('#pick',value)
@@ -144,7 +148,7 @@ await click('#next');assert.equal(await page.locator('#pick').inputValue(),'home
 assert(await page.isDisabled('#compare'))
 await click('#prev')
 await page.setViewportSize({width:345,height:712});await fit("comparison")
-console.log('90 local previews, 31 baseline matches, version toggles, slider, zoom and narrow layout passed')
+console.log('97 local previews, 31 baseline matches, hall shortcuts, version toggles, slider, zoom and narrow layout passed')
 
 if(errors.length)console.log(JSON.stringify(errors.slice(0,7)))
 

@@ -76,6 +76,25 @@ internal class MovieProbe
     {
         if(!result)throw new InvalidDataException("Movie check: "+action);
     }
+    // A HandleClick call alone can succeed through a full-size transparent
+    // sibling. Resolve both pointer events at the actual caption first.
+    static void CheckPointer(UIContext ui,Widget root,string label)
+    {
+        var button=Visible(root).OfType<ButtonWidget>().Single(b=>!b.IsDisabled &&
+            (label!="收藏" || b.GlobalPosition.X>root.GlobalPosition.X+root.Size.X*.55f) &&
+            Visible(b).OfType<TextWidget>().Any(t=>t.Text==label));
+        var caption=Visible(button).OfType<TextWidget>().First(x=>x.Text==label);
+        var manager=ui.EventManager;
+        var find=manager.GetType().GetMethod("GetWidgetAtPositionForEvent",BindingFlags.NonPublic|BindingFlags.Instance);
+        foreach(string name in new[]{"MousePressed","MouseReleased"})
+        {
+            var evt=Enum.Parse(find.GetParameters()[0].ParameterType,name);
+            var point=caption.GlobalPosition+caption.Size*.5f;
+            var hit=(Widget)find.Invoke(manager,new object[]{evt,point});
+            Expect(hit==button,label+" "+name+" at "+point+" routed to "+
+                (hit==null?"nothing":hit.GetType().Name+" "+hit.GlobalPosition+" "+hit.Size));
+        }
+    }
     static void Click(Widget root,string label)
     {
         var buttons=Visible(root).OfType<ButtonWidget>().Where(b=>!b.IsDisabled && Visible(b).OfType<TextWidget>().Any(t=>t.Text==label)).ToArray();
@@ -130,6 +149,7 @@ internal class MovieProbe
         report.Rows.Add(row);book.Reports.Add(report);
         var friend=book.All.First();
         friend.Name="刘安";
+        for(int n=1;n<=9;n++)friend.Note("建安三年二月"+n+"日","随军 · 洛阳");
         report.Rows.Add(new WarRow{No=friend.No,Unit=friend.Unit,Fought=true});
         Expect(book.CreateCorps("同甘营","建安三年二月初一",book.All)==null,"prepare company");
         UnitFacet.Provider=_=>new UnitFacet{Category="弓箭手",Tier=6,CultureId="you",CultureName="幽州"};
@@ -184,6 +204,31 @@ internal class MovieProbe
         vm.JumpInput="３";tick();click("前往");Expect(vm.JumpOpen && shows(vm.JumpHint),"invalid page remains editable");
         click("末页");Expect(vm.SortClosed && vm.HavePrevious && soldiers.ChildCount==4,"jump to last page");
         click("2 / 2");click("首页");Expect(vm.Card.Person==officer,"jump to first page");
+        CheckPointer(ui,root,"查军报");CheckPointer(ui,root,"展开");CheckPointer(ui,root,"更早");
+        click("下页");click("刘安");
+        Expect(vm.Card.Person==friend && vm.NoOfficerRecord && vm.ShowCard,"regular without an officer kill");
+        foreach(bool batch in new[]{true,false})
+        {
+            if(batch)
+            {
+                click("批量选兵");vm.Soldiers[0].ExecuteChoose();tick();click("刘安");
+                Expect(friend.Squad && book.All.Count(p=>p.Squad)==2,"two regulars selected");
+            }
+            foreach(string label in new[]{"查军报","军府","累计击杀","入伍记","收藏","荣誉与晋升","册封为同伴","展开","更早",vm.OwnCampLabel})
+                CheckPointer(ui,root,label);
+            click("军府");Expect(vm.HallBrowse && vm.HallSubject==friend.Name,"regular enters hall");
+            click("返回名册");Expect(vm.BatchPicking==batch && vm.Card.Person==friend,"hall keeps selection");
+            click("展开");CheckPointer(ui,root,"查军报");CheckPointer(ui,root,"收起");
+            if(!batch)click("收起");
+            click("查军报");
+            Expect(vm.Brief && vm.SearchText=="#"+friend.Number && vm.ServiceBattles.Count==1,"ordinary soldier dispatch");
+            CheckPointer(ui,root,"返回个人军籍");click("返回个人军籍");
+            Expect(vm.ShowCard && vm.Card.Person==friend && vm.BatchPicking==batch && vm.HavePrevious &&
+                vm.Card.ShowLife!=batch && friend.Squad && book.All.Count(p=>p.Squad)==2,
+                "return to same regular on second page, including selection mode");
+            if(batch){click("收起");click("结束选兵");}
+        }
+        click("上页");Expect(vm.Card.Person==officer,"restore officer after regular");
         click("查军报");Expect(vm.Brief && vm.SearchText=="#"+officer.Number && shows("返回个人军籍"),"individual dispatches");
         Expect(vm.PersonalReportList && shows("当时兵种"),"individual battle stats");
         click("建安三年二月初七");Expect(vm.Brief && vm.ServiceBattles.Single().Active,"select personal battle by date");

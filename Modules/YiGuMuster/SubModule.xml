@@ -2,7 +2,7 @@
 <Module>
   <Name value="YiGu - Soldier Roster"/>
   <Id value="YiGuMuster"/>
-  <Version value="v4.0.0"/>
+  <Version value="v4.0.1"/>
   <DefaultModule value="false"/>
   <SingleplayerModule value="true"/>
   <MultiplayerModule value="false"/>

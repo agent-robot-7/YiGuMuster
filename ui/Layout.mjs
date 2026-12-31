@@ -192,10 +192,12 @@ const profileData=serviceStats+
             entryTag+ink(69,0,191,58,'@Title',18,fade,'Left','@Dated')+
             ink(264,0,370,58,'@HistoryLine','@HistorySize',black,'Left','@Dated')+
             ink(65,0,570,58,'@HistoryLine','@HistorySize',black,'Left','@Undated')),false,'',{DoNotAcceptEvents:true}))
-const personActions=bar(34,791,640,rule)+layer(0,0,708,864,'@NoOfficerRecord',wash('lead',43,845,76,4,'@IsMarked')+b('Favorite',32,801,98,51,'@FavoriteLabel','Day',20,'@ShowCard','','',warm)+
-    b('Rename',131,801,79,51,'改名','Day',20,'@AllowName')+b('Memo',210,801,78,51,'备注','Day',20,'@ShowCard')+
-    b('Title',289,801,78,51,'赐号','Day',20,'@ShowCard')+vert(372,814,24,rule)+
-    b('PersonalElite',381,801,127,51,'高阶斩杀','Day',21,'@ShowCard')+b('Honors',511,797,168,59,'荣誉与晋升','Jade',21,'@ShowCard'))+
+// A transparent widget above the card also receives mouse events. Keep both
+// variants confined to the footer, including for soldiers without duels.
+const personActions=bar(34,791,640,rule)+layer(0,797,708,60,'@NoOfficerRecord',wash('lead',43,48,76,4,'@IsMarked')+b('Favorite',32,4,98,51,'@FavoriteLabel','Day',20,'@ShowCard','','',warm)+
+    b('Rename',131,4,79,51,'改名','Day',20,'@AllowName')+b('Memo',210,4,78,51,'备注','Day',20,'@ShowCard')+
+    b('Title',289,4,78,51,'赐号','Day',20,'@ShowCard')+vert(372,17,24,rule)+
+    b('PersonalElite',381,4,127,51,'高阶斩杀','Day',21,'@ShowCard')+b('Honors',511,0,168,59,'荣誉与晋升','Jade',21,'@ShowCard'))+
     layer(31,797,646,60,'@HasOfficerRecord',
         b('Favorite',0,4,79,51,'@FavoriteLabel','Day',19,'@ShowCard','','',warm)+
         b('Rename',80,4,63,51,'改名','Day',19,'@AllowName')+b('Memo',144,4,63,51,'备注','Day',19,'@ShowCard')+

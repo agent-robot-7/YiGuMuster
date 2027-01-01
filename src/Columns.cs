@@ -145,7 +145,7 @@ namespace YiGuMuster
         }
         // Promote only the part of a confirmed native upgrade which cannot
         // be accounted for by unnamed soldiers. Never infer from headcount alone.
-        internal void ColumnUpgrade(string id,string owner,string from,UnitKind to,int oldCount,int healthy,int moved,string date)
+        internal void ColumnUpgrade(string id,string owner,string from,UnitKind to,int oldCount,int healthy,int moved,string date,UpgradeTree55 tree=null)
         {
             List<Person> list;
             if(!Columns.TryGetValue(id,out list)||moved<=0||healthy<moved||oldCount<healthy||from==to.Id)return;
@@ -157,7 +157,11 @@ namespace YiGuMuster
                 p.Note(date,"分队伤愈 · "+p.ColumnName);
             }
             int tracked=Math.Max(0,Math.Min(healthy,pool.Count(p=>!p.Wounded))-(healthy-moved));
-            foreach(var p in pool.Where(p=>!p.Wounded).Take(tracked))
+            if(tracked==0)return;
+            var eligible=pool.Where(p=>!p.Wounded).ToList();
+            var plan=new Promotion55(tree??new UpgradeTree55(),OfficerLines55(eligible));
+            var moves=new[]{new Promotion{From=from,To=to.Id,Count=tracked}};
+            foreach(var p in plan.Split(eligible,moves)[to.Id])
             {
                 p.Note(date,"晋升 · "+p.Unit+" → "+to.Label+" · "+p.ColumnName);
                 p.Kind=to.Id;p.Unit=to.Label;

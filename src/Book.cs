@@ -76,6 +76,7 @@ namespace YiGuMuster
     {
         internal readonly Dictionary<string,Group> Groups = new Dictionary<string,Group>();
         internal readonly List<Promotion> Changes = new List<Promotion>();
+        internal UpgradeTree55 Tree55 {get;set;}
         // Only used while matching this battle's roster against the map roster.
         internal PendingLosses Casualties;
         internal int Day;
@@ -214,33 +215,7 @@ namespace YiGuMuster
                 for (int i=0;i<needed;i++) Hire(g,roll,i);
             }
 
-            // Preserve named soldiers through successive upgrades. Prefer healthy
-            // members, then seniority; the game doesn't identify which man advanced.
-            var pending=roll.Changes.OrderBy(c => roll.Groups[c.From].Kind.Tier)
-                .Select(c=>new Promotion {From=c.From,To=c.To,Count=c.Count}).ToList();
-            bool progressed;
-            do
-            {
-                progressed=false;
-                foreach (var move in pending)
-                {
-                    if (move.Count<=0) continue;
-                    var from=Members(move.From);
-                    var to=Members(move.To);
-                    if (from.Count==0) continue;
-                    var selected=from.OrderBy(p=>p.Wounded).ThenBy(p=>p.No).Take(move.Count).ToList();
-                    var taken=new HashSet<Person>(selected);
-                    from.RemoveAll(taken.Contains);
-                    var unit=roll.Groups[move.To].Kind;
-                    foreach (var p in selected)
-                    {
-                        p.Note(roll.Date,"晋升 · "+p.Unit+" → "+unit.Label);
-                        p.Kind=unit.Id; p.Unit=unit.Label; to.Add(p);
-                    }
-                    move.Count-=selected.Count;
-                    progressed=true;
-                }
-            } while (progressed && pending.Any(c=>c.Count>0));
+            ApplyPromotions55(roll);
 
             if(transfer!=null) FinishTransfer(transfer,roll,outbound,oldLimit);
             foreach (string key in Active.Keys.ToArray())

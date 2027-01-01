@@ -285,7 +285,7 @@ namespace YiGuMuster
             Annual.Clear();
             foreach(var row in years.Skip(4*detailPage).Take(4))Annual.Add(row);
         }
-        private static IEnumerable<string> CareerPages(Person p)
+        private IEnumerable<string> CareerPages(Person p)
         {
             string titles=p.Honors;
             yield return (p.CustomTitle.Length==0?"":"赐号    "+p.CustomTitle+"\n")+"荣誉    "+(titles.Length==0?"尚未获得":titles)+"\n"+
@@ -296,7 +296,9 @@ namespace YiGuMuster
             var list=new List<string>{"初录  "+p.Initial};
             foreach(var h in p.History)if(h.Contains(" · 晋升 · "))list.Add(h);
             list.Add((p.Exit==Commission.Granted?"册封前  ":"当前  ")+p.Unit);
-            foreach(var page in Pages("已走过的晋升路线",list))yield return page;
+            var hints=PromotionHint55(p);
+            list.InsertRange(0,hints);
+            foreach(var page in Pages(hints.Count==0?"已走过的晋升路线":"晋升路线",list))yield return page;
             var paths=UpgradePaths(p);
             foreach(var page in Pages("兵种可选路线  ·  "+p.Unit,paths))yield return page;
             yield return "授勋条件  ·  上卷\n\n初露锋芒    累计 10 杀\n百人斩         累计 100 杀\n千人斩         累计 1,000 杀\n陷阵先锋    单场 15 杀\n百战老卒    实际参战 100 场\n铁壁卫士    实际守城 10 场\n九死一生    累计负伤 10 次\n开国元勋    主角立国时仍在册\n\n老兵加成可在全军统计中开启。\n每项荣誉加 1 点生命上限，最多 5 点。";
@@ -312,6 +314,14 @@ namespace YiGuMuster
                 page+="\n"+s;used+=n;
             }
             yield return page;
+        }
+        private List<string> PromotionHint55(Person p)
+        {
+            try
+            {
+                return book.PromotionGuide55(p,new UpgradeTree55(),id=>TroopName(CharacterObject.Find(id)));
+            }
+            catch(Exception){return new List<string>();}
         }
         private static List<string> UpgradePaths(Person person)
         {

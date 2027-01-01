@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("5.3.0.0")]
+[assembly: AssemblyVersion("5.4.0.0")]
 
 namespace YiGuMuster
 {
@@ -44,6 +44,7 @@ namespace YiGuMuster
                 current.ColumnEventsReady=ColumnEvents.Install(hooks);
                 current.DisbandReady=MusterBehavior.InstallDisbandWatch(hooks);
                 Sortie53.Install(hooks);
+                Withdrawal54.Install(hooks);
             }
             catch(Exception e) { Debug.Print("[YiGuMuster] Initialization: "+e); }
         }
@@ -116,6 +117,7 @@ namespace YiGuMuster
             RegisterGarrisonWatch();
             RegisterAnnals();
             RegisterCourier53();
+            RegisterField54();
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,ObserveAnnals);
             CampaignEvents.KingdomCreatedEvent.AddNonSerializedListener(this,RecognizeFounders);
         }
@@ -136,9 +138,10 @@ namespace YiGuMuster
             if(failed) return;
             Live=this;
             book.Mail53.Posts=WatchPosts53;
+            StartField54();
             book.Mail53.Clock53=()=>(int)RecallHour();
             book.Mail53.CanDirect53=()=>Able53 && !Hero.MainHero.IsPrisoner;
-            book.Mail53.Alert=book.Mail53.Letters.Any(x=>x.Due && !x.Read);
+            book.Mail53.Alert=book.Mail53.Letters.Any(x=>book.Mail53.Pending54(x) && !x.Read);
             reports.Reset(book);
             InformationManager.DisplayMessageInternal-=NoteArrivals;
             InformationManager.DisplayMessageInternal+=NoteArrivals;
@@ -369,6 +372,7 @@ namespace YiGuMuster
                 book.Load40(data,failed);
                 if(!failed && !book.Lock40)SilverStorage43.Load(data,book);
                 if(!failed && !book.Lock40)CourierStorage53.Load(data,book);
+                if(!failed && !book.Lock40)FieldStorage54.Load(data,book);
                 return;
             }
             if(data.IsSaving)
@@ -425,6 +429,7 @@ namespace YiGuMuster
                     SaveGenerals42(data);
                     if(!book.Lock40)SilverStorage43.Save(data,book);
                     if(!book.Lock40)CourierStorage53.Save(data,book);
+                    if(!book.Lock40)FieldStorage54.Save(data,book);
                     try {CampaignStorage43.Save(data,book);}
                     catch(Exception e){Debug.Print("[YiGuMuster] Campaign records: "+e.Message);
                         Message("战役题名与舆图资料未保存，请另存新档。",Colors.Yellow);}

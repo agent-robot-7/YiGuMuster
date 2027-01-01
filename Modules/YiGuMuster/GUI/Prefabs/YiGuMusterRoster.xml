@@ -4143,6 +4143,12 @@
                             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="210" SuggestedHeight="61" PositionXOffset="3" PositionYOffset="0" Brush="YGM28.Caption" Brush.FontSize="22" Brush.FontColor="#204E47FF" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" Text="查随信军报" DoNotAcceptEvents="true" />
                           </Children>
                         </ButtonWidget>
+                        <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="69" PositionXOffset="948" PositionYOffset="772" Brush="YGM28.Jade" Command.Click="ExecuteCommand54" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" IsVisible="@ShowCommand54">
+                          <Children>
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="228" SuggestedHeight="59" PositionXOffset="6" PositionYOffset="5" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" IsVisible="@PlainArt" Color="#204E47FF" />
+                            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="234" SuggestedHeight="69" PositionXOffset="3" PositionYOffset="0" Brush="YGM28.Caption" Brush.FontSize="24" Brush.FontColor="#FCF2DBFF" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" Text="@CommandLabel54" DoNotAcceptEvents="true" />
+                          </Children>
+                        </ButtonWidget>
                         <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1147" SuggestedHeight="61" PositionXOffset="52" PositionYOffset="692" Brush="Official.Ink" Brush.FontSize="20" Brush.FontColor="#68543AFF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@Foot50" DoNotAcceptEvents="true" />
                         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1167" SuggestedHeight="1" PositionXOffset="40" PositionYOffset="757" Sprite="BlankWhiteSquare_9" DoNotAcceptEvents="true" Color="#98784978" />
                         <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="216" SuggestedHeight="65" PositionXOffset="42" PositionYOffset="775" Brush="YGM28.Jade" Command.Click="ExecuteFirst50" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" IsVisible="@First50">

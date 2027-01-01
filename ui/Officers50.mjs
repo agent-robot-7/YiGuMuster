@@ -84,6 +84,7 @@ export default function officers50({w,h,tag,geo,layer,t,title,ink,center,right,b
         layer(55,207,1138,452,'@Empty50',wash('mountains',117,115,893,323)+
             center(63,42,1012,120,'@EmptyHint50',24,fade)))+
         b('ReadRecord53',968,777,216,61,'查随信军报','Tan',22,'','@RecordLink53')+
+        b('Command54',948,772,240,69,'@CommandLabel54','Jade',24,'','@ShowCommand54')+
         ink(52,692,1147,61,'@Foot50',20,fade)+bar(40,757,1167,rule)+
         b('First50',42,775,216,65,'@MainAction50','Jade',22,'','@First50')+
         b('Second50',267,777,206,61,'@SideAction50','Tan',22,'','@Second50')+

@@ -59,6 +59,7 @@ internal static partial class Scenarios
     private static void CourierViews53(Dictionary<string,object> views)
     {
         IntelViews53(views);
+        OrderViews54(views);
         var b=SectionBook51(20);var m=b.Mail53;
         var s=Town53();var f=Town53();f.Id="fan";f.Name="樊城";f.Enemy="夏侯惇";f.Foes=403;f.Commander="关平";
         f.Chief="";f.Deputy="关平";f.Office="副将代领";f.Date="建安八年秋八月初三";

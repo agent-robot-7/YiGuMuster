@@ -378,8 +378,14 @@ internal class MovieProbe
         Action<string> duty=label=>PressDuty(ui,root,tick,label);
         duty("信匣");duty("沙盘演令");duty("沿途军情");duty("看军情");
         Expect(vm.Leaf53 && shows("所见敌军") && shows("目击距今"),"intel metrics");
+        duty("临阵传令");duty("支援友军");
+        Expect(vm.Leaf53 && vm.CommandLabel54=="查看现令" && book.Mail53.Field.Orders.Count==0,"relief order in isolated drill");
+        duty("查看现令");duty("撤回军令");
+        Expect(vm.Leaf53 && vm.CommandLabel54=="临阵传令","cancel command and return to original report");
         duty("盯防一日");Expect(vm.Return53.Contains("尚余") && book.Mail53.Scouts.Count==0,"drill watches a column without touching the world");
-        duty("停止盯防");duty("返回信匣");duty("待回");duty("回令");
+        duty("停止盯防");duty("返回信匣");duty("分队军令");duty("战况");duty("设法撤离");
+        Expect(vm.Return53.Contains("已令") && book.Mail53.Field.Orders.Count==0,"withdraw only inside exercise");
+        duty("返回上页");duty("待回");duty("回令");
         Expect(vm.Leaf53 && shows("坚守城池") && shows("准其出战") && shows("调部驰援"),"letter reply toolbar");
         duty("坚守城池");duty("调部驰援");duty("黄忠所部");duty("发令");
         Expect(vm.Leaf53 && vm.Aside50.Contains("驰援中") && book.Mail53.Orders.Count==0,"dispatch drill isolates troops");

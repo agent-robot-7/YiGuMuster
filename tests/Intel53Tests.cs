@@ -55,8 +55,10 @@ internal static partial class Scenarios
         int hour=123;
         var b=SectionBook51(12);var m=b.Mail53;m.Clock53=()=>hour;
         var f=Sight53("column");
+        f.Party="ly";
         f.Area="新野";m.ObserveIntel(102,"建安八年秋八月初四",new[]{f});
         f.Area="博望";f.From="副将  吕阳";f.Subject="友军接战";f.Kind=3;f.Rank=3;f.Size=410;
+        f.Battle="bo";
         f.Body="行至博望，见夏侯惇领军与关平所部交锋。敌众我寡，若主公欲援，宜早作决断。";
         m.ObserveIntel(120,"建安八年秋八月初五",new[]{f});
         var vm=DutiesWindow51(b);vm.ExecuteCourier53();
@@ -65,6 +67,10 @@ internal static partial class Scenarios
         vm.Entries50.First().ExecuteChoose();
         Check(vm.Leaf53 && vm.ThirdMetric53=="目击距今" && vm.Supplies53=="3 小时" && vm.Instruction53.Contains("新野"),"compare last sighting");
         views["v53-intel"]=CaptureDesk(vm);
+        vm.ExecuteCommand54();
+        Check(vm.Entries50.First().Title=="支援友军" && vm.Entries50.Count==4,"order choices match the incident");
+        views["v54-orders"]=CaptureDesk(vm);
+        vm.ExecutePrior50();
         vm.ExecuteFirst50();Check(vm.Return53.Contains("24"),"issue watch in one action");
         vm.ExecuteThird50();Check(vm.LetterHead53.Contains("新野") && vm.Return53.Contains("24"),"backtrack the same target");
         vm.ExecuteThird50();Check(vm.LetterHead53.Contains("博望"),"return to latest without stacking pages");

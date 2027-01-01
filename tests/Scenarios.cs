@@ -34,6 +34,11 @@ internal static class TestEntry
                 Scenarios.FieldScanTests53();
                 Console.WriteLine("PASS field patrols, sight range, approach, friendly battles, sieges, raids and army attachment.");
             }
+            else if(args.Length>4 && args[4]=="field-retreat")
+            {
+                Scenarios.CheckWithdrawal54();
+                Console.WriteLine("PASS withdrawal checks in isolated campaign.");
+            }
             else Scenarios.TestWithDetachedAgents(args[1],args[2]);
             return 0;
         }
@@ -112,6 +117,7 @@ internal static partial class Scenarios
         new MusterBehavior().SyncData(new MemoryStore());
         CheckCommand40();CheckMentor40();CheckHerald40();CheckPrizes52();CheckRewards40();CheckGear40();
         CheckCourierStorage53();CheckSortie53();CheckRelief53();CheckCourier53();CheckLookouts53();CheckIntel53();
+        CheckFieldStorage54();CheckFieldActions54();CheckOrders54();
         CheckCommandPlan41();CheckParadeGear41();CheckPick41();CheckDossierLinks41();CheckRetreat41();CheckEquip41();CheckArmoryVisual41();CheckKitDrag41();
         CheckCommand42();CheckRosterFilters42();CheckHints42();CheckGenerals42();CheckDuty42();CheckPersonalDuty42();
         CheckLocalities43(folder);CheckMorale43();CheckAttributes43();CheckDrill50();

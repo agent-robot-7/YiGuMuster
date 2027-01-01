@@ -176,13 +176,37 @@ namespace YiGuMuster
             }
             return found.Area==""?null:found;
         }
-        internal static List<Finding53> Scan(Book book)
+        // Recheck with this party's own eyes. Neither a second witness nor a stale
+        // map position can keep a chase alive through fog of war.
+        internal static MobileParty Contact54(MobileParty observer,string target)
+        {
+            if(observer==null || observer.CurrentSettlement!=null || String.IsNullOrEmpty(target))return null;
+            try
+            {
+                var point=Observe(new Eye53{Party=observer});
+                if(point==null)return null;
+                var query=MobileParty.StartFindingLocatablesAroundPosition(point.Origin.ToVec2(),(float)Math.Sqrt(point.Squared));
+                MobileParty p;
+                while((p=MobileParty.FindNextLocatable(ref query))!=null)
+                {
+                    if(p==observer || p.Party==null || p.RandomValue<=0 ||
+                        p.RandomValue.ToString(CultureInfo.InvariantCulture)+"/"+p.StringId!=target)continue;
+                    object incident;
+                    var seen=Sight(point,p,out incident);
+                    if(seen!=null && seen.Id==target)return p;
+                }
+            }
+            catch(Exception){ }
+            return null;
+        }
+        internal static List<Finding53> Scan(Book book,List<Finding53> threats=null)
         {
             var sightings=new Dictionary<object,Finding53>();
             foreach(var officer in Eye53.List(book))
             {
                 try
                 {
+                    if(officer.Fort==null && officer.Party!=null && officer.Party.MapEvent!=null)continue;
                     var point=Observe(officer);
                     if(point==null)continue;
                     var query=MobileParty.StartFindingLocatablesAroundPosition(point.Origin.ToVec2(),(float)Math.Sqrt(point.Squared));
@@ -193,11 +217,19 @@ namespace YiGuMuster
                         {
                             object incident;var f=Sight(point,p,out incident);
                             if(f==null)continue;
+                            if(officer.Fort==null && officer.Party!=null && officer.Party.Army==null &&
+                                officer.Id.StartsWith("p/",StringComparison.Ordinal) && p.RandomValue>0)
+                            {
+                                f.Party=officer.Id.Substring(2);
+                                if(f.Kind==3 || f.Kind==4)f.Battle=FieldActions54.BattleId(p)??"";
+                                if(f.Kind==6 && threats!=null)threats.Add(f);
+                            }
                             // Report a single commander's visible column at each
                             // engagement, never the unseen total of the siege.
                             object key=incident??p;Finding53 previous;
                             if(!sightings.TryGetValue(key,out previous) || previous.Rank<f.Rank ||
-                                previous.Rank==f.Rank && previous.Size<f.Size)sightings[key]=f;
+                                previous.Rank==f.Rank && (previous.Size<f.Size ||
+                                previous.Size==f.Size && previous.Party=="" && f.Party!=""))sightings[key]=f;
                         }
                         catch(Exception){ /* Ignore a party being retired or missing terrain data. */ }
                     }

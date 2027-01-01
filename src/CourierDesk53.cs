@@ -29,10 +29,10 @@ namespace YiGuMuster
         [DataSourceProperty] public string Garrison53 {get;private set;}
         [DataSourceProperty] public string Enemy53 {get;private set;}
         [DataSourceProperty] public string Supplies53 {get;private set;}
-        private bool FieldPage53 {get{return Leaf53 && pageLetter53.Kind==0;}}
+        private bool FieldPage53 {get{return Leaf53 && (pageLetter53.Kind==0 || IsReturn54(pageLetter53));}}
         [DataSourceProperty] public string FirstMetric53 {get{return FieldPage53?"报信所部":"城中可战";}}
         [DataSourceProperty] public string SecondMetric53 {get{return FieldPage53?"所见敌军":"敌军可战";}}
-        [DataSourceProperty] public string ThirdMetric53 {get{return FieldPage53?"目击距今":"预计存粮";}}
+        [DataSourceProperty] public string ThirdMetric53 {get{return FieldPage53?(pageLetter53.Kind==0?"目击距今":"来信距今"):"预计存粮";}}
         [DataSourceProperty] public bool RecordLink53 {get{return Leaf53 && pageLetter53.Report>0 &&
             pageLetter53.Report<=book.Reports.Count && book.Mail53.Letters.Contains(pageLetter53);}}
         public void ExecuteReadRecord53()
@@ -56,13 +56,14 @@ namespace YiGuMuster
         private void MailList53(Courier53 m)
         {
             var posts=CheckMail53(m);
-            int due=m.Letters.Count(x=>x.Due);
-            int tab=Tabs50("军书","待回","守城密令","沿途军情");
+            int due=m.Letters.Count(m.Pending54);
+            int tab=Tabs50("军书","待回","守城密令","沿途军情","分队军令");
             bool drill=m!=book.Mail53;
             Flank50(drill?"沙盘演令":"军中信匣",tab==2?"各城守备":"往来军书",
                 "未读 "+m.Unread+" 封    待回 "+due+" 封","受围 "+posts.Count(x=>x.Siege)+" 城","","驿");
             Explanation50=drill?"沙盘推演":"军书送抵";
             Aside50=drill?"离开演练即清空\n不调动实兵":"只报新信，不打断行军\n来信均存于此";
+            if(tab==4){Marches54(m);return;}
             if(tab==2)
             {
                 Head50="守城密令    "+posts.Count+" 处";
@@ -81,17 +82,18 @@ namespace YiGuMuster
             else
             {
                 Head50=tab==0?"往来军书":tab==1?"待回军情":m.Quiet53?"沿途军情    只收急报与盯防回信":"沿途军情    各部见闻";
-                Subhead50=tab==3?"点开军情可命各部盯防一日。军情所列为发信时的见闻。":"待回在前，同城以新报为准。点来信可直接批复。";
-                foreach(var l in m.Letters.Where(x=>tab==0 || (tab==3?x.Kind==0:x.Due)).OrderByDescending(x=>x.Due).ThenByDescending(x=>x.Number))
+                Subhead50=tab==3?"点开独立分队的最新军情即可传令。军情所列为发信时的见闻。":"待回在前，同城以新报为准。点来信可直接批复。";
+                foreach(var l in m.Letters.Where(x=>tab==0 || (tab==3?x.Kind==0:m.Pending54(x))).OrderByDescending(x=>x.Due).ThenByDescending(m.Pending54).ThenByDescending(x=>x.Number))
                 {
                     var letter=l;
                     var track=m.Trace53(l);
-                    string action=l.Due?"回令":l.Report>0?"查战报":l.Kind==0?"看军情":"拆阅";
-                    string mark=l.Due?"急":l.Kind==0?"探":l.Kind==Letter53.Grant?"令":l.Kind==Letter53.Battle?"战":"报";
+                    bool danger=IsReturn54(l) && ActiveBattle54(m,l)!=null;
+                    string action=l.Due?"回令":l.Report>0?"查战报":l.Kind==0?"看军情":danger?"看战况":"拆阅";
+                    string mark=l.Due || danger?"急":IsReturn54(l)?"军":l.Kind==0?"探":l.Kind==Letter53.Grant?"令":l.Kind==Letter53.Battle?"战":"报";
                     string note=track!=null && track.Focus>m.Now53?"盯防中":l.Kind==0 && l.Policy==3?"急报":l.Reply;
                     Entry50(l.Name,(l.Read?"":"未读  ·  ")+l.Subject+"    "+l.From,l.Date+(note==""?"":"   "+note),
                         action,()=>LetterPage53(m,letter),mark:mark);
-                    if(l.Due){entries50.Last().Pennant50=true;entries50.Last().Hanging50=true;}
+                    if(l.Due || danger){entries50.Last().Pennant50=true;entries50.Last().Hanging50=true;}
                 }
                 if(tab==3)
                 {
@@ -105,10 +107,10 @@ namespace YiGuMuster
                     return;
                 }
                 EmptyHint50=tab==1?"暂无待回军情。":"尚无来信。可先定下守城密令，或在沙盘试令。";
-                Foot50="保留最近 240 封军书，未批的请示另留。信匣不会替你下令。";
+                Foot50="保留最近 240 封军书，未批的请示另留。可在分队军令中调整临敌方略。";
                 Actions50("守城密令",()=>{leaf50.Tab=2;leaf50.Page=0;leaf50.Search="";Build50();},
-                    "尽阅常报",m.Letters.Any(x=>!x.Read && !x.Due)?(Action)(()=>{
-                        foreach(var x in m.Letters.Where(x=>!x.Due))x.Read=true;
+                    "尽阅常报",m.Letters.Any(x=>!x.Read && !m.Pending54(x))?(Action)(()=>{
+                        foreach(var x in m.Letters.Where(x=>!m.Pending54(x)))x.Read=true;
                         Build50("常报已阅，待回军书保留。");
                     }):null,drill?"":"沙盘演令",drill?null:(Action)Drill53);
                 return;
@@ -124,7 +126,8 @@ namespace YiGuMuster
             var o=sim.Observe(site);o.Policy=2;sim.Letters[0].Policy=2;
             sim.Letters[0].Body="曹仁率军抵城，西门已见敌骑。存粮仅余五日，敢问主公，宜守宜战？";
             sim.Clock53=()=>102;
-            sim.ObserveIntel(99,site.Date,new[]{new Finding53{Id="scout",From="副将  吕阳",Area="博望",Subject="友军接战",
+            Simulate54(sim,site.Date);
+            sim.ObserveIntel(99,site.Date,new[]{new Finding53{Id="scout",From="副将  吕阳",Area="博望",Subject="友军接战",Party="ly",Battle="bo",
                 Body="行至博望，见夏侯惇领军与关平所部交锋。敌军人多，若主公欲援，宜早作决断。",Size=410,Own=136,Rank=3,Kind=3}});
             Push50(()=>MailList53(sim));
         }
@@ -179,6 +182,7 @@ namespace YiGuMuster
         private void LetterPage53(Courier53 m,Letter53 letter)
         {
             letter.Read=true;
+            if(IsReturn54(letter)){Push50(()=>ReturnPage54(m,letter));return;}
             if(letter.Kind==0){Push50(()=>ScoutLetter53(m,letter));return;}
             Push50(()=>{
                 var s=Here53(m,letter.Place);var o=m.Order(letter.Place);
@@ -241,7 +245,7 @@ namespace YiGuMuster
                 watching?"盯防令尚余 "+(track.Focus-hour)+" 小时。再见此军，每隔六小时续报。":
                 next!=null?"请从最新一封军情下达盯防令。":
                 !canWatch?"敌踪已久，留待再探。":"可命各部盯防一日。失去踪迹时不再续报。";
-            Foot50="各部沿途留意，不改变原有行军路线。";
+            FieldButton54(m,l);
             var link=next??prior;
             Actions50(watching?"停止盯防":"盯防一日",canWatch?(Action)(()=>{
                 if(m.Follow53(l,!watching))Build50(watching?"盯防令已撤。":"已嘱各部留意此军。");
@@ -270,7 +274,7 @@ namespace YiGuMuster
                     new Relief53.Option{Id="drill2",Name="马超所部",Detail="可战 241 人    陆路约 1 日"}}:Relief53.Options(s.Site);
                 foreach(var option in options)
                 {
-                    if(m.Orders.Values.Any(other=>other.Relief==option.Id))continue;
+                    if(m.Assigned54(option.Id))continue;
                     var x=option;
                     Entry50(x.Name,x.Detail,"驰援"+s.Name,"调遣",()=>Question50("发令","调"+x.Name+"驰援"+s.Name+"？现有行军目标将会改变。",
                         ignored=>Send53(m,letter,x)),mark:Initial41(x.Name));
@@ -281,7 +285,7 @@ namespace YiGuMuster
         private void Send53(Courier53 m,Letter53 l,Relief53.Option x)
         {
             var s=Here53(m,l.Place);var o=m.Order(l.Place);
-            if(!m.Active(l,o,s) || o.Relief!="" || m.Orders.Values.Any(other=>other.Relief==x.Id))
+            if(!m.Active(l,o,s) || o.Relief!="" || m.Assigned54(x.Id))
             {Pop50("原围城已变或已调援，未重发。");return;}
             string note=x.Name+"已奉命驰援。";
             if(m==book.Mail53 && !Relief53.Send(s.Site,x.Id,out note)){Build50(note);return;}

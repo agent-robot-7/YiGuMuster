@@ -23,3 +23,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Scenario failed' }
 # The patrol fixture sets transient native game globals. Keep it in its own process.
 & $out $bin "$Game\Modules\YiGuThreeKingdoms\ModuleData" "$PSScriptRoot\sample.html" "$HarmonyFolder\bin\Win64_Shipping_Client" field-scan
 if ($LASTEXITCODE -ne 0) { throw 'Patrol scenario failed' }
+& $out $bin "$Game\Modules\YiGuThreeKingdoms\ModuleData" "$PSScriptRoot\sample.html" "$HarmonyFolder\bin\Win64_Shipping_Client" field-retreat
+if ($LASTEXITCODE -ne 0) { throw 'Withdrawal scenario failed' }

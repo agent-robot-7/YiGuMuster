@@ -56,9 +56,13 @@ namespace YiGuMuster
             // Never discard a pending petition to make room for a routine receipt.
             if(Letters.Count>240)
             {
-                int at=Letters.FindIndex(x=>x.Read && !x.Due);
-                if(at<0)at=Letters.FindIndex(x=>!x.Due);
-                if(at>=0)Letters.RemoveAt(at);
+                int at=Letters.FindIndex(x=>x.Read && !Pending54(x));
+                if(at<0)at=Letters.FindIndex(x=>!Pending54(x));
+                if(at>=0)
+                {
+                    if(!Field.Locked)Field.Sources.Remove(Letters[at].Number);
+                    Letters.RemoveAt(at);
+                }
             }
             return mail;
         }

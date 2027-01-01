@@ -6,7 +6,7 @@ namespace YiGuMuster
 {
     internal sealed class Finding53
     {
-        internal string Id="",From="",Area="",Subject="",Body="";
+        internal string Id="",From="",Area="",Subject="",Body="",Party="",Battle="";
         internal int Own,Size,Kind,Rank;
     }
 
@@ -73,6 +73,8 @@ namespace YiGuMuster
                     new Watch53{Date=date,Hour=hour,Commander=f.From,Own=f.Own,Foes=f.Size},
                     0,f.Subject,f.Body);
                 letter.Trail=f.Id;
+                if(!Field.Locked && f.Party!="")
+                    Field.Sources[letter.Number]=new Source54{Number=letter.Number,Party=f.Party,Trail=f.Id,Kind=f.Kind,Battle=f.Battle};
                 if(focus)letter.Reply="盯防续报";
                 s.Hour=s.Seen=hour;s.From=f.From;s.Area=f.Area;s.Kind=f.Kind;
                 s.Size=f.Size;s.Rank=f.Rank;s.Summary=f.Subject;
@@ -88,7 +90,12 @@ namespace YiGuMuster
             try
             {
                 int now=(int)RecallHour();
-                if(now>=0 && now%3==0)book.Mail53.ObserveIntel(now,Date,FieldScan53.Scan(book));
+                if(now>=0 && now%3==0)
+                {
+                    var threats=new List<Finding53>();
+                    book.Mail53.ObserveIntel(now,Date,FieldScan53.Scan(book,threats));
+                    Avoid54(now,threats);
+                }
             }
             catch(Exception e){MailError53(e);}
         }

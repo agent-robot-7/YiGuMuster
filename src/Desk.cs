@@ -206,6 +206,7 @@ namespace YiGuMuster
 
                 case 7:metric=p=>p.EliteTotal;break;
                 case 8:metric=OfficerDefeats;break;
+                case 9:metric=MeritValue51;break;
                 default:metric=p=>p.No;break;
             }
             return reverse41?view.OrderBy(metric).ThenByDescending(p=>p.No):view.OrderByDescending(metric).ThenBy(p=>p.No);
@@ -221,6 +222,7 @@ namespace YiGuMuster
 
                 case 7:return "高阶 "+p.EliteTotal;
                 case 8:return "击败 "+OfficerDefeats(p)+" 次";
+                case 9:return "军功 "+MeritValue51(p);
                 default:return Score(p)+" 杀";
             }
         }

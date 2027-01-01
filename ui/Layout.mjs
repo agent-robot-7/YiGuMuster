@@ -224,9 +224,10 @@ const personActions=bar(34,791,640,rule)+layer(0,797,708,60,'@NoOfficerRecord',w
         b('Honors',502,0,144,59,'荣誉与晋升','Jade',20))
 // Keep the personnel controls on the root view model, outside the Card binding.
 // This strip ends above the statistics even with the longer eight-row history.
-const dossierLinks=b('DossierAttributes43',34,144,156,45,'个人属性','Tan',21)+
-    b('DossierTraining50',198,144,156,45,'领兵与传习','Tan',21)+
-    b('DossierReward',362,144,128,45,'封赏','Tan',21)+
+const dossierLinks=b('DossierAttributes43',34,144,115,45,'个人属性','Tan',20)+
+    b('DossierTraining50',155,144,139,45,'领兵与传习','Tan',20)+
+    b('WarMerit51',300,144,92,45,'军功','Tan',21)+
+    b('DossierReward',398,144,92,45,'封赏','Tan',21)+
     b('Record41',498,141,178,51,'@RecordAction','Edict',21,'@CanOpenRecord','@CanOpenRecord')+
     center(498,141,178,51,'@RecordAction',20,fade,'@NoRecordAction')
 const profile=layer(1066,108,paperWidth,paperHeight,'@ShowCard',src('Card',708,864,profileHead+profileData)+
@@ -434,14 +435,14 @@ const detail=layer(1066,108,708,864,'@Panel',
     layer(294,799,378,54,'@Paging',pager(0,0,378,54,'DetailPrev','DetailNext','@DetailPage','@PriorPages','@MorePages','Day','上一页','下一页',117)))
 const closeSort=(x,y,W,H,vis='')=>act('CloseSort',x,y,W,H,'','Dismiss','',vis)
 const sortMenu=layer(0,0,w,h,'@SortOpen',
-    closeSort(0,0,w,282)+closeSort(0,282,821,468)+closeSort(1039,282,w-1039,468)+
-    closeSort(0,750,w,h-750)+
+    closeSort(0,0,w,282)+closeSort(0,282,821,520)+closeSort(1039,282,w-1039,520)+
+    closeSort(0,802,w,h-802)+closeSort(821,750,218,52,'@SortReport')+
     box(821,228,218,49,'1F4946FF')+center(821,228,187,49,'@SortTitle',21,gold)+
     map([0,1,2,3,4],i=>box(1007+i*2,256-i*2,18-i*4,2,gold))+
-    map([['@SortRoster',468],['@SortReport',468]],([vis,height])=>layer(816,282,228,485,vis,
+    map([['@SortRoster',520],['@SortReport',468]],([vis,height])=>layer(816,282,228,533,vis,
         box(1,4,226,height+3,'070F1199')+box(5,0,218,height,'122726FF')+
         bar(5,0,218,gold)+bar(5,height-1,218,gold)+vert(5,0,height,'D5AC6777')+vert(222,0,height,'D5AC6777')))+
-    list('SortOptions',821,282,218,468,act('Choose',0,0,218,52,
+    list('SortOptions',821,282,218,520,act('Choose',0,0,218,52,
         box(2,2,214,48,'235953FF','@Active')+box(3,10,4,32,gold,'@Active')+
         center(10,0,198,52,'@Title',22,ivory)+bar(20,51,178,'DAB97832')),false,'YgmSortChoices'))
 const main=layer(0,0,w,h,'@MainShown41',tools+filters+heading+groupList+rosterRows+serviceRows+indexFoot+bookPage+profile+noOne+detail,{IsEnabled:'@SortClosed'})
@@ -655,7 +656,7 @@ const dutyManage=layer(0,0,1124,864,'@DutyManage',
             b('Duty'+cmd,117+79*i,4,75,49,['类别','阶数','文化','名称'][i],'Tan',19)))+
     layer(316,175,452,57,'@DutyGeneral',
         map(['Every','Family','Raised'],(cmd,i)=>act('Duty'+cmd,143*i,3,137,51,
-            bar(17,47,103,warm,'@Duty'+cmd)+center(0,0,137,51,['全部将领','主公与家将','册封同伴'][i],20,pine),'Tan')))+
+            bar(17,47,103,warm,'@Duty'+cmd)+center(0,0,137,51,['全部人选','主公与家将','册封同伴'][i],20,pine),'Tan')))+
     layer(785,176,302,55,'@DutyMorePeople',pager(0,0,302,55,'DutyRightPrev','DutyRightNext','@DutyRightPage','@DutyRightPrevious','@DutyRightNext','Day'))+
     bar(36,238,1049,rule)+list('DutyPeople',35,241,1051,528,widget(0,0,1051,88,{},
         bar(0,87,1051,'997F503D')+act('DutyRead',0,0,392,86,portrait41(1,4,78,true)+

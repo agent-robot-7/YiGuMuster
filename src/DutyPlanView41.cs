@@ -56,7 +56,7 @@ namespace YiGuMuster
                 string text=!only?book.ApplyPlan41(plan,date):plan.Accept(book.Plan41(camp41))?
                     book.Arrange40(camp41,plan.Recruits,date):"名册已变，未更动编制。";
                 if(!only && spec>=0 && text.StartsWith("编入",StringComparison.Ordinal))
-                    foreach(var pair in plan.Nominations)book.Install50(plan.Camp,pair.Key,book.Officer50(pair.Value,true),spec,date,null);
+                    foreach(var pair in plan.Nominations)book.Install50(plan.Camp,pair.Key,book.Officer50(pair.Value,true),spec,date,null,true);
                 proposal41=null;undo41=null;level41=-1;empty41=false;key41=None41;hallDirty=true;
                 AfterAction41(text);
             }

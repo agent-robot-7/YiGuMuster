@@ -141,11 +141,11 @@ namespace YiGuMuster
             AttributeName43=Clip(p.Name,10);
             AttributeTitle43=Clip(p.DisplayTitle,10);
             AttributeService43=Clip(Parts42(SubjectCamp42,HallDuty),16);
-            bool trained=!raised && p.Training50.Gain.Any(n=>n>0);
+            bool trained=!raised && (p.Training50.Gain.Any(n=>n>0) || p.Merit51!=null);
             AttributeKind43=raised?"武将属性":trained?"个人本领":Book.Regular40(p)?"兵种属性":"原兵种属性";
             AttributeRank43=Parts42(stats.Tier>=0 && !raised?stats.Tier+" 阶":"",
                 stats.Level>0?stats.Level+" 级":"");
-            if(trained)AttributeRank43+=(book.Skills50?"     绿字为受训所得，已计入总值":"     含受训所得，战场效果已停用");
+            if(trained)AttributeRank43+=(book.Skills50?"     绿字为历练所得，已计入总值":"     含历练所得，战场效果已停用");
             HealthLabel43=raised?(stats.Health>=0?"当前生命":"生命上限"):"兵种生命上限";
             AttributeHealth43=stats.Limit<=0?"未详":
                 (raised && stats.Health>=0?stats.Health+" / ":"")+stats.Limit;
@@ -165,7 +165,7 @@ namespace YiGuMuster
             MoraleGain43=morale>0?"+"+morale:"无";
             MoraleTerm43=morale>0?(p.Wounded?"待伤愈":p.Detached?"随分队":!p.Active?"待归队":"军赏")+" · 余 "+p.MoraleDays43(day)+" 日":"";
             var values=(int[])stats.Skills.Clone();
-            for(int k=0;k<8;k++)if(values[k]>=0 && !raised)values[k]+=p.Permanent50(k);
+            for(int k=0;k<values.Length;k++)if(values[k]>=0 && !raised)values[k]+=p.Additional51(k,values[k]);
             int peak=values.Max();
             for(int i=0;i<6;i++)
             {
@@ -176,7 +176,7 @@ namespace YiGuMuster
                     int n=values[j];
                     var r=new RosterChoiceVM(j.ToString(),skillNames43[j],n>0 && n==peak,null,count:n<0?"未详":n.ToString());
                     r.SkillId431=skillIds431[j];
-                    r.SkillGain50=!raised && n>=0 && p.Permanent50(j)>0?"+"+p.Permanent50(j):"";
+                    r.SkillGain50=!raised && n>=0 && values[j]>stats.Skills[j]?"+"+(values[j]-stats.Skills[j]):"";
                     skills43[i].Add(r);
                 }
             }

@@ -45,7 +45,7 @@ namespace YiGuMuster
             var board=new Command40{Camp=u};
             // Capture values as well as references. For example, a soldier can
             // leave and rejoin between two battles with an unchanged military ID.
-            var state=new List<object>{u.Name,u.Terms.Count,Reports.Count,current};
+            var state=new List<object>{u.Name,u.DeputyId,u.Terms.Count,Reports.Count,current};
             foreach(var p in CorpsMembers(u))
                 state.Add(new{Soldier=p,Term=u.Last[p.No],p.No,p.Name,p.Kind,p.Unit,p.Exit,p.Wounded,
                     p.CombatCount,p.TotalKills,p.JoinedDay,Location=March.Location(p),Owner=March.Owner(p),

@@ -94,6 +94,26 @@ namespace YiGuMuster
             {Row40("暂无可任军职","此人已不在本营普通军士之列。");return;}
             CurrentHall.Info=unit.Name+" · "+Command40.Label(Command40.Key(view.Seats[p.No].Slot,0))+
                 (p.Wounded?" · 养伤中":"");
+            if(book.IsDeputy51(p))
+            {
+                CurrentHall.Info=unit.Name+" · 军士副将";
+                string expected=unit.DeputyId;
+                var same=SamePersonalOffer42(p,unit);
+                Row40("副将","本人在任 · 卸任后可另授军职",()=>
+                    Confirm40("卸任副将","确认卸去"+p.Name+"的"+unit.Name+"副将一职？原队率不自动复任。",()=>{
+                        if(!same() || book.SoldierDeputy51(unit)!=p){PersonalChanged42();return;}
+                        Func<bool> ignored;
+                        var error=book.RelieveDeputy51(unit,"","",expected,date,out ignored);
+                        PersonalRefresh42(error??"已卸任副将，保留军籍及所学。");
+                    }),"卸任");
+                return;
+            }
+            if(book.CaptainPost51(view,p)>=0)
+            {
+                string expected=unit.DeputyId;
+                Row40("副将",expected==""?"本营队率可擢升 · 原职留空":"接替"+book.DeputyName51(unit)+" · 原职留空",
+                    ()=>OfferDeputy51(view,p,expected,true),"擢升");
+            }
             if(view.Posts.Count==0)
             {
                 Row40("尚未设职",view.Seats.Count<5?"本营普通军士 "+view.Seats.Count+" 人，满 5 人可任伍长。":
@@ -217,7 +237,7 @@ namespace YiGuMuster
             foreach(bool deputy in new[]{false,true})
             {
                 string role=deputy?"副将":"主将";
-                string prior=deputy?unit.DeputyName:unit.ChiefName;
+                string prior=deputy?book.DeputyName51(unit):unit.ChiefName;
                 string id=deputy?unit.DeputyId:unit.ChiefId;
                 bool filled=!String.IsNullOrEmpty(id),remove=filled && id==p.HeroId;
                 if(!remove && seat!=null)continue;
@@ -229,7 +249,7 @@ namespace YiGuMuster
                         string current;
                         if(!same() || (!remove && (PersonalGeneral42(p,out current)!=null || current!=name)))
                         {PersonalChanged42();return;}
-                        string err=book.OfficerCorps(unit,deputy,remove?"":p.HeroId,remove?"":name);
+                        string err=book.OfficerCorps(unit,deputy,remove?"":p.HeroId,remove?"":name,date);
                         if(err==null)
                         {
                             if(filled && !remove)

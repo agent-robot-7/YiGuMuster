@@ -178,7 +178,7 @@ namespace YiGuMuster
                 foreach(var row in Source42()??Enumerable.Empty<General42>())
                 {
                     if(row==null || String.IsNullOrWhiteSpace(row.Id) || String.IsNullOrWhiteSpace(row.Name) ||
-                       row.Role<1 || row.Role>General42.Former || all.ContainsKey(row.Id))continue;
+                       row.Role<1 || row.Role>General42.Former || Book.DeputyToken51(row.Id) || all.ContainsKey(row.Id))continue;
                     var copy=row.Copy();
                     if(copy.Dead)copy.Role=General42.Former;
                     all.Add(row.Id,copy);
@@ -226,16 +226,21 @@ namespace YiGuMuster
         }
         internal string GeneralPortrait42(string id)
         {
+            var p=DeputyRecord51(id);
+            if(p!=null)return art.Portrait(p.Kind,p.No);
             var g=GeneralFor42(id);
             return g==null?"":g.Portrait(art);
         }
         internal string GeneralRoleOf42(string id)
         {
+            if(DeputyRecord51(id)!=null)return "军士擢升";
             var g=GeneralFor42(id);
             return g==null?"":g.Kind;
         }
         internal string GeneralDetail42(string id)
         {
+            var p=DeputyRecord51(id);
+            if(p!=null)return "军士擢升 · "+(p.Wounded?"养伤中":Clip(p.Unit,9));
             var g=GeneralFor42(id);
             if(g==null)return "";
             string area=g.Place!=""?g.Place:g.State;

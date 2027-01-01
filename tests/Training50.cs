@@ -24,6 +24,18 @@ internal static partial class Scenarios
         b.Basis50=(x,i)=>x.No==1 || x.No==6?210:x.Kind=="horse5"?165:90;
         return b;
     }
+    // Keep TrainingBook50 as a 5.0 file-leader fixture. A section is the
+    // smallest command that can teach a weapon specialty in 5.1.
+    private static Book SectionBook51(int count)
+    {
+        var b=TrainingBook50(count);var u=b.Corps.Single();var c=b.Commands40[u];
+        const string when="建安六年正月初九";
+        b.Appoint40(c,0,null,1,when);
+        b.Appoint40(c,1,b.All[0],0,when);b.ObservePosts50(when);
+        Check(c.Posts[0].Chief==0 && c.Posts[1].Chief==1 && b.Officer50(b.All[0]).Spec==6,
+            "promotion to section leader keeps the former riding selection");
+        return b;
+    }
     private static WarReport Joint50(Book b,Action<WarReport> setup=null,string action="野战进攻",string result="胜利")
     {
         int n=b.Reports.Count;
@@ -49,7 +61,7 @@ internal static partial class Scenarios
     }
     private static void CheckDrill50()
     {
-        var b=TrainingBook50();var u=b.Corps[0];var c=b.Commands40[u];
+        var b=SectionBook51(11);var u=b.Corps[0];var c=b.Commands40[u];
         var t=b.All[0];var p=b.All[1];var l=b.Officer50(t);
         Check(b.Chain50(p).First().Key==l && !b.Chain50(t).Any(),"direct command and no self appointment");
         Joint50(b,r=>r.Rows[0].Fought=false);
@@ -61,8 +73,9 @@ internal static partial class Scenarios
             "no instruction across parties or for inferred/reserve participants");
         Joint50(b);Joint50(b);
         Check(p.Training50.Gain[6]==1 && p.Training50.Gain.Sum()==1 && b.Total50(p,6)==91 && l.Followers[2].Shared==2 &&
-            l.Followers[2].Direct==2 && l.Followers[2].Taught[6]==1 && b.All[5].Training50.Gain.Sum()==0,
-            "one individual riding point, a different file receives none");
+            l.Followers[2].Direct==2 && l.Followers[2].Taught[6]==1 && b.All[5].Training50.Gain[6]>0 &&
+            b.All[10].Training50.Gain.Sum()==0 && b.All[10].Training50.Credit.Sum()==0,
+            "one riding point in both files, no training outside the section");
         b.Audit40("今日");b.Audit40("今日");
         Check(p.Training50.Gain[6]==1 && l.Followers[2].Shared==2,"repeated audits have no effects");
         var orig=p.Training50.Credit[6];
@@ -70,26 +83,26 @@ internal static partial class Scenarios
         Check(p.Training50.Gain[2]>0 && p.Training50.Credit[6]==orig && p.Training50.Gain[6]==1,
             "switch discipline retains earlier learning");
         var a=Horseman50();var up=new UnitKind{Id="horse5",Label="白马锐骑",Mounted=true};
-        var upgraded=Stock(up,10);upgraded.Change(a,up,10);b.Reconcile(upgraded);
-        Check(b.All.Count==10 && b.All[1]==p && p.Kind==up.Id && b.Total50(p,6)==166 && p.Training50.Credit[6]==orig,
+        var upgraded=Stock(up,11);upgraded.Change(a,up,11);b.Reconcile(upgraded);
+        Check(b.All.Count==11 && b.All[1]==p && p.Kind==up.Id && b.Total50(p,6)==166 && p.Training50.Credit[6]==orig,
             "ordinary roster promotion preserves improvement and progress on stronger template");
-        b.Reconcile(Stock(up,0),Move("洛阳",Stock(up,0),Stock(up,10)));
+        b.Reconcile(Stock(up,0),Move("洛阳",Stock(up,0),Stock(up,11)));
         Check(p.Stationed && b.Total50(p,6)==166,"riding retained in garrison");
         b=ViaSave(b);u=b.Corps.Single();p=b.All[1];l=b.Officer50(b.All[0]);
         Check(!b.Lock40 && p.Stationed && l.Spec==2 && p.Training50.Gain[6]==1 && l.Followers[2].Shared==4,
-            "5.0 genuine campaign serializer retains per-person ledgers");
-        b.Reconcile(Stock(up,10),Move("洛阳",Stock(up,10),Stock(up,0)));
-        b.Reconcile(Stock(up,0),ToColumn(Stock(up,0),Stock(up,10)));
+            "genuine campaign serializer retains per-person ledgers");
+        b.Reconcile(Stock(up,11),Move("洛阳",Stock(up,11),Stock(up,0)));
+        b.Reconcile(Stock(up,0),ToColumn(Stock(up,0),Stock(up,11)));
         Check(p.Detached && p.Training50.Gain[6]==1 && p.Training50.Credit[6]==orig,"transfer to a companion retains training");
-        b.Reconcile(Stock(up,10),ToColumn(Stock(up,10),Stock(up,0)));
+        b.Reconcile(Stock(up,11),ToColumn(Stock(up,11),Stock(up,0)));
         Check(p.Active && p.Training50.Gain[6]==1 && b.CorpsOf(p)==u,"normal party return restores the same record");
-        b=TrainingBook50();u=b.Corps.Single();c=b.Commands40[u];
-        b.Appoint40(c,1,b.All[5],0,"四月");b.ObservePosts50("四月");
+        b=SectionBook51(50);u=b.Corps.Single();c=b.Commands40[u];
+        b.Appoint40(c,2,b.All[5],0,"四月");b.ObservePosts50("四月");
         var senior=b.Officer50(b.All[5]);senior.Spec=3;p=b.All[1];
         Joint50(b);Joint50(b);
         Check(p.Training50.Gain[6]==1 && p.Training50.Credit[3]==0 && senior.Followers[2].Shared==2 &&
-            senior.Followers[2].Direct==0 && b.All[7].Training50.Gain[3]>0 && !senior.Followers.ContainsKey(6),
-            "senior leads whole ten, nearest commander teaches once");
+            senior.Followers[2].Direct==0 && b.All[17].Training50.Gain[3]>0 && !senior.Followers.ContainsKey(6),
+            "senior leads all fifty, nearest commander teaches once");
         Joint50(b,r=>r.Rows[0].Fought=false);Joint50(b,r=>r.Rows[0].Fought=false);
         Check(p.Training50.Gain[3]==1 && p.Training50.Gain[6]==1,"senior can cover a missing junior");
         for(int i=0;i<110;i++)Joint50(b,r=>{r.Rows[0].Officers=new[]{"徐晃"};},i<20?"攻城":"守城");
@@ -124,7 +137,7 @@ internal static partial class Scenarios
     }
     private static void CheckGenerals50()
     {
-        var b=TrainingBook50();var u=b.Corps[0];
+        var b=SectionBook51(11);var u=b.Corps[0];
         Check(b.OfficerCorps(u,false,"zhao","赵云")==null,"general assigned");
         b.ObservePosts50("今日");var l=b.General50("zhao","赵云");l.Spec=7;
         Action<WarReport> same=r=>r.Witness.Generals["zhao"]=new Witness50.Presence{
@@ -133,7 +146,7 @@ internal static partial class Scenarios
         Joint50(b,same);Joint50(b,r=>{same(r);r.Witness.Victory("zhao",true,true);});
         Check(l.Struck==1 && l.PersonalKills==1 && l.Kills>l.PersonalKills && b.Ratings50(l).Valor==15,
             "general bravery comes from actual personal kills, never unit totals");
-        Check(l.Led==2 && l.Followers.Count==10 && b.All[7].Training50.Gain[7]>0 && b.All[2].Training50.Gain[7]==0,
+        Check(l.Led==2 && l.Followers.Count==11 && b.All[10].Training50.Gain[7]>0 && b.All[2].Training50.Gain[7]==0,
             "present general instructs only those not already taught");
         b=ViaSave(b);
         Check(!b.Lock40 && b.At50(b.Corps[0],-1).Spec==7,"general identity persists");
@@ -153,13 +166,13 @@ internal static partial class Scenarios
             Check(vm.Entries50.Count>0 && !vm.Message50.Contains("未能"),"general page: "+name);
         }
         vm.OnFinalize();
-        int oldPoints=l.Points;int oldCredit=b.All[7].Training50.Credit[7];
+        int oldPoints=l.Points;int oldCredit=b.All[10].Training50.Credit[7];
         var death=Joint50(b,r=>{
             same(r);var g=r.Witness.Generals["zhao"];
             g.Confirmed=true;g.Attacker="zhang";g.By="武将 张辽";g.Kills=2;
         });
         Check(l.Death==b.Reports.Count-1 && l.LastKills==2 && l.Points==oldPoints &&
-            b.All[7].Training50.Credit[7]==oldCredit && !b.Chain50(b.All[7]).Any(x=>x.Key==l),
+            b.All[10].Training50.Credit[7]==oldCredit && !b.Chain50(b.All[10]).Any(x=>x.Key==l),
             "confirmed external commander death cannot instruct or remain in active field chain");
         vm=new RosterVM(b,85,"建安六年三月初二","徐凤年",_=>{},(identity,no)=>"");
         vm.OpenReport(death);vm.ExecuteMerits50();
@@ -176,7 +189,7 @@ internal static partial class Scenarios
         Check(l.Followers[3].Avenged && b.All[2].Extra40.Contains("雪刃报故"),"avenge general with no personal roster entry");
         b=ViaSave(b);l=b.General50("zhao","赵云");
         Check(!b.Lock40 && l!=null && l.PosthumousRank && l.PosthumousHonor && l.Followers[3].Avenged &&
-            l.LastKills==2 && l.Death>=0 && b.All.Count==10,"independent memorial, honors and revenge persist");
+            l.LastKills==2 && l.Death>=0 && b.All.Count==11,"independent memorial, honors and revenge persist");
         var max=new Drill50();
         for(int j=0;j<100;j++) {max.Train(6,30,500);Check(max.Credit[6]<Drill50.Need(max.Gain[6]),"valid progress remainder");}
         Check(max.Gain[6]==30 && Drill50.Ceiling(5,100,100)==0 && Drill50.Ceiling(150,100,100)==30,"bounded training");

@@ -85,13 +85,42 @@ export default function officers50({w,h,tag,geo,layer,t,title,ink,center,right,b
         center(126,78,137,59,'@Count',33,pine)+
         center(6,149,262,47,'@Subtitle',20,fade)+
         layer(6,5,56,28,'@Marked50',box(0,0,56,28,warm)+center(0,0,56,28,'@Mark',18,ivory)),'Tan'))
+    const combat51=widget(0,0,253,80,{},act('Choose',3,2,245,76,
+        box(0,0,245,76,'4034210A')+box(0,0,245,76,'22605222','@Active')+
+        bar(1,73,243,pine,'@Active')+
+        tag('SkillIconVisualWidget',{...geo(8,10,56,56),SkillId:'@SkillId431',DoNotAcceptEvents:true})+
+        title(74,4,86,64,'@Title',24,black)+center(151,5,79,64,'@Count',23,pine),'Tan'))
+    const spec51=widget(0,0,337,107,{},act('Choose',3,3,331,99,
+        box(0,0,331,99,'40342109')+box(0,0,331,99,'2057491E','@Active')+
+        box(0,0,5,99,pine,'@Active')+
+        tag('SkillIconVisualWidget',{...geo(14,16,64,64),SkillId:'@SkillId431',DoNotAcceptEvents:true})+
+        title(89,4,115,50,'@Title',26,black)+center(211,5,104,49,'@Count',24,pine)+
+        ink(89,52,231,43,'@Subtitle',20,fade),'Tan'))
+    const course=(key,y,text)=>title(52,y,114,107,text,23,warm,'Center')+
+        list(key,175,y,1012,107,spec51,true)
     const choose=layer(0,0,1248,858,'@Order50',
         title(58,30,1019,84,'@Head50',38,black)+wash('lead',57,114,161,8)+bar(55,119,1136,rule)+
         ink(61,128,1128,91,'@Subhead50',22,black)+
         box(57,225,1132,61,'A47E431B')+center(67,225,1112,61,'@Memo50',22,pine)+
+        layer(0,0,1248,858,'@Single51',
         list('FirstFour50',52,303,1144,214,option,true,'YgmFirstSkills')+
         list('LastFour50',52,530,1144,214,option,true,'YgmLastSkills')+
-        center(52,762,1144,68,'@Foot50',22,warm))
+        center(52,762,1144,68,'@Foot50',22,warm))+
+        layer(0,0,1248,858,'@File51',
+            stamp(575,342,94,'伍',51)+
+            title(47,449,1150,73,'一伍五人  ·  同袍相护',32,pine,'Center')+
+            center(47,530,1150,67,'伍长亲领四人，振作士气，协助本伍演练。',24,black)+
+            center(42,612,1160,61,'@Foot50',22,fade)+
+            b('Issue51',485,725,278,77,'@Issue51','Edict',26))+
+        layer(0,0,1248,858,'@Company51',
+            title(52,307,114,158,'武艺',23,warm,'Center')+
+            list('FirstFour50',175,305,1012,80,combat51,true,'YgmCombat51a')+
+            list('LastFour50',175,387,1012,80,combat51,true,'YgmCombat51b')+
+            bar(55,479,1133,rule)+course('Fields51',489,'军务')+
+            layer(0,604,1248,123,'@Senior51',bar(55,0,1133,rule)+course('Commands51',9,'统军'))+
+            bar(54,737,1134,rule)+title(58,745,835,43,'@Chosen51',24,pine)+
+            ink(58,789,838,46,'@Foot50',20,fade)+
+            b('Issue51',945,758,235,70,'@Issue51','Edict',24)))
     const ask=layer(0,0,1248,858,'@Ask50',wash('mountains',25,475,1187,355)+
         stamp(573,83,102,'令',52)+title(125,191,998,85,'@SubmitLabel50',38,black,'Center')+
         bar(194,295,860,rule)+center(129,312,990,102,'@Prompt50',24,fade)+

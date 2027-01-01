@@ -75,6 +75,8 @@ namespace YiGuMuster
         {
             var members=book.CorpsMembers(u);
             if(u==null)return members;
+            var deputy=book.SoldierDeputy51(u);
+            if(deputy!=null)members.Remove(deputy);
             members.RemoveAll(p=>p.Exit==Commission.Granted && !String.IsNullOrEmpty(p.HeroId) &&
                 (p.HeroId==u.ChiefId || p.HeroId==u.DeputyId ||
                  (p.Career!=null && !p.Career.Family && GeneralFor42(p.HeroId)==null)));
@@ -83,13 +85,15 @@ namespace YiGuMuster
         internal int MemberCount42(CorpsUnit u)
         {
             if(u==null || !book.Corps.Contains(u))return 0;
-            return CampSoldiers42(u).Count+new[]{u.ChiefId,u.DeputyId}.Distinct()
+            return CampSoldiers42(u).Count+(book.SoldierDeputy51(u)==null?0:1)+new[]{u.ChiefId,u.DeputyId}.Distinct()
                 .Select(GeneralFor42).Count(x=>x!=null && x.Active);
         }
         private string CampOfficer42(CorpsUnit u,bool deputy)
         {
             string key=deputy?u.DeputyId:u.ChiefId;
             if(String.IsNullOrEmpty(key))return "待任";
+            var soldier=DeputyRecord51(key);
+            if(soldier!=null)return Clip(soldier.Name,8);
             var g=GeneralFor42(key);
             if(g!=null && g.Active)return Clip(g.Name,8);
             return Clip(deputy?u.DeputyName:u.ChiefName,5)+(g!=null && g.Dead?"（故）":"（离）");
@@ -103,6 +107,16 @@ namespace YiGuMuster
                 foreach(bool deputy in new[]{false,true})
                 {
                     string id=deputy?u.DeputyId:u.ChiefId;
+                    var promoted=DeputyRecord51(id);
+                    if(promoted!=null)
+                    {
+                        leaders42.Add(new RosterChoiceVM(id,Clip(promoted.Name,7),true,r=>{
+                            if(ShowCampLeaders42 && rosterCamp==u && leaders42.Contains(r) && book.SoldierDeputy51(u)==promoted)
+                                OpenCard50(promoted);
+                        },"副将",art.Portrait(promoted.Kind,promoted.No),Initial41(promoted.Name),
+                            promoted.Wounded?"养伤":"军士擢升",promoted.Number,promoted));
+                        continue;
+                    }
                     var g=GeneralFor42(id);
                     bool active=g!=null && g.Active;
                     string title=active?g.Name:deputy?u.DeputyName:u.ChiefName;

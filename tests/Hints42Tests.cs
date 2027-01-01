@@ -16,6 +16,9 @@ internal static partial class Scenarios
                 text.Contains("+"+Math.Min(i+1,3)) && text.Contains("同队同阵"),
                 "rank hints agree with file width, non-stacking health and pupil limits");
         }
+        Check(ranks[0].Text.Contains("受训") && ranks[1].Text.Contains("武艺") &&
+            ranks[2].Text.Contains("军务") && ranks[3].Text.Contains("统军"),
+            "role hints explain how instruction and specialties unlock");
         b.Training40=false;
         Check(vm.DutyFilesHint42==ranks[0] && ranks[0].Text.Contains("已关闭"),"bound hints update on hover");
         b.Training40=true;

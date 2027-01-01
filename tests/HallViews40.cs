@@ -49,7 +49,7 @@ internal static partial class Scenarios
         Check(b.Duty40(chief)=="什长","preview command");
         b.ObservePosts50(first);
         b.Basis50=(x,i)=>x.No<3?185:90;
-        foreach(var officer in b.Leaders50.Values)officer.Spec=officer.No==2?3:6;
+        foreach(var officer in b.Leaders50.Values)officer.Spec=officer.No==1?3:-1;
         var arms=new MockBag40{Qty=3};
         Check(b.Issue40(chief,new Arm40{Item="sample_spear",Name="精制长槊",Slot=0},arms,first)==null &&
             b.Issue40(chief,new Arm40{Item="sample_bow",Name="角弓",Slot=1},arms,first)==null &&

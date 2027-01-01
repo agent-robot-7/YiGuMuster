@@ -22,9 +22,10 @@ namespace YiGuMuster
             Explanation50=h.Result;
             Aside50="领军 "+r.Commanders50.Count+" 人    殉职 "+deaths+" 人\n传习 "+gains+" 点    授旗 "+r.Standards50.Count+" 面";
             int tab=Tabs50("举荐","殉职","领兵与传习","授旗");
+            Actions50("重聚故部",()=>Reunion51(r,null),"屯长举荐",()=>Letters51(r,null),"本场军功",()=>BattleRoll51(r));
             if(tab==0)
             {
-                Head50="战后举荐";Subhead50="按本场表现举荐，结合现有编制择职。选定专精后才会任命。";
+                Head50="战后举荐";Subhead50="按本场表现举荐，结合现有编制择职。核准后才会任命。";
                 Recommend50(r);
                 EmptyHint50="暂无适任人选。将立功军士编入部曲，满伍后可授职。";
                 Foot50="每职推一人，优先补缺。可随时在部曲中另行点将。";
@@ -55,7 +56,7 @@ namespace YiGuMuster
                     var l=book.Leaders50[a.Id];
                     var p=l.No>0?book.All[l.No-1]:null;
                     Entry50(book.OfficerName50(l),Book.Job50(a.Post)+" · "+a.Men+" 人出阵    斩敌 "+a.Kills+"    阵亡 "+a.Loss,
-                        a.Points==0?"":"传习 +"+a.Points,"旧部",()=>OfficerPage50(l,p,1),p,"将",LeaderImage50(l,p,""));
+                        a.Progress51!=""?a.Progress51:a.Points==0?"":"传习 +"+a.Points,"旧部",()=>OfficerPage50(l,p,1),p,"将",LeaderImage50(l,p,""));
                 }
                 EmptyHint50="未录同阵统带。升级前的军报不追记训练所得。";
             }
@@ -105,7 +106,7 @@ namespace YiGuMuster
                 if(proposed.Count>=12)break;
             }
         }
-        private void Nominate50(Command40 board,int key,Person p,string why)
+        private void Nominate50(Command40 board,int key,Person p,string why,Leader50 sponsor=null)
         {
             var u=board.Camp;int expected=board.Posts[key].Chief;
             string move;
@@ -114,16 +115,22 @@ namespace YiGuMuster
             string note=why+"。"+(expected==0?"此职空缺。":"将接替"+book.All[expected-1].Name+"。")+
                 (move==""?"":"跨伍任职，"+move+"。");
             ChooseStat50(u.Name+" · "+Book.Job50(key),p.Name,p,"",book.At50(u,key),note,choice=>{
+                if(sponsor!=null && (p.Wounded || !Book.Regular40(p) || (sponsor.Death>=0?
+                    sponsor.Heir51!=p.No || !Heirs51(book.Preview42(u),key,sponsor).Contains(p):
+                    !book.Appointments50(u).Any(k=>book.At50(u,k)==sponsor && book.Rank51(u,k,sponsor)>=2 && (k<0 || board.Holds(k,p.No))))))
+                {Build50("举荐所凭的任职或军籍已变，请重新核对。");return;}
                 Func<bool> undo;
                 var result=book.Appoint42(board,key,p,expected,date,out undo);
                 if(undo!=null)
                 {
                     book.Install50(u,key,book.Officer50(p,true),choice,date,undo);
+                    if(sponsor!=null)book.Attach51(sponsor,p,date,Book.Job50(key));
                     hallDirty=true;
                     if(DutyOpen){undo41=null;AfterAction41(result);}
+                    if(sponsor!=null && sponsor.Death<0){Pop50(result);return;}
                 }
                 Build50(result);
-            });
+            },level:Book.Level50(key));
         }
         private void Memorial50(Leader50 l,Person p)
         {
@@ -150,7 +157,8 @@ namespace YiGuMuster
                 if(board!=null && board.Posts.ContainsKey(l.LastPost) && board.Posts[l.LastPost].Chief==0)
                 {
                     var list=book.Successors50(l,board,l.LastPost);
-                    foreach(var soldier in list.Take(3))
+                    int named=Will51(board,l);
+                    foreach(var soldier in list.Where(x=>x.No!=named).Take(3))
                     {
                         Attachment50 bond;l.Followers.TryGetValue(soldier.No,out bond);
                         string why=bond==null?"同部将士":"曾随故将同阵 "+bond.Shared+" 战";

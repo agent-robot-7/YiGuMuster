@@ -105,7 +105,7 @@ namespace YiGuMuster
             Command40.Office office;
             if(!Commands40.TryGetValue(c.Camp,out current) || current!=c ||
                 !c.Posts.TryGetValue(key,out office) || office.Chief!=expected ||
-                (who!=null && (!Assigned40(c,who) || !c.Holds(key,who.No))))return "人选或军职已变，请重新核对。";
+                (who!=null && (IsDeputy51(who) || !Assigned40(c,who) || !c.Holds(key,who.No))))return "人选或军职已变，请重新核对。";
             int no=who==null?0:who.No;
             if(no==expected)return "军职未变。";
             string line=OfficerLine40(c,key);
@@ -129,7 +129,7 @@ namespace YiGuMuster
             if(chief!=null && chief.Wounded)
             {
                 var origin=March.Location(chief);
-                var ready=Group40(c,key).Where(p=>!p.Wounded && March.Location(p)==origin);
+                var ready=Group40(c,key).Where(p=>!p.Wounded && !IsDeputy51(p) && March.Location(p)==origin);
                 var deputy=ready.FirstOrDefault(p=>p.No==office.Acting) ?? Recommend40(ready).FirstOrDefault();
                 if(deputy!=null)next=deputy.No;
             }
@@ -140,6 +140,7 @@ namespace YiGuMuster
         }
         internal void AuditCommand40(string date)
         {
+            AuditDeputies51(date);
             foreach(var c in Commands40.Values)
             {
                 foreach(var pair in c.Posts)AuditOffice40(c,pair.Key,pair.Value,date);
@@ -157,7 +158,7 @@ namespace YiGuMuster
             foreach(int key in c.Posts.Keys.OrderByDescending(k=>k%4).ThenBy(k=>k))
             {
                 if(c.Posts[key].Chief!=0)continue;
-                var candidates=Recommend40(Group40(c,key).Where(p=>!p.Wounded)).ToList();
+                var candidates=Recommend40(Group40(c,key).Where(p=>!p.Wounded && !IsDeputy51(p))).ToList();
                 var pick=candidates.FirstOrDefault(p=>!used.Contains(p.No)) ?? candidates.FirstOrDefault();
                 if(pick==null)continue;
                 result.Add(new KeyValuePair<int,Person>(key,pick));used.Add(pick.No);
@@ -176,22 +177,22 @@ namespace YiGuMuster
         {
             if(office.Chief==0)return null;
             var chief=All[office.Chief-1];
-            if(!Assigned40(c,chief))return null;
+            if(!Assigned40(c,chief) || IsDeputy51(chief))return null;
             if(!chief.Wounded)return chief;
             string here=March.Location(chief);
             if(office.Acting>0)
             {
                 var p=All[office.Acting-1];
-                if(Assigned40(c,p) && !p.Wounded && March.Location(p)==here)return p;
+                if(Assigned40(c,p) && !p.Wounded && !IsDeputy51(p) && March.Location(p)==here)return p;
             }
-            return Recommend40(Group40(c,key).Where(p=>!p.Wounded && March.Location(p)==here)).FirstOrDefault();
+            return Recommend40(Group40(c,key).Where(p=>!p.Wounded && !IsDeputy51(p) && March.Location(p)==here)).FirstOrDefault();
         }
         // Return only the highest qualifying rank. No stacking of nested units.
         private int Rank40(Person p,bool benefit,out bool acting)
         {
             acting=false;
             var u=CorpsOf(p);Command40 c;
-            if(u==null || !Commands40.TryGetValue(u,out c) || !Assigned40(c,p))return -1;
+            if(u==null || SoldierDeputy51(u)==p || !Commands40.TryGetValue(u,out c) || !Assigned40(c,p))return -1;
             for(int level=3;level>=0;level--)
             {
                 int key=Command40.Key(c.Seats[p.No].Slot,level);
@@ -206,6 +207,7 @@ namespace YiGuMuster
         }
         internal string Duty40(Person p)
         {
+            if(IsDeputy51(p))return "副将";
             bool acting;
             int level=Rank40(p,false,out acting);
             return level<0?"":(acting?"代":"")+Command40.Rank[level];

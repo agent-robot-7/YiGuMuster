@@ -13,8 +13,8 @@ namespace YiGuMuster
         {
             int strength=t.Tactics+(level==1?1:0)+(siege && attack && t.Has("陷阵之志")?2:0);
             return new FieldBonus50{
-                Stat=l.Spec,Amount=l.Spec<0?0:Math.Min(6,strength),
-                Spirit=Math.Min(7,t.Spirit+(level==3 || level==5?2:0)),
+                Stat=level==0?-1:l.Spec,Amount=level==0 || l.Spec<0?0:Math.Min(6,strength),
+                Spirit=Math.Min(7,t.Spirit+(level==3 || level==5?2:0)+(level==0?t.Valor/40:0)),
                 Guard=Math.Min(4,t.Guard+(level==2?1:0)+(siege && !attack && t.Has("固若金汤")?1:0)),
                 Health=level>3?0:Math.Min(3,level+1),
                 Shock=t.Has("临危不乱") || t.Has("断后之将")?1:3};
@@ -94,7 +94,8 @@ namespace YiGuMuster
             var u=CorpsOf(p);
             if(u==null || !Regular40(p))yield break;
             Command40 c;
-            if(Commands40.TryGetValue(u,out c) && Assigned40(c,p))
+            var deputy=SoldierDeputy51(u);
+            if(deputy!=p && Commands40.TryGetValue(u,out c) && Assigned40(c,p))
             {
                 int slot=c.Seats[p.No].Slot,baseLevel=-1;
                 for(int i=0;i<4;i++)
@@ -116,6 +117,7 @@ namespace YiGuMuster
             }
             for(int k=-2;k<=-1;k++)
             {
+                if(k==-2 && deputy!=null && (!Regular40(deputy) || deputy.Wounded || March.Location(deputy)!=March.Location(p)))continue;
                 var general=At50(u,k);
                 if(general!=null && general.Death<0 && general.No!=p.No)yield return new KeyValuePair<Leader50,int>(general,Level50(k));
             }
@@ -131,6 +133,8 @@ namespace YiGuMuster
             internal Person Record;
             internal bool Boosted;
             internal int BaseRiding;
+            internal readonly int[] Gain51=new int[8];
+            internal bool Trained51;
             internal float LastLimit;
             internal int Surplus;
             internal string Chief="";
@@ -160,6 +164,11 @@ namespace YiGuMuster
             if(p==null || !book.Known40(p) || fighters.ContainsKey(a))return;
             var f=new Fighter{Body=a,Record=p,Officers=book.Chain50(p).ToArray()};
             if(!a.IsHero && p.Exit!=Commission.Granted)f.BaseRiding=Math.Max(0,book.Basis50(p,6));
+            for(int i=0;i<8;i++)
+            {
+                f.Gain51[i]=p.Additional51(i,p.Earned51(i)>0?book.Basis50(p,i):0);
+                if(f.Gain51[i]>0)f.Trained51=true;
+            }
             fighters.Add(a,f);
             wait=0;
         }
@@ -231,9 +240,9 @@ namespace YiGuMuster
             var held=a.WieldedWeapon;
             var weapon=held.IsEmpty?null:held.CurrentUsageItem;
             int index=weapon==null?-1:Drill50.Index(weapon.RelevantSkill);
-            int use=index<0 || index>=6?0:order.Plus(index)+(book.Skills50?p.Permanent50(index):0);
-            int ride=order.Plus(6)+(book.Skills50?p.Permanent50(6):0);
-            int run=order.Plus(7)+(book.Skills50?p.Permanent50(7):0);
+            int use=index<0 || index>=6?0:order.Plus(index)+(book.Skills50?f.Gain51[index]:0);
+            int ride=order.Plus(6)+(book.Skills50?f.Gain51[6]:0);
+            int run=order.Plus(7)+(book.Skills50?f.Gain51[7]:0);
             var mount=a.MountAgent;
             if(f.Effects.Apply(a.AgentDrivenProperties,ride,mount==null?run:0,index,use,order.Guard))
                 a.UpdateCustomDrivenProperties();
@@ -250,7 +259,7 @@ namespace YiGuMuster
             wait=.33f;riding.Clear();
             foreach(var f in fighters.Values)
             {
-                if(f.Officers.Length==0 && (!book.Skills50 || !f.Record.Training50.Gain.Any(n=>n!=0)))continue;
+                if(f.Officers.Length==0 && (!book.Skills50 || !f.Trained51))continue;
                 Apply(f,mission);
             }
             if(mounts.Count!=riding.Count)

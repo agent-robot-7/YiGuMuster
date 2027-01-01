@@ -7,15 +7,18 @@ internal static partial class Scenarios
 {
     private static void Views50(Dictionary<string,object> views)
     {
-        var b=TrainingBook50(20);var u=b.Corps.Single();var c=b.Commands40[u];
-        b.Appoint40(c,1,b.All[5],0,"建安六年正月初九");b.ObservePosts50("建安六年正月初九");
+        var b=SectionBook51(50);var u=b.Corps.Single();var c=b.Commands40[u];
+        var captain=b.All[15];
+        b.Appoint40(c,2,captain,0,"建安六年正月初九");b.ObservePosts50("建安六年正月初九");
         var setup=new RosterVM(b,43,"正月初十","徐凤年",_=>{},(identity,no)=>"");
         setup.ExecuteCorps();Command27(setup,"军职任免");
         Check(setup.DutyCatchup50,"old appointments expose opt-in one-step specialty");
         setup.ExecuteDutyCatchup50();Check(setup.Order50 && setup.Head50.Contains("补定"),"bulk review before signing");
-        setup.ExecutePrior50();Check(b.Officer50(b.All[5]).Spec==-1,"cancel batch leaves old specialty blank");
+        setup.ExecutePrior50();Check(b.Officer50(captain).Spec==-1 && b.Officer50(captain).Field51==-1,
+            "cancel batch leaves both new specialties blank");
         setup.ExecuteDutyCatchup50();PickSkill50(setup,3);
-        Check(b.Officer50(b.All[5]).Spec==3 && b.Officer50(b.All[0]).Spec==6 && !setup.DutyCatchup50,
+        Check(b.Officer50(captain).Spec==3 && b.Officer50(captain).Field51==0 &&
+            b.Officer50(b.All[0]).Spec==6 && b.Officer50(b.All[0]).Field51==-1 && !setup.DutyCatchup50,
             "fill only unset, existing officer untouched");setup.OnFinalize();
         for(int n=0;n<23;n++)Joint50(b,r=>{
             if(n%2==0)r.Rows[0].Officers=new[]{"张辽"};
@@ -30,8 +33,10 @@ internal static partial class Scenarios
         Action<string> tab=k=>vm.Sections50.Single(x=>x.Title==k).ExecuteChoose();
         vm.SearchText="#"+p.Number;
         vm.ExecuteDossierTraining50();
-        Check(vm.Head50.Contains("旧部") && vm.Talents50.Count==5 && vm.Entries50.Count==4,"officer qualities and service");
+        Check(vm.Head50.Contains("旧部") && vm.Talents50.Count==5 && vm.Entries50.Count==6 && vm.Next50 &&
+            b.Officer50(p).Followers.Count==9 && vm.MainAction50=="重聚故部","officer qualities and service");
         snap("officer");
+        tab("统兵");
         vm.ExecuteFirst50();Check(vm.Order50 && vm.LastFour50[2].Active,"retains appointed specialty");
         snap("specialty");var stale=vm.FirstFour50[1];
         vm.ExecutePrior50();stale.ExecuteChoose();Check(b.Officer50(p).Spec==6,"cancel cannot commit stale specialty");
@@ -72,7 +77,7 @@ internal static partial class Scenarios
         Check(vm.AtCamp,"return to same camp");vm.DismissDetail();vm.OnFinalize();
         vm=new RosterVM(b,80,"建安六年三月初一","徐凤年",_=>{},(identity,no)=>"");
         vm.OpenReport(result);vm.ExecuteMerits50();
-        Check(vm.Entries50.Count>0 && vm.MainAction50=="","recommendations available");
+        Check(vm.Entries50.Count>0 && vm.MainAction50=="重聚故部","recommendations and reunion available");
         snap("merits");var previous=CommandArchive40(b);
         vm.Entries50.First().ExecuteChoose();snap("promotion-order");
         vm.ExecutePrior50();Check(previous.SequenceEqual(CommandArchive40(b)),"no appointment on preview cancel");
@@ -82,10 +87,10 @@ internal static partial class Scenarios
         vm=new RosterVM(b,80,"建安六年三月初一","徐凤年",_=>{},(identity,no)=>"");
         vm.OpenReport(loss);vm.ExecuteMerits50();Check(vm.Head50=="殉职将校","prioritize officer fallen this battle");
         snap("command-loss");vm.Entries50.Single().ExecuteChoose();snap("memorial50");
-        vm.ExecuteFirst50();snap("posthumous");vm.ExecuteStamp50();Check(p.Extra40.Contains("追授什长"),"honor from memorial");
+        vm.ExecuteFirst50();snap("posthumous");vm.ExecuteStamp50();Check(p.Extra40.Contains("追授屯长"),"honor from memorial");
         var successor=vm.Entries50.First(x=>x.Person!=null);successor.ExecuteChoose();
         Check(vm.Order50,"succession requires specialty");PickSkill50(vm,1);
-        Check(b.Commands40[u].Posts[0].Chief==successor.Person.No && b.Officer50(successor.Person).Spec==1 &&
+        Check(b.Commands40[u].Posts[1].Chief==successor.Person.No && b.Officer50(successor.Person).Spec==1 &&
             vm.Entries50.Any(x=>x.Title=="继任"),"succession tied to this post, not just same company");
         vm.OnFinalize();
         Rally50(views);

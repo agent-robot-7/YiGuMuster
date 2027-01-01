@@ -157,6 +157,7 @@ namespace YiGuMuster
                 !reviews42.TryGetValue(view,out check))return Recheck42;
             if(who==null)return post.Chief==0?"此职尚未任命。":null;
             if(!Known40(who) || !Assigned40(view,who))return "请选择本营在籍军士。";
+            if(IsDeputy51(who))return "现任副将，请先卸任。";
             if(post.Chief==who.No)return "已在此职。";
             if(view.Holds(key,who.No))return null;
             int start=key/4;
@@ -169,7 +170,7 @@ namespace YiGuMuster
             {
                 int no;
                 if(!view.BySlot.TryGetValue(s,out no)){destination=s;return null;}
-                if(check.Chiefs.Contains(no))continue;
+                if(check.Chiefs.Contains(no) || IsDeputy51(All[no-1]))continue;
                 if(check.Acting.Contains(no))deputy=s;else ordinary=s;
             }
             destination=ordinary>=0?ordinary:deputy;
@@ -186,6 +187,7 @@ namespace YiGuMuster
             destination=-1;
             if(!Reviewable42(view) || !Known40(who) || !Assigned40(view,who) || key<0 ||
                 key%20!=0 || key/4>=SlotLimit42(view.Camp))return Recheck42;
+            if(IsDeputy51(who) || (swap!=null && IsDeputy51(swap)))return "现任副将，请先卸任。";
             if(view.Holds(key,who.No))return "已在该伍。";
             int start=key/4;
             string blocked=Conflict42(view,who.No,start);

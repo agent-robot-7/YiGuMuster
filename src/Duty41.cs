@@ -98,7 +98,7 @@ namespace YiGuMuster
             roster41.Posts.TryGetValue(key41,out o)?o:null;}}
         private int Chief41 {get{return Post41==null?0:Post41.Chief;}}
         private string GeneralId41 {get{return camp41==null?"":key41==Main41?camp41.ChiefId:camp41.DeputyId;}}
-        private string GeneralName41 {get{return camp41==null?"":key41==Main41?camp41.ChiefName:camp41.DeputyName;}}
+        private string GeneralName41 {get{return camp41==null?"":key41==Main41?camp41.ChiefName:book.DeputyName51(camp41);}}
         [DataSourceProperty] public bool DutyHasChief {get{return DutyManage && (DutyGeneral?GeneralId41!="":Chief41!=0);}}
         [DataSourceProperty] public bool DutyNeedsChief {get{return DutyManage && !DutyHasChief;}}
         [DataSourceProperty] public string DutyIncumbent {get{return !DutyHasChief?"待任":Clip(DutyGeneral?GeneralName41:book.All[Chief41-1].Name,9);}}
@@ -117,7 +117,12 @@ namespace YiGuMuster
             get
             {
                 if(!DutyManage)return "";
-                if(DutyGeneral)return DutyHasChief?GeneralSkill42(GeneralId41,false)+"    "+GeneralSkill42(GeneralId41,true):"";
+                if(DutyGeneral)
+                {
+                    var deputy=DeputyRecord51(GeneralId41);
+                    if(deputy!=null)return deputy.Number+"    "+DeputyStudy51(book.Officer50(deputy));
+                    return DutyHasChief?GeneralSkill42(GeneralId41,false)+"    "+GeneralSkill42(GeneralId41,true):"";
+                }
                 if(Chief41==0)return Post41!=null && Post41.Former>0?"前任  "+Clip(book.All[Post41.Former-1].Name,8):"";
                 var p=book.All[Chief41-1];
                 if(p.Wounded)return Post41.Acting==0?"养伤中，暂无代理":"养伤中    "+Clip(book.All[Post41.Acting-1].Name,8)+" 代理";
@@ -126,7 +131,8 @@ namespace YiGuMuster
             }
         }
         [DataSourceProperty] public string DutyCount {get{return "候选   "+amount41+" 人";}}
-        [DataSourceProperty] public string DutyEmptyText {get{return query41.Length!=0?"未寻得此人":DutyGeneral?"暂无合适将领":"暂无可任军士";}}
+        [DataSourceProperty] public string DutyEmptyText {get{return query41.Length!=0?"未寻得此人":DutyGeneral?
+            (key41==Deputy41 && heroFilter41==0?"暂无可任武将或本营队率":"暂无合适将领"):"暂无可任军士";}}
         [DataSourceProperty] public string DutyMissingText {get{return camp41==null?"尚未立营":empty41?"军职已满":
             SquadMode42?(query41.Length==0?"本营暂无军士":"暂无相符的伍"):level41>=0 && level41<4?"本营未设"+Command40.Rank[level41]:"暂无军职";}}
         [DataSourceProperty] public string DutySearch
@@ -164,7 +170,8 @@ namespace YiGuMuster
             message41="";
             ReadCamp41();
             if(camp==null)return;
-            if(roster41==null || roster41.Posts.Count==0)key41=Main41;
+            if(focus41!=null && book.SoldierDeputy51(camp)==focus41)key41=Deputy41;
+            else if(roster41==null || roster41.Posts.Count==0)key41=Main41;
             else if(focus41!=null && book.Assigned40(roster41,focus41) && !pending41.Contains(focus41))
             {
                 int seat=roster41.Seats[focus41.No].Slot;
@@ -247,12 +254,14 @@ namespace YiGuMuster
                 if(general)
                 {
                     title=k==Main41?"主将":"副将";rank="将领";
-                    name=k==Main41?camp41.ChiefName:camp41.DeputyName;
+                    name=k==Main41?camp41.ChiefName:book.DeputyName51(camp41);
                     var id=k==Main41?camp41.ChiefId:camp41.DeputyId;
                     image=String.IsNullOrEmpty(id)?"":GeneralPortrait42(id);
                     info=String.IsNullOrEmpty(name)?"空缺":"在任";
                     detail=String.IsNullOrEmpty(id)?"":GeneralRoleOf42(id);
-                    if(!String.IsNullOrEmpty(id) && !heroes41.Any(x=>x.Key==id))info="离队";
+                    var deputy=DeputyRecord51(id);
+                    if(deputy!=null)info=deputy.Wounded?"养伤":"在任";
+                    else if(!String.IsNullOrEmpty(id) && !heroes41.Any(x=>x.Key==id))info="离队";
                 }
                 else
                 {

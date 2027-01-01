@@ -139,7 +139,7 @@ internal class MovieProbe
             "reading a name cannot issue an order");
         PressDuty(ui,root,tick,action,1);
         Expect(vm.Order50,"uncommitted appointment");
-        PressDuty(ui,root,tick,"骑术");
+        PressDuty(ui,root,tick,vm.File51?"授任伍长":"骑术");
         Expect(vm.DutyOpen && !vm.DutyPlan && vm.DutyIncumbent==chosen.Title,"appointed the selected row: "+chosen.Title);
         return chosen.Title;
     }
@@ -172,9 +172,9 @@ internal class MovieProbe
         }
         finally{InformationManager.OnShowTooltip-=show42;InformationManager.OnHideTooltip-=hide42;}
         press("伍长");press("第1伍");press("任命");
-        Expect(vm.Order50 && !book.Commands40.ContainsKey(camp),"choice before a direct appointment");
-        press("返回任免");Expect(!vm.Desk50 && !book.Commands40.ContainsKey(camp),"cancel a specialty resets offer");
-        press("任命");press("骑术");
+        Expect(vm.File51 && !book.Commands40.ContainsKey(camp),"review before a direct file appointment");
+        press("返回任免");Expect(!vm.Desk50 && !book.Commands40.ContainsKey(camp),"cancel a file order resets offer");
+        press("任命");press("授任伍长");
         Expect(book.Commands40[camp].Posts.Values.Count(x=>x.Chief!=0)==1,"direct appointment without auto button");
         press("撤销");Expect(!book.Commands40.ContainsKey(camp),"restore pristine camp");
         press("分伍");Expect(vm.DutyTeams42 && vm.DutyPeople.Count==5,"five in first file");
@@ -222,7 +222,7 @@ internal class MovieProbe
         press("主将");
         Expect(vm.DutyPostName=="主将" && vm.DutyIncumbent=="待任","commander vacancy");
         press("册封同伴");Expect(vm.DutyRaised && vm.DutyNoApplicants,"filter promoted officers");
-        press("全部将领");Expect(vm.DutyEvery && vm.DutyPeople.Count==2,"all generals restored");
+        press("全部人选");Expect(vm.DutyEvery && vm.DutyPeople.Count==2,"all generals restored");
         string general=Appoint(ui,root,tick,vm,"任命");
         Expect(camp.ChiefName==general && camp.DeputyName=="","appoint the selected general");
         press("撤销");Expect(camp.ChiefName=="" && camp.ChiefId=="","undo general appointment");
@@ -254,6 +254,34 @@ internal class MovieProbe
             c.Posts.Values.All(p=>p.Chief!=0) && book.Orders().Count()==11,"organize only leaves a vacancy and preserves the other camp and orders");
         press("返回部曲");Expect(vm.AtCamp && vm.ArchiveTitle.Contains("洛阳卫"),"return to garrison company");
         press("返回名册");
+
+        // The single-choice panel and the three-course panel share a data
+        // source. Check pointer routing after rebuilding each course row.
+        int start=book.All.Count;
+        for(int i=1;i<=88;i++)
+            book.Register(new Person{No=start+i,Name="袁"+i,Unit="弓手",Kind="offer",Joined="建安三年",
+                Initial="弓手",Bio="兵",Origin="中原",Source="应募"});
+        Expect(book.EnlistCorps(camp,"初九",book.All.Skip(start))==null,"reinforce to one hundred");
+        book.Arrange40(camp,book.Pending40(camp),"初九");
+        c=book.Commands40[camp];
+        book.Appoint40(c,3,friend,0,"初九");book.ObservePosts50("初九");
+        Expect(c.Posts[3].Chief==friend.No,"hundred command attached to selected soldier");
+        var leader=book.Officer50(friend);
+        int initial=leader.Spec;
+        vm.SearchText="#"+friend.Number;tick();
+        Expect(vm.ShowCard && vm.Card.Person==friend,"open new commander's service record");
+        press("领兵与传习");press("定专精");
+        Expect(vm.Senior51 && vm.Fields51.Count==3 && vm.Commands51.Count==3,"three courses open together");
+        press("骑术");press("侦察");press("管理");press("返回上页");
+        Expect(!vm.Order50 && leader.Spec==initial && leader.Field51==-1 && leader.Command51==-1,
+            "cancel discards all three draft selections");
+        press("定专精");press("双手");press("工程");press("战术");
+        Expect(vm.FirstFour50[1].Active && vm.Fields51[2].Active && vm.Commands51[0].Active &&
+            leader.Spec==initial && leader.Field51==-1 && leader.Command51==-1,"highlighted choices await confirmation");
+        press("确定专精");
+        Expect(!vm.Order50 && leader.Spec==1 && leader.Field51==2 && leader.Command51==0,
+            "confirmed courses replace the draft together");
+        press("返回军籍");
     }
     static void Click(Widget root,string label)
     {
@@ -424,6 +452,10 @@ internal class MovieProbe
         Expect(vm.Desk50 && vm.Head50=="军中所学","training page");
         duty("历任长官");Expect(vm.Head50=="历任长官","chain of command");
         duty("返回军籍");Expect(vm.ShowCard && !vm.Desk50,"training back");
+        duty("军功");Expect(vm.Desk50 && shows("逐战记功"),"personal merit accessible");
+        duty("全军排行");Expect(vm.Head50=="全军军功榜","merit roll by mouse");
+        duty("记功章程");Expect(vm.Head50=="记功章程","merit rules by mouse");
+        duty("返回军籍");Expect(vm.ShowCard && !vm.Desk50,"return from merit");
         duty("部曲");duty("营旗与传承");duty("亲赐营号");
         Expect(vm.Ask50 && vm.Write50,"custom company name");
         duty("取消");duty("整军");Expect(vm.Head50=="整军出阵","livery and signals");
@@ -501,6 +533,8 @@ internal class MovieProbe
         click("排序");Expect(vm.Ascending41 && !vm.SortOpen && vm.Soldiers[0].Person.No<first41,"ascending by military number");
         click("排序");Expect(vm.Descending41 && vm.Soldiers[0].Person.No==first41,"restore newest first");
         click("军籍");Expect(vm.SortRoster && shows("单场最高") && shows("高阶击杀"),"sort menu");
+        PressDuty(ui,root.FindChild("YgmSortChoices",true),tick,"军功");Expect(vm.SortMetric41=="军功" && !vm.Desk50,"last entry sorts by merit");
+        duty("军功");Expect(vm.SortRoster,"reopen merit sort");
         click("击败敌将");Expect(vm.Card.Person==officer && shows("击败 2 次"),"officer sort");
         duty("击败敌将");
         click("单场最高");Expect(vm.SortClosed && shows("单场最高"),"pick any sort");
@@ -625,7 +659,7 @@ internal class MovieProbe
         // Keep the real appointment notes out of the history pagination fixture.
         click("在队 12");click("下页");click("刘安");
         CheckAppointments(ui,root,tick,vm,book,friend);
-        Console.WriteLine("PASS GauntletMovie troop tabs, all pages, comrade links, company navigation, history tags, record, honors, report, trends, 4 archives, appointments and undo.");
+        Console.WriteLine("PASS GauntletMovie troop tabs, all pages, comrade links, company navigation, history tags, record, honors, report, trends, 4 archives, appointments, three-course confirmation and undo.");
         movie.Release();vm.OnFinalize();
         if(atlas.IsLoaded)atlas.Unload();
     }

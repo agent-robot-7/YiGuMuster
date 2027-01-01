@@ -25,6 +25,8 @@ internal static partial class Scenarios
     {
         var views=new Dictionary<string,object>();
         CheckHallViews40(views);Views42(views);MoraleView43(views);CheckCampaign43(views);Views50(views);
+        DeputyExamples51(views);DutyExamples51(views);ReunionExamples51(views);CareerExamples51(views);
+        MeritViews51(views);
         CheckPageJump(views);
         CheckRosterLinks(views);
         CheckFallenList(views);
@@ -42,7 +44,7 @@ internal static partial class Scenarios
         var vm=new RosterVM(b,313,"建安九年八月初六","陈昭",x=>{},(k,n)=>"");
         views["home"]=CaptureDesk(vm);
         vm.ExecuteSort();
-        Check(vm.SortOpen && vm.SortOptions.Count==9 && vm.SortOptions.Single(x=>x.Active).Title=="军籍","open ordering menu without cycling");
+        Check(vm.SortOpen && vm.SortOptions.Count==10 && vm.SortOptions[9].Title=="军功" && vm.SortOptions.Single(x=>x.Active).Title=="军籍","open ordering menu without cycling");
         views["sort-menu"]=CaptureDesk(vm);
         var current=vm.Card.Person;
         vm.Scroll(590,460,true);

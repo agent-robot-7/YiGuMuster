@@ -65,7 +65,7 @@ namespace YiGuMuster
             var officers=new HashSet<string>(book.Corps.Where(c=>remove?c==target:c!=target)
                 .SelectMany(c=>new[]{c.ChiefId,c.DeputyId}).Where(id=>!String.IsNullOrEmpty(id)));
             var pool=remove?book.CorpsMembers(target):book.All.Where(book.AvailableForCorps).ToList();
-            var available=pool.Where(p=>p.Exit!=Commission.Granted || !officers.Contains(p.HeroId)).ToList();
+            var available=pool.Where(p=>!book.IsDeputy51(p) && (p.Exit!=Commission.Granted || !officers.Contains(p.HeroId))).ToList();
             if(available.Count==0)
             {
                 Info27(pool.Count>0?"人选仍任主将或副将。\n请先到「军职任免」卸任。":

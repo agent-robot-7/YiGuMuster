@@ -53,13 +53,18 @@ namespace YiGuMuster
             var heroes=DutyGeneral?AvailableHeroes41().Where(x=>HeroFilter41(x.Key)).Where(x=>query41.Length==0 || Contains(DutyPostName+DutyIncumbent,query41) ||
                 Contains(x.Value,query41)).ToList():new List<KeyValuePair<string,string>>();
             var people=Candidates41().ToList();
-            amount41=heroes.Count+people.Count;
+            var captains=CandidatesDeputy51().ToList();
+            amount41=heroes.Count+people.Count+captains.Count;
             right41=Math.Min(right41,Pages41(amount41,Right41)-1);
             string verb=occupied?"改任":"任命";
             int seat=key41,was=Chief41;string former=GeneralId41;
             if(DutyGeneral)
             {
-                foreach(var pair in heroes.Skip(right41*Right41).Take(Right41))
+                // Put local captains on the first page, before the hero directory.
+                // The two filtered views remain exclusively for real heroes.
+                int offset=right41*Right41;
+                foreach(var captain in captains.Skip(offset).Take(Right41))AddDeputyRow51(captain,former);
+                foreach(var pair in heroes.Skip(Math.Max(0,offset-captains.Count)).Take(Right41-dutyPeople.Count))
                 {
                     var choice=pair;
                     var person=book.All.FirstOrDefault(p=>p.Exit==Commission.Granted && p.HeroId==pair.Key);
@@ -132,14 +137,21 @@ namespace YiGuMuster
                 ReadCamp41();
                 if(id!="" && !AvailableHeroes41().Any(x=>x.Key==id && x.Value==name))
                 {AfterAction41("该将领已无法任职，请重新选择。");return;}
-                var error=book.OfficerCorps(u,deputy,id,name);
+                Func<bool> restore=null;
+                var error=deputy && Book.DeputyToken51(expected)
+                    ?book.RelieveDeputy51(u,id,name,expected,date,out restore)
+                    :book.OfficerCorps(u,deputy,id,name,date);
                 if(error==null)
                 {
                     hallDirty=true;
                     undo41=()=>{
                         if(u!=camp41 || (deputy?u.DeputyId:u.ChiefId)!=id)return false;
-                        if(expected!="" && !OfficerSource().Any(x=>x.Key==expected))return false;
-                        if(book.OfficerCorps(u,deputy,expected,prior)!=null)return false;
+                        if(restore!=null){if(!restore())return false;}
+                        else
+                        {
+                            if(expected!="" && !OfficerSource().Any(x=>x.Key==expected))return false;
+                            if(book.OfficerCorps(u,deputy,expected,prior,date)!=null)return false;
+                        }
                         key41=k;level41=4;return true;
                     };
                     if(id!="")undo41=book.Install50(u,k,book.General50(id,name,true),choice,date,undo41);

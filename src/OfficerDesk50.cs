@@ -110,6 +110,7 @@ namespace YiGuMuster
 
         private void Paint50()
         {
+            RefreshOrder51();
             Notify("Under50","Desk50","DeskList50","Order50","Ask50","Write50","Seek50","OfficerPortrait50","OfficerSeal50",
                 "CampFlank50","BattleFlank50","PersonalSeal50","HasTraits50","NoTraits50","First50","Second50","Third50","MainAction50","SideAction50","OtherAction50",
                 "Image50","Stamp50","BannerText50","Name50","Caption50","Distinction50","Explanation50","Aside50","Memo50",
@@ -132,6 +133,8 @@ namespace YiGuMuster
         private void Build50(string tip="")
         {
             var page=leaf50;
+            rank51=-1;issue51=null;Chosen51=Issue51="";
+            fieldChoices51.Clear();commandChoices51.Clear();
             first50=second50=third50=null;confirm50=null;answer50="";
             CampFlank50=BattleFlank50=Order50=Write50=false;rows50.Clear();entries50.Clear();tabs50.Clear();
             talents50.Clear();top50.Clear();bottom50.Clear();
@@ -237,7 +240,7 @@ namespace YiGuMuster
         }
         private void Measures50(CommandTraits50 t)
         {
-            string[] names={"统御","勇武","治军","练兵","威望"};
+            string[] names={"统兵","勇武","治军","练兵","威望"};
             var scores=new[]{t.Lead,t.Valor,t.Order,t.Drill,t.Fame};
             for(int j=0;j<5;j++)talents50.Add(new RosterChoiceVM(j.ToString(),names[j],false,null,count:scores[j].ToString()));
             Explanation50=t.Style;

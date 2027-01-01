@@ -40,7 +40,7 @@ namespace YiGuMuster
 
         internal static string Rank(int level)
         {
-            string focus=new[]{"亲授本伍，传习较快","同阵指点，精进战技","整肃行伍，加强防护","振奋士气，统筹全队"}[level];
+            string focus=new[]{"随什长受训，协助本伍操练","选武艺，传授所属军士","兼习军务，加强防护","兼习统军，振奋士气"}[level];
             return Command40.Rank[level]+"   ·   满 "+Command40.Width[level]+" 人设一职\n"+
                 focus+"。同队同阵时\n部属生命上限 +"+Math.Min(3,level+1)+"。\n"+
                 "各级只取最高加成，军官本人不受本职加成。";
@@ -49,7 +49,7 @@ namespace YiGuMuster
         {
             return post+"   ·   每营 1 名\n"+GeneralRules;
         }
-        internal const string GeneralRules="主公、家人、同伴及随队将领可任。\n未成年或被俘者暂不能任职，一人限任一职。\n主将振奋士气，副将加快传习。须同队出阵。";
+        internal const string GeneralRules="主公、家人、同伴及随队将领可任。\n未成年或被俘者暂不能任职，一人限任一职。\n主将振奋士气，副将加快传习。须同队出阵。\n本营健康在任队率可擢升副将，原职留空。";
         internal static string Teams
         {
             get{return "每伍 "+Command40.Width[0]+" 人。缺员时可从别伍调入，\n满伍时可与别伍互换一人。";}
@@ -133,6 +133,7 @@ namespace YiGuMuster
         [DataSourceProperty] public RosterHint42 DutyPersonHint42 {get{return personHint42??(personHint42=new RosterHint42(()=>
         {
             string who=Person==null?Title:Person.Name+"   ·   军籍 "+Person.Number;
+            if(Count=="擢升")return who+"\n确认后擢升为军士副将，原职留空。\n不占同伴名额，可撤销最近一次任免。";
             if(!String.IsNullOrEmpty(dutyTransfer42))who+="\n"+dutyTransfer42;
             if(Person!=null && Person.Wounded && Person.Exit!=Commission.Granted)
                 who+="\n养伤期间由同队健卒代理。";

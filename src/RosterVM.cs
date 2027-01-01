@@ -9,7 +9,7 @@ namespace YiGuMuster
     {
         internal const int PageSize=8;
         private static readonly string[] tabs={"在队","驻军","负伤","阵亡","离队","战绩排行","全册","已册封","收藏","自选队","战后军报","待调遣"};
-        private static readonly string[] sorting={"军籍","击杀","资历","入伍时间","参战","负伤","单场最高","高阶击杀","击败敌将"};
+        private static readonly string[] sorting={"军籍","击杀","资历","入伍时间","参战","负伤","单场最高","高阶击杀","击败敌将","军功"};
         private readonly Book book;
         private readonly RosterArt art;
         private readonly string owner,date;

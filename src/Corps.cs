@@ -82,11 +82,11 @@ namespace YiGuMuster
 
         // Officers are captions on a muster record. No native hero references or
         // formation slots are saved or altered. Their stats require a real term.
-        internal string OfficerCorps(CorpsUnit unit,bool deputy,string heroId,string name)
+        internal string OfficerCorps(CorpsUnit unit,bool deputy,string heroId,string name,string date="任免")
         {
             if(unit==null || !Corps.Contains(unit))return "请先选择部曲。";
             heroId=(heroId??"").Trim();name=(name??"").Trim();
-            if((heroId.Length==0)!=(name.Length==0) || heroId.Length>512 || name.Length>256 ||
+            if(DeputyToken51(heroId) || (heroId.Length==0)!=(name.Length==0) || heroId.Length>512 || name.Length>256 ||
                heroId.Any(Char.IsControl) || name.Any(Char.IsControl))return "武将身份不完整。";
             if(heroId.Length>0)
             {
@@ -101,7 +101,12 @@ namespace YiGuMuster
                     if(previous!=null && previous!=unit)return "该武将隶属"+previous.Name+"，请先从原营调离。";
                 }
             }
-            if(deputy){unit.DeputyId=heroId;unit.DeputyName=name;}
+            if(deputy)
+            {
+                var prior=SoldierDeputy51(unit);
+                if(prior!=null)prior.Note(date,"卸任 · "+unit.Name+"副将");
+                unit.DeputyId=heroId;unit.DeputyName=name;
+            }
             else {unit.ChiefId=heroId;unit.ChiefName=name;}
             return null;
         }
@@ -157,6 +162,7 @@ namespace YiGuMuster
             var group=people==null?new List<Person>():people.Distinct().ToList();
             if(group.Count==0)return "请先选人。";
             if(group.Any(p=>CorpsOf(p)!=unit))return "选中者有非本营成员，请重新选人。";
+            if(group.Any(IsDeputy51))return "选中者仍任本营副将，请先卸任。";
             if(group.Any(p=>p.Exit==Commission.Granted && !String.IsNullOrEmpty(p.HeroId) &&
                 (p.HeroId==unit.ChiefId || p.HeroId==unit.DeputyId)))return "选中者仍在本营任职，请先卸任。";
             foreach(var p in group)
@@ -175,7 +181,7 @@ namespace YiGuMuster
             {
                 w.Write(u.Name);w.Write(u.Date);
                 w.Write(u.ChiefId);w.Write(u.ChiefName);
-                w.Write(u.DeputyId);w.Write(u.DeputyName);
+                w.Write(u.DeputyId);w.Write(DeputyName51(u));
                 w.Write(u.Founders);w.Write(u.Terms.Count);
                 foreach(var t in u.Terms){w.Write(t.No);w.Write(t.From);w.Write(t.Until);}
             }
@@ -226,6 +232,7 @@ namespace YiGuMuster
                     history.Add(t);
                     u.Add(t);last=t.From;
                 }
+                ValidateDeputy51(u);
                 incoming.Add(u);
             }
             foreach(var terms in byNumber.Values)

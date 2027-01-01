@@ -28,6 +28,7 @@ namespace YiGuMuster
                 // A captain may also command a file. Only count the widest
                 // command he actually led, and never his own personal kills.
                 var seen=new HashSet<int>();
+                var deputy=SoldierDeputy51(c.Camp);
                 foreach(var entry in c.Posts.OrderByDescending(x=>x.Key%4))
                 {
                     int key=entry.Key;
@@ -43,7 +44,7 @@ namespace YiGuMuster
                     for(int i=key/4;i<key/4+Command40.Width[key%4];i++)
                     {
                         int n;WarRow row;
-                        if(!c.BySlot.TryGetValue(i,out n) || n==no || !rows.TryGetValue(n,out row) ||
+                        if(!c.BySlot.TryGetValue(i,out n) || n==no || (deputy!=null && n==deputy.No) || !rows.TryGetValue(n,out row) ||
                             Source40(row)!=source || c.Seats[n].Term.Until>=0)continue;
                         others++;kills+=row.TotalKills;
                         if(row.Dead)lost++;
@@ -158,6 +159,7 @@ namespace YiGuMuster
                 scores.Add(no,s);
             }
             if(r.ReadInt32()!=4040)throw new InvalidDataException("Command end");
+            ValidateDeputySeats51(incoming);
             Commands40.Clear();CommandScores40.Clear();
             foreach(var pair in incoming)Commands40.Add(pair.Key,pair.Value);
             foreach(var pair in scores)CommandScores40.Add(pair.Key,pair.Value);

@@ -56,14 +56,14 @@ namespace YiGuMuster
         internal static void ApplySkills(Hero hero,CharacterObject unit,System.Collections.Generic.IEnumerable<SkillObject> skills,Person soldier=null)
         {
             foreach(var skill in skills)
-                ApplyInitial50(hero,unit,skill,soldier,soldier==null?-1:Drill50.Index(skill));
+                ApplyInitial50(hero,unit,skill,soldier,soldier==null?-1:Career51.Index(skill));
         }
         internal static void ApplyInitial50(Hero hero,CharacterObject unit,SkillObject skill,Person soldier,int index)
         {
             // Set an absolute level on the new hero. Retries never add to a
             // previously awarded level, and the shared template remains intact.
             hero.HeroDeveloper.SetInitialSkillLevel(skill,unit.GetSkillValue(skill)+
-                (soldier==null?0:soldier.Permanent50(index)));
+                (soldier==null?0:soldier.Additional51(index,unit.GetSkillValue(skill))));
         }
         public void Prepare()
         {

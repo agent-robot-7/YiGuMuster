@@ -60,7 +60,7 @@ namespace YiGuMuster
     {
         internal readonly Drill50 Training50=new Drill50();
         internal int Permanent50(int index)
-        {return index>=0 && index<8 && Exit!=Commission.Granted?Training50.Gain[index]:0;}
+        {return Additional51(index,Earned51(index)>0?Book.Template50(this,index):0);}
     }
     internal sealed class Attachment50
     {
@@ -77,6 +77,8 @@ namespace YiGuMuster
     {
         internal string Id="",Name="",KillerId="",Killer="";
         internal int No,Spec=-1,Led,Won,Steady,Streak,First,Siege,Defense,Riders,Archers,Hard,Retreat,Points,Struck;
+        internal int Field51=-1,Command51=-1,Case51=-1,Heir51,HeirCamp51=-1,HeirPost51=-1;
+        internal string Patron51="",PatronDate51="",HeirDate51="";
         internal int Death=-1,LastPost=-1,LastCamp=-1,LastKills;
         internal bool PosthumousRank,PosthumousHonor;
         internal long Men,Lost,Kills,EarlierLoss,PersonalKills;
@@ -176,7 +178,7 @@ namespace YiGuMuster
         }
         internal Leader50 General50(string id,string name,bool create=false)
         {
-            if(String.IsNullOrWhiteSpace(id))return null;
+            if(String.IsNullOrWhiteSpace(id) || DeputyToken51(id))return null;
             Leader50 existing;
             if(!create && Leaders50.TryGetValue("h"+id,out existing))return existing;
             var p=All.FirstOrDefault(x=>x.Exit==Commission.Granted && x.HeroId==id);
@@ -193,7 +195,12 @@ namespace YiGuMuster
         internal Leader50 At50(CorpsUnit u,int post,bool create=false)
         {
             if(post==-1)return General50(u.ChiefId,u.ChiefName,create);
-            if(post==-2)return General50(u.DeputyId,u.DeputyName,create);
+            if(post==-2)
+            {
+                if(DeputyToken51(u.DeputyId))return Officer50(SoldierDeputy51(u),create);
+                return General50(u.DeputyId,u.DeputyName,create);
+            }
+
             Command40 c;Command40.Office o;
             if(!Commands40.TryGetValue(u,out c) || !c.Posts.TryGetValue(post,out o) || o.Chief==0)return null;
             return Officer50(All[o.Chief-1],create);
@@ -224,18 +231,19 @@ namespace YiGuMuster
         }
         // Undo the specialty and the appointment as one decision. No training
         // is awarded for moving seats, editing specialties or opening a page.
-        internal Func<bool> Install50(CorpsUnit u,int post,Leader50 leader,int choice,string date,Func<bool> undo)
+        internal Func<bool> Install50(CorpsUnit u,int post,Leader50 leader,int choice,string date,Func<bool> undo,bool fill=false)
         {
-            if(leader==null || choice<0 || choice>=8 || At50(u,post)!=leader)return undo;
-            int old=leader.Spec,index=Posts50.Count;
-            leader.Spec=choice;
+            if(leader==null || choice<0 || At50(u,post)!=leader)return undo;
+            int old=leader.Spec,oldF=leader.Field51,oldC=leader.Command51,index=Posts50.Count;
+            Career51.Assign(leader,Rank51(u,post,leader),choice,fill);
+            int now=leader.Spec,field=leader.Field51,command=leader.Command51;
             Remember50(u,post,leader,date,true);
             var entry=Posts50.Last();
             if(undo==null)return null;
             return delegate{
-                if(Posts50.Count!=index+1 || Posts50.Last()!=entry || leader.Spec!=choice ||
+                if(Posts50.Count!=index+1 || Posts50.Last()!=entry || leader.Spec!=now || leader.Field51!=field || leader.Command51!=command ||
                     entry.Since!=Reports.Count || Lock40 || !undo())return false;
-                Posts50.RemoveAt(index);leader.Spec=old;return true;
+                Posts50.RemoveAt(index);leader.Spec=old;leader.Field51=oldF;leader.Command51=oldC;return true;
             };
         }
         internal bool Heir50(Person p,Person heir)

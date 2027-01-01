@@ -117,6 +117,8 @@ namespace YiGuMuster
     internal sealed class After50
     {
         internal int Camp,Post,Men,Loss,Points,Best;
+        internal int[] Served51;
+        internal string Progress51="";
         internal string Id="";
         internal long Kills;
         internal bool Dead;
@@ -130,7 +132,7 @@ namespace YiGuMuster
             {
                 if(p==null || Campaign.Current==null || String.IsNullOrEmpty(p.Kind))return -1;
                 var unit=CharacterObject.Find(p.Kind);
-                var ability=Drill50.Skill(i);
+                var ability=Career51.Skill(i);
                 return unit==null || unit.IsHero || ability==null?-1:unit.GetSkillValue(ability);
             }
             catch(Exception){return -1;}
@@ -138,7 +140,7 @@ namespace YiGuMuster
         internal int Total50(Person p,int i)
         {
             int baseValue=Basis50(p,i);
-            return baseValue<0?-1:baseValue+p.Permanent50(i);
+            return baseValue<0?-1:baseValue+p.Additional51(i,baseValue);
         }
         internal static bool Within50(CorpsTerm t,int report)
         {return t.From<=report && (t.Until<0 || t.Until>report);}
@@ -147,6 +149,8 @@ namespace YiGuMuster
         {
             internal Leader50 Leader;
             internal int Key,Skill;
+            internal bool Acting51;
+            internal readonly Dictionary<int,int> FilePractice51=new Dictionary<int,int>();
             internal WarRow Captain;
             internal Witness50.Presence General;
             internal string Source;
@@ -165,24 +169,27 @@ namespace YiGuMuster
             {
                 var l=At50(u,k,true);
                 if(l==null || l.Death>=0)continue;
+                bool acting51=false;
                 WarRow captain;
                 present.TryGetValue(l.No,out captain);
                 Witness50.Presence external=null;
-                if(k<0 && witness!=null)witness.Generals.TryGetValue(k==-1?u.ChiefId:u.DeputyId,out external);
+                if(k<0 && witness!=null && (k!=-2 || !DeputyToken51(u.DeputyId)))
+                    witness.Generals.TryGetValue(k==-1?u.ChiefId:u.DeputyId,out external);
                 if(k>=0 && captain==null && c.Posts[k].Acting>0)
                 {
                     int acting=c.Posts[k].Acting;
-                    if(present.TryGetValue(acting,out captain))l=Officer50(All[acting-1],true);
+                    if(present.TryGetValue(acting,out captain)){l=Officer50(All[acting-1],true);acting51=true;}
                 }
                 if(captain==null && external==null)continue;
                 if(l.No>0 && levels.ContainsKey(l.No))continue;
                 string source=external==null?Source40(captain):external.Source;
                 if(source=="")continue;
                 if(l.No>0)levels[l.No]=Level50(k);
-                var group=new Detail50{Leader=l,Key=k,Source=source,Captain=captain,General=external,Rating=Ratings50(l)};
-                group.Skill=l.Spec<0?-1:external!=null?external.Read(l.Spec):l.No<=0?-1:Total50(All[l.No-1],l.Spec);
+                var group=new Detail50{Acting51=acting51,Leader=l,Key=k,Source=source,Captain=captain,General=external,Rating=Ratings50(l)};
+                group.Skill=l.Spec<0 || group.Level==0 || acting51?-1:external!=null?external.Read(l.Spec):l.No<=0?-1:Total50(All[l.No-1],l.Spec);
                 listing.Add(group);
             }
+            var fileCoaches=new Dictionary<int,int>();
             foreach(var group in listing.OrderBy(x=>x.Level))
             {
                 foreach(var pair in field)
@@ -192,9 +199,13 @@ namespace YiGuMuster
                         (levels.TryGetValue(pair.Key,out otherLevel) && otherLevel>=group.Level) ||
                         (group.Key>=0 && !c.Holds(group.Key,pair.Key)))continue;
                     group.Squad.Add(pair.Value);
+                    if(group.Level==0 && !group.Captain.Dead)
+                        fileCoaches[pair.Key]=1+group.Rating.Drill/25;
+                    int bonus;
+                    if(group.Level>0 && fileCoaches.TryGetValue(pair.Key,out bonus))group.FilePractice51[pair.Key]=bonus;
                 }
                 // A fallen officer is commemorated even if all other soldiers were held in reserve.
-                if(group.Squad.Count!=0 || (group.Captain!=null && group.Captain.Dead) ||
+                if(group.Squad.Count!=0 || (group.Captain!=null && (group.Captain.Dead || group.Level>=1)) ||
                     (group.Leader.No==0 && group.General!=null && group.General.Dead))yield return group;
             }
         }
@@ -205,7 +216,8 @@ namespace YiGuMuster
             var p=All[row.No-1];
             if(p.Exit==Commission.Granted)return;
             int cap=Drill50.Ceiling(g.Skill,Basis50(p,i),g.Rating.Drill);
-            int points=p.Training50.Train(i,cap,g.Rating.Pace(g.Level,i));
+            int bonus;g.FilePractice51.TryGetValue(row.No,out bonus);
+            int points=p.Training50.Train(i,cap,g.Rating.Pace(g.Level,i)+bonus);
             if(points==0)return;
             result.Points+=points;g.Leader.Points+=points;bond.Taught[i]+=points;
             int n=p.Training50.Gain[i];
@@ -217,7 +229,9 @@ namespace YiGuMuster
             var l=g.Leader;var head=g.Captain;
             var a=new After50{Camp=camp,Id=l.Id,Post=g.Key,Men=g.Squad.Count,Loss=g.Squad.Count(x=>x.Dead),
                 Kills=g.Squad.Sum(x=>(long)x.TotalKills),Dead=head!=null?head.Dead:l.No==0 && g.General!=null && g.General.Dead};
+            a.Served51=g.Squad.Select(x=>x.No).OrderBy(n=>n).ToArray();
             r.Commanders50.Add(a);
+            Advance51(g,r,a);
             if(a.Dead && l.Death<0)
             {
                 l.Death=report;l.LastCamp=camp;l.LastPost=g.Key;

@@ -9,8 +9,8 @@ namespace YiGuMuster
         private string TrainingLabel50(Person p)
         {
             var l=book.Officer50(p);
-            if(l!=null && l.Spec>=0)return "统兵专精  ·  "+l.Specialty;
-            var current=book.Chain50(p).Select(x=>x.Key).FirstOrDefault(x=>x.Spec>=0);
+            if(l!=null && l.Spec>=0 && book.Highest51(l)>0)return "统兵专精  ·  "+l.Specialty;
+            var current=book.Chain50(p).Where(x=>x.Value>0).Select(x=>x.Key).FirstOrDefault(x=>x.Spec>=0);
             if(current!=null)return "随"+book.OfficerName50(current)+"习"+current.Specialty;
             return p.Training50.Summary();
         }
@@ -68,8 +68,9 @@ namespace YiGuMuster
                 p==null?(l.Death>=0?"殉职 · "+Book.Job50(l.LastPost):"旧将"):Book.IsMartyr(p)?"阵亡 · "+Clip(p.Unit,10):PersonalDutyBrief42(p)+" · "+p.State;
             bool lost=l!=null && l.Death>=0 && (p==null || Book.IsMartyr(p));
             string id=l!=null && l.No==0?l.Id.Substring(1):p!=null && p.Exit==Commission.Granted?p.HeroId:"";
+            int level=job.HasValue?book.Rank51(job.Value.Key,job.Value.Value,l):-1;
             Flank50(lost?"故将遗风":l==null?"军中传习":"领兵纪略",name,role,
-                l!=null && l.Spec>=0?"专精  ·  "+l.Specialty:p==null?"未定专精":Clip(TrainingLabel50(p),17),
+                level>0?Specialties51(l,level):p==null?"历任将校":Clip(TrainingLabel50(p),17),
                 LeaderImage50(l,p,id),Initial41(name));
             if(l!=null)
             {
@@ -85,7 +86,7 @@ namespace YiGuMuster
                 Tabs50(l==null?new[]{"所学","历任长官"}:lost?
                 new[]{"所学","旧部","历任长官","统兵","身后事","特性"}:new[]{"所学","旧部","历任长官","统兵","履职","特性"});
             Action home=p==null?null:(Action)(()=>OpenCard50(p));
-            if(job.HasValue)Actions50(l.Spec<0?"定专精":"更改专精",()=>EditLeader50(job.Value.Key,job.Value.Value,l),home==null?"":"查看军籍",home);
+            if(level>0)Actions50(l.Spec<0 || level>=2 && l.Field51<0 || level>=3 && l.Command51<0?"定专精":"更改专精",()=>EditLeader50(job.Value.Key,job.Value.Value,l),home==null?"":"查看军籍",home);
             else if(home!=null)Actions50("查看军籍",home);
             if(tab==0)Learning50(l,p);
             else if((l==null && tab==1) || tab==2)Superiors50(p);
@@ -94,15 +95,20 @@ namespace YiGuMuster
             else if(tab==5)Potential50(l);
             else if(lost)Memorial50(l,p);
             else PostsPage50(l);
+            if(l!=null && third50==null)
+            {
+                OtherAction50=level>=2?"军务与传承":"军中传承";
+                third50=()=>OfficePage51(l);
+            }
         }
         private void Learning50(Leader50 l,Person p)
         {
             Head50="军中所学";
             Subhead50=p==null?"武将原有的技艺可传给同阵部属。":p.Exit==Commission.Granted?
                 "册封时所学已计入武将技能，此处留存旧日练兵记录。":"升阶时改用新兵种的底子，训练所得随军籍保留。";
-            Foot50="单项至多增三十点。只计同队实战，每战随一位长官习一艺。";
+            Foot50="每战随一位长官习一艺，受训至多增三十点。任职所修另计。";
             if(p==null){EmptyHint50="可在「旧部」查授艺，在「统兵」查特性。";return;}
-            var current=book.Chain50(p).Where(x=>x.Key.Spec>=0).ToList();
+            var current=book.Chain50(p).Where(x=>x.Value>0 && x.Key.Spec>=0).ToList();
             var drill=p.Training50;
             var choices=new Dictionary<int,KeyValuePair<Leader50,int>>();
             var limits=new Dictionary<int,int>();
@@ -111,7 +117,7 @@ namespace YiGuMuster
             {
                 int i=pair.Key.Spec;
                 int baseValue=book.Basis50(p,i),teacher=-1;
-                if(pair.Value<4 && pair.Key.No>0)teacher=book.Total50(book.All[pair.Key.No-1],i);
+                if(pair.Key.No>0 && Book.Regular40(book.All[pair.Key.No-1]))teacher=book.Total50(book.All[pair.Key.No-1],i);
                 else
                 {
                     string id=pair.Key.No>0?book.All[pair.Key.No-1].HeroId:pair.Key.Id.Substring(1);
@@ -125,28 +131,41 @@ namespace YiGuMuster
                 choices[i]=pair;limits[i]=cap;
                 if(first<0 && (cap<0 || cap>drill.Gain[i]) && drill.Gain[i]<Drill50.Limit)first=i;
             }
-            if(first>=0)Distinction50="随"+Clip(book.OfficerName50(choices[first].Key),8)+"习"+Drill50.Label(first);
+            int level=book.Highest51(l);
+            if(level>0)Distinction50=Specialties51(l,level);
+            else if(first>=0)Distinction50="随"+Clip(book.OfficerName50(choices[first].Key),8)+"习"+Drill50.Label(first);
             else if(p.Exit!=Commission.Granted)Distinction50=Clip(drill.Summary(),16);
+            var active=new List<int>();
+            if(level>0 && l.Spec>=0)active.Add(l.Spec);
+            if(level>=2 && l.Field51>=0)active.Add(Career51.Field[l.Field51]);
+            if(level>=3 && l.Command51>=0)active.Add(Career51.Command[l.Command51]);
             bool more=false;
-            foreach(int i in Enumerable.Range(0,8).OrderByDescending(k=>k==first).ThenByDescending(k=>drill.Gain[k]).ThenByDescending(k=>drill.Credit[k]))
+            foreach(int i in active.Concat(Enumerable.Range(0,18).OrderByDescending(k=>k==first)
+                .ThenByDescending(k=>p.Earned51(k)+(k<8?drill.Gain[k]:0)).ThenByDescending(k=>k<8?drill.Credit[k]:0)).Distinct())
             {
-                int n=drill.Gain[i],credit=drill.Credit[i];
+                int n=i<8?drill.Gain[i]:0,credit=i<8?drill.Credit[i]:0,earned=p.Earned51(i);
                 KeyValuePair<Leader50,int> pair;choices.TryGetValue(i,out pair);
-                if(n==0 && credit==0 && pair.Key==null)continue;
+                if(n==0 && credit==0 && pair.Key==null && earned==0 && !active.Contains(i))continue;
                 int baseValue=book.Basis50(p,i);
                 string result=n==Drill50.Limit?"已大成":"进度 "+credit+"/"+Drill50.Need(n);
-                string sum=baseValue<0 || p.Exit==Commission.Granted?"修得 +"+n:"本领 "+(baseValue+n)+"   兵种 "+baseValue+"   受训 +"+n;
+                string sum=baseValue<0 || p.Exit==Commission.Granted?"修得 +"+(n+earned):"本领 "+book.Total50(p,i)+"   兵种 "+baseValue+(n>0?"   受训 +"+n:"");
                 string line="往日所学";
+                if(earned>0 || active.Contains(i))
+                {
+                    result=active.Contains(i)?i<8?"武艺专精":Career51.Field.Contains(i)?"军务专精":"统军专精":"历任所修";
+                    line="任职修得 +"+earned;
+                    if(active.Contains(i))line+=book.Total50(p,i)>=300?"   已精通":i<8?"   随战阵规模精进":"   每战 +3";
+                }
                 if(pair.Key!=null)
                 {
                     var leader=pair.Key;
                     int ceiling=limits[i];
                     string status=i==first?"主修":n>=Drill50.Limit?"圆满":ceiling>=0 && n>=ceiling?"暂难精进":"候补";
-                    line=status+" · "+Clip(book.OfficerName50(leader),7);
-                    if(ceiling>n)line+="   可习至 +"+ceiling;
+                    line=(earned>0?"任职 +"+earned+"   ":"")+status+" · "+Clip(book.OfficerName50(leader),7);
+                    if(ceiling>n && earned==0)line+="   可习至 +"+ceiling;
                     if(status=="候补")more=true;
                 }
-                Entry50(Drill50.Names[i],line,sum,pair.Key==null?"":"看长官",
+                Entry50(Career51.Label(i),line,sum,pair.Key==null?"":"看长官",
                     pair.Key==null?null:(Action)(()=>OfficerPage50(pair.Key,pair.Key.No==0?null:book.All[pair.Key.No-1],1)));
                 entries50.Last().StudyProgress50=result;entries50.Last().SkillMark50=true;entries50.Last().SkillId431=skillIds431[i];
             }
@@ -183,7 +202,7 @@ namespace YiGuMuster
                 var person=l.No==0?null:book.All[l.No-1];
                 Entry50(book.OfficerName50(l),status+" · 同阵 "+shared+" 战"+
                     (bond!=null && bond.Direct!=0?" · 直属 "+bond.Direct+" 战":""),
-                    learned==""?l.Specialty:learned,"领兵录",()=>OfficerPage50(l,person,1),person,"将",LeaderImage50(l,person,""));
+                    learned==""?(book.Highest51(l)==0?"督练本伍":l.Specialty):learned,"领兵录",()=>OfficerPage50(l,person,1),person,"将",LeaderImage50(l,person,""));
             }
             EmptyHint50="暂未随长官出阵。";
         }
@@ -206,6 +225,7 @@ namespace YiGuMuster
             }
             if((p==null || p.Exit==Commission.Granted) && l.Death<0 && soldiers.Length>0)
                 Actions50("召集旧部",()=>Call50(l,p),home==null?"":"查看军籍",home);
+            else if(soldiers.Length>0)Actions50("重聚故部",()=>Gather51(l),home==null?"":"查看军籍",home);
             EmptyHint50="尚未带兵同阵。留守、随军和未出场的预备军士不计入旧部。";
         }
         private string Independent50(Leader50 l,Person p)
@@ -261,13 +281,15 @@ namespace YiGuMuster
             Head50="统兵之道";
             var t=book.Ratings50(l);
             Subhead50="领军 "+l.Led+" 战    全员生还 "+l.Steady+" 战    连续无损 "+l.Streak+" 战";
-            Foot50="统御与威望振士气，勇武助临阵，治军护甲，练兵加速传习。";
+            Foot50="统兵与威望振士气，勇武助临阵，治军护甲，练兵加速传习。";
             var job=CurrentJob50(l);
             int level=job.HasValue?Book.Level50(job.Value.Value):l.Death>=0?Book.Level50(l.LastPost):0;
             var effect=FieldBonus50.From(l,t,level,false,false);
             foreach(string trait in t.Traits)Entry50(trait,CommandTraits50.Meaning(trait),"已成",mark:Initial41(trait));
             Entry50("同阵激励","所部入阵时受鼓舞，军官倒下时直属部属士气动摇",book.Morale50?"士气 +"+effect.Spirit:"士气已停用",mark:"气");
-            Entry50("临阵指点","同阵时临时生效，多位长官取较强者",!book.Presence50?"指挥已停用":(l.Spec<0?"未定专精":l.Specialty+" +"+effect.Amount)+"    身甲 +"+effect.Guard,mark:"令");
+            if(level==0 && (job.HasValue || l.Death>=0))
+                Entry50("督练本伍","同阵时协助上官练兵，自己也可受训","演训进度 +"+(1+t.Drill/25)+"    身甲 +"+effect.Guard,mark:"练");
+            else Entry50("临阵指点","同阵时临时生效，多位长官取较强者",!book.Presence50?"指挥已停用":(l.Spec<0?"未定专精":l.Specialty+" +"+effect.Amount)+"    身甲 +"+effect.Guard,mark:"令");
             Entry50("部属战果","斩敌 "+l.Kills+" 人    折损 "+l.TotalLoss+" 人","传习 "+l.Points+" 点",mark:"功");
             if(l.No==0)Entry50("亲阵之功","亲斩 "+l.PersonalKills+" 人    破将 "+l.Struck+" 次","仅计有据战功",mark:"战");
             if(t.Traits.Length==0)Entry50("尚无特性","率军立功、善守、爱兵都能形成统兵风格","最多三项",mark:"风");

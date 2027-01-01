@@ -15,7 +15,21 @@ namespace YiGuMuster
         {
             get{return scope==UnitScope?"兵种":scope==KillScope?"斩敌":scope==LeaderScope?"首功":scopes[scope];}
         }
-        private int scope;
+        private int scope,grade55;
+        [DataSourceProperty] public bool AnyWar55 {get{return grade55==0;}}
+        [DataSourceProperty] public bool MajorWar55 {get{return grade55==1;}}
+        [DataSourceProperty] public bool KeyWar55 {get{return grade55==2;}}
+        [DataSourceProperty] public string WarCount55 {get{return groups.Count+" 场";}}
+        public void ExecuteAnyWar55(){Grade55(0);}
+        public void ExecuteMajorWar55(){Grade55(1);}
+        public void ExecuteKeyWar55(){Grade55(2);}
+        private void Grade55(int rank)
+        {
+            if(!InBattle || !NormalView || SortOpen || JumpOpen || Confirmable || BattleEdit43 || grade55==rank)return;
+            grade55=rank;scope=0;
+            FilterBattles(true);
+            if(visible.Count>0)Tip((rank==0?"全部军报":rank==1?"重大战役":"关键战役")+"   "+WarCount55+"    "+DefaultTip);
+        }
         private WarReport currentReport,reportBeforeMiss;
         private readonly Dictionary<int,WarRow> rows=new Dictionary<int,WarRow>();
         private bool InBattle {get{return section==10 || AwayReports;}}
@@ -68,7 +82,7 @@ namespace YiGuMuster
             for(int i=book.Reports.Count-1;i>=0;i--)
             {
                 var r=book.Reports[i];
-                if(AwayReports && r.Own)continue;
+                if((AwayReports && r.Own) || (grade55>0 && r.Rank43!=grade55))continue;
                 if(!MatchTitle(r,term) && !r.Rows.Any(x=>RowMatches(r,x,term)))continue;
                 if(r==preferred)match=groups.Count;
                 groups.Add(BattleChoice(i,r));
@@ -108,7 +122,7 @@ namespace YiGuMuster
             get
             {
                 bool searching=search.Trim().Length>0;
-                if(currentReport==null)return searching?"未找到匹配的军报，请清空搜索。":"尚无军报。";
+                if(currentReport==null)return searching?"未找到匹配的军报，请清空搜索或切换分类。":grade55==2?"暂无关键战役。打开军报，点右上定级处可改为关键战役。":grade55==1?"暂无重大战役。双方总兵力超过 1300 人时自动列为重大，也可手动改定。":"尚无军报。";
                 if(scope==3 && !rows.Values.Any(r=>r.Dead))
                     return currentReport.Dead==0?"本场无人阵亡。":"本场阵亡 "+currentReport.Dead+" 人，暂无可核对的个人军籍。";
                 if(scope==4 && !rows.Values.Any(r=>r.Wounded))
@@ -171,7 +185,7 @@ namespace YiGuMuster
             if(r==null)
             {
                 OpenDetail(1,AwayReports?"别部军报":"战后军报","报",new[]{search.Trim().Length>0?"未找到匹配的军报。请清空搜索重试。":
-                    AwayReports?"尚无别部战报。":
+                    grade55>0?BattleEmptyHint:AwayReports?"尚无别部战报。":
                     "还没有战报。\n\n新版启用后的交战会按场次登记。\n过往战斗仍可在士兵履历里查看。\n\n在「全军统计」可关闭战后自动弹出。"});
                 return;
             }

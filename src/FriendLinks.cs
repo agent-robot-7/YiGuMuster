@@ -97,6 +97,7 @@ namespace YiGuMuster
         // holding on to pages, rendered portraits or stale command handlers.
         private sealed class FriendPage
         {
+            internal int WarGrade55;
             internal int Shelf,Index,Leaf,Reading,CampTab;
             internal Person Subject,Card;
             internal CorpsUnit Camp,RosterCamp;
@@ -134,7 +135,7 @@ namespace YiGuMuster
                 Shelf=shelf,Index=indexPage,Leaf=leaf,Reading=reading==null?-1:readPage,
                 CampTab=campTab,Subject=subject27,Camp=camp27,RosterCamp=rosterCamp,
                 Selected=archiveKey,Query=archiveQuery,
-                Card=HaveCard?Card.Person:null,Section=section,Group=group,GroupPage=groupPage,
+                Card=HaveCard?Card.Person:null,Section=section,WarGrade55=grade55,Group=group,GroupPage=groupPage,
                 GroupTitle=activeGroup==null?"":activeGroup.Title,GroupMark=activeGroup==null?"":activeGroup.Mark,
                 Search=search,Sort=sort,Reverse=reverse41,Scope=scope,Unit=selectedUnit,Batch=batch,Report=currentReport,
                 Filters=filters42.Values.SelectMany(items=>items.Values).ToArray(),
@@ -146,7 +147,7 @@ namespace YiGuMuster
             grouping=prior.Grouping;postGrouping=prior.PostGrouping;columnGrouping=prior.ColumnGrouping;
             currentReport=prior.Report;batch=prior.Batch;
             rosterCamp=prior.RosterCamp;
-            SwitchSection(prior.Section,linkedReport);
+            SwitchSection(prior.Section,linkedReport);grade55=prior.WarGrade55;
             sort=prior.Sort;reverse41=prior.Reverse;
             search=prior.Search;OnPropertyChangedWithValue(SearchText,"SearchText");
             currentReport=prior.Report;

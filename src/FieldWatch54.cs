@@ -114,7 +114,7 @@ namespace YiGuMuster
             if(!had && m.Field.Orders.Count>=512)return null;
             int initial=Math.Max(own,side.HealthyTroopCountAtMapEventStart);
             var danger=March54.Outmatched(own,foes,initial);
-            if(!had && !danger && !m.Orders.Values.Any(x=>x.Relief==id))return null;
+            if(!had && !danger && !HasLevy55(p) && !m.Orders.Values.Any(x=>x.Relief==id))return null;
             var prior=had && !o.InFight?o.Title:"";
             string area=BattleContext.Nearest(side.MapEvent.Position);
             o=new March54{Party=id,Hour=m.Now53,Until=m.Now53+72,Action=March54.Fighting,Own=initial,

@@ -164,7 +164,7 @@ namespace YiGuMuster
             if(section==1 || target==1){ClearRecallSelection();batch=false;}
             bool changedMode=section>=8 || target>=8;
             if(target!=12)rosterCamp=null;
-            section=target;reverse41=false;sort=section==5?1:0;scope=0;
+            section=target;grade55=0;reverse41=false;sort=section==5?1:0;scope=0;
             if(changedMode){search="";OnPropertyChangedWithValue("","SearchText");}
             if(InBattle||ColumnTabs)batch=false;
             foreach(var tab in SectionTabs)tab.Active=tab.Key==section.ToString();

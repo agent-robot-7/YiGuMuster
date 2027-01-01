@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 
-// Load the actual 4.3.1 / 5.0 / 5.1 and 5.4 assemblies in separate processes. Exercise
+// Load the actual 4.3.1 / 5.0 / 5.1 and 5.5 assemblies in separate processes. Exercise
 // the same IDataStore boundary used by the campaign, including every mirror.
 internal static partial class CrossStorage
 {
@@ -232,7 +232,7 @@ internal static partial class CrossStorage
         {
             Verify510(Get(CampaignRead(plain),"book"),3,false);CheckSchoolMirrors(plain,5);
             Verify510(Get(CampaignRead(paid),"book"),3,true);CheckSchoolMirrors(paid,5,true);
-            Console.WriteLine("PASS 5.1 -> 5.4 full officer, deputy, exact roster, training, gear and separate warrants");
+            Console.WriteLine("PASS 5.1 -> 5.5 full officer, deputy, exact roster, training, gear and separate warrants");
         }
         if(stage=="old-rewrite")
         {
@@ -244,7 +244,7 @@ internal static partial class CrossStorage
         {
             Verify510(Get(CampaignRead(back),"book"),3,false);
             Verify510(Get(CampaignRead(paid),"book"),3,true);
-            Console.WriteLine("PASS no warrant remains writable in 5.1, paid warrant retained in 5.4");
+            Console.WriteLine("PASS no warrant remains writable in 5.1, paid warrant retained in 5.5");
         }
     }
     private static void CheckSchoolMirrors(string path,int posts=4,bool paid=false)
@@ -329,7 +329,7 @@ internal static partial class CrossStorage
                 Assert(List(b,"All").Count==100,"5.0 roster headcount");
                 CheckSchoolMirrors(next?up:old);
                 Check500(b,u,next);
-                if(next){Console.WriteLine("PASS full 5.0 -> 5.4 ledger, gear, four ranks, old practice, reports, growth, heir and reload");return;}
+                if(next){Console.WriteLine("PASS full 5.0 -> 5.5 ledger, gear, four ranks, old practice, reports, growth, heir and reload");return;}
             }
             else
             {
@@ -341,7 +341,7 @@ internal static partial class CrossStorage
                     ((int[])Get(drill,"Gain"))[6]==(next?1:0) && (int)Get(banner,"Battles")==1 &&
                     List(banner,"Honors").Count==(next?2:1),"reconstruct actual team history only, with no replay");
                 Call(b,"Audit40","初四");
-                if(next){Console.WriteLine("PASS full 4.3.1 campaign records, rank, historical bond, item, 5.4 specialty, honors and reload");return;}
+                if(next){Console.WriteLine("PASS full 4.3.1 campaign records, rank, historical bond, item, 5.5 specialty, honors and reload");return;}
                 Set(l,"Spec",6);Call(drill,"Train",6,30,14);
                 Assert(Call(b,"Bestow50",u,"朔北玄旌","初四")==null,"custom title after migration");
             }

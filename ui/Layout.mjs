@@ -116,7 +116,8 @@ const caret=map([0,1,2,3,4],i=>box(186+i*2,20+i*2,18-i*4,2,gold))
 const dir41=(cmd,x,y,up,down)=>act(cmd,x,y,86,49,center(1,0,56,49,'排序',21,gold)+
     map([up,down],(v,d)=>map([0,1,2,3,4],i=>box(58+i*2,d?23+i*2:23-i*2,18-i*4,2,gold,v))+box(65,d?14:24,4,10,gold,v)))
 const heading=groupTabs('@TroopTabs')+groupTabs('@RecallTools','Post')+groupTabs('@OrdersList','Post')+groupTabs('@ColumnTabs','Column')+
-    layer(28,226,352,52,'@ReportTabs',title(7,0,74,52,'@ColumnName',27,ivory)+t(85,2,124,50,'@ColumnCount',20,mist)+b('All',225,3,124,46,'@AllLabel','Night',20))+
+    layer(28,226,352,52,'@ReportTabs',map(['Any','Major','Key'],(k,i)=>b(k+'War55',i*60,1,60,50,['全部','重大','关键'][i],'Night',20,'','','@'+k+'War55'))+
+        center(180,2,69,48,'@WarCount55',19,mist)+b('All',249,3,103,46,'@AllLabel','Night',19))+
     t(418,227,400,51,'@ListHeader',25,ivory)+act('Sort',821,228,218,49,center(0,0,187,49,'@SortTitle',21,gold)+caret,'Night','','@ScopeView41')+
     layer(821,228,218,49,'@MetricView41',dir41('Reverse41',0,0,'@Ascending41','@Descending41')+vert(86,11,27)+
         act('Sort',87,0,131,49,center(0,0,104,49,'@SortMetric41',21,gold)+map([0,1,2,3,4],i=>box(105+i*2,20+i*2,18-i*4,2,gold))))+
@@ -502,10 +503,10 @@ const pageBottom=ink(44,744,873,42,'@LedgerFoot',19,fade)+bar(35,792,891,rule)+
     b('ReadSheet',721,798,208,57,'@ReadLabel','Jade',21,'','@CanRead')
 const archiveOps=layer(1444,114,333,847,'',
     t(13,1,305,52,'@TaskTitle',26,ivory)+bar(14,62,302,'E3BE7B88')+
-    list('ArchiveActions',2,74,325,605,act('Choose',0,0,325,55,
-        active(325,55)+wash('choice',0,1,325,53,'@Highlight')+box(0,10,4,37,gold,'@Highlight')+
-        box(11,19,4,19,'D77858FF','@Somber')+t(26,0,234,55,'@Title',21,ivory)+right(242,0,64,55,'@Count',20,gold)+
-        box(295,24,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:45})+box(295,31,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:-45})+bar(14,54,299,'D0C9A42A')))+
+    list('ArchiveActions',2,74,325,605,act('Choose',0,0,325,50,
+        active(325,50)+wash('choice',0,1,325,48,'@Highlight')+box(0,10,4,37,gold,'@Highlight')+
+        box(11,19,4,19,'D77858FF','@Somber')+t(26,0,234,50,'@Title',21,ivory)+right(242,0,64,50,'@Count',20,gold)+
+        box(295,24,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:45})+box(295,31,10,2,'D8B579FF','@ActionArrow',{PivotX:.5,PivotY:.5,Rotation:-45})+bar(14,49,299,'D0C9A42A')))+
     bar(12,688,307)+t(14,702,303,137,'@ArchiveNote',19,mist,'Left','',textFace,true))
 const archive=layer(0,0,w,h,'@ArchiveShown41',archiveTabs+index+layer(462,108,962,864,'',paperTop+lines+annals+pageText+pageBottom)+archiveOps)
 const colorA='FFD18AFF',colorB='80D9C6FF'

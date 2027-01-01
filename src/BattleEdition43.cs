@@ -84,6 +84,7 @@ namespace YiGuMuster
             if(!Brief || r!=currentReport || !book.Reports.Contains(r))return;
             r.Name43=battleDraft43.Trim().Replace('　',' ');
             r.Decision43=gradeDraft43;
+            if(grade55!=0 && grade55!=r.Rank43)grade55=r.Rank43;
             // A renamed report can fall out of a name/grade search. Keep the
             // chosen report on screen without clearing a soldier's # filter.
             var term=search.Trim();

@@ -46,6 +46,7 @@ namespace YiGuMuster
                 Action27("营旗与传承",()=>OpenBanner50(u));
                 Action27("设为战斗自选队",SelectCompany);
                 Action27("军职任免",OpenCampDuty);
+                Action27("募兵令",()=>OpenLevy55(u));
                 Action27("补入本营",()=>PickCamp41(u,false));
                 Action27("调离本营",()=>PickCamp41(u,true));
                 if(current!=null && current!=u)Action27("前往所属营",()=>BeginArchive(3,subject27));

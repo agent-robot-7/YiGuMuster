@@ -254,7 +254,7 @@ namespace YiGuMuster
                 Groups.Add(new RosterChoiceVM(item.Key,item.Title,GroupActive42(item.Key),ChooseGroup,
                     item.Subtitle,image,item.Mark,item.Status){BattleLabel=h});
             }
-            Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered","RosterFiltered42","RosterFilters42","NoRosterFilters42");
+            Notify("RoleList","StandardList","TroopTabs","StationTabs","ReportTabs","AnyWar55","MajorWar55","KeyWar55","WarCount55","GroupName","GroupRole","GroupRank","GroupCulture","GroupPost","GroupFiltered","RosterFiltered42","RosterFilters42","NoRosterFilters42");
             Notify("PostTab31","GroupPosting","ColumnTabs","GroupColumn","AwayReports","ShowReportSwitch","ShowBatchButton","ReportSwitchLabel");
             Notify("GroupHeader","ColumnName","ColumnCount","GroupPage","GroupPaged","HavePreviousGroup","HaveNextGroup");
         }

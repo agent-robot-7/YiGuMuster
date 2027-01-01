@@ -587,6 +587,9 @@ internal class MovieProbe
         click("下一页");Expect(vm.BookText && !shows("老兵荣誉"),"routes");
         click("查看军籍");Expect(vm.ShowCard,"return");
         click("军报");Expect(vm.Brief && shows("13") && shows("胜利") && shows("虎豹骑×3"),"battle");
+        click("重大");Expect(vm.MajorWar55,"major report filter");
+        click("关键");Expect(vm.KeyWar55,"key report filter");
+        click("全部");Expect(vm.AnyWar55 && vm.Brief,"restore report summary");
         click("论功行赏");
         Expect(vm.PickOpen && vm.PickRows.Count==2 && vm.PickRows[0].Person==officer &&
             vm.PickInfo.Contains("13 杀") && vm.PickInfo.Contains("破将 2"),"battle honors use this battle's results");
@@ -632,7 +635,8 @@ internal class MovieProbe
         click("返回名册");Expect(vm.NormalView && shows("白马先锋"),"exit archive");
         Expect(vm.HasOwnCamp && shows("建营"),"company link and tagged history");
         click(vm.OwnCampLabel);Expect(vm.AtCamp,"open own company");
-        CheckPointer(ui,root,"军职任免");
+        CheckPointer(ui,root,"军职任免");CheckPointer(ui,root,"募兵令");
+        click("募兵令");Expect(vm.Desk50 && shows("暂缓发令"),"no campaign, no levy");click("返回营册");
         click("现役成员");Expect(vm.CanFriendBack && vm.ListHeader.Contains("12 人") && shows("建营"),"browse active members");
         click("返回部曲");Expect(vm.AtCamp,"return to company");
         click("返回名册");vm.ReadHour=()=>700;vm.PlanRecall=p=>RecallPlan.Route(150,700);

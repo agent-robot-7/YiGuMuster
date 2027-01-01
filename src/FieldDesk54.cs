@@ -45,7 +45,7 @@ namespace YiGuMuster
                 CommandLabel54="查看现令";command54=()=>OpenOrder54(m,o);return;
             }
             if(!m.MayOrder54){Foot50="此时无法传令。";return;}
-            if(m.Assigned54(s.Party)){Foot50="此部奉命驰援城池，暂不另调。";return;}
+            if(m.Assigned54(s.Party)){Foot50="此部另有军务，暂不另调。";return;}
             if(!m.Latest54(l)){Foot50="请从六个游戏小时内的最新目击传令，旧信只供查阅。";return;}
             Foot50="可直接给"+Clip(l.From,12)+"传令。出兵前会再次核对敌踪与战场。";
             CommandLabel54="临阵传令";

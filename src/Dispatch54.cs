@@ -35,13 +35,13 @@ namespace YiGuMuster
         internal bool Pending54(Letter53 l)
         {
             March54 order;
-            return l.Due || (!Field.Locked && l.Kind==Letter53.Receipt && l.Trail!="" &&
+            return (!Levy.Locked && LevyLetter55(l) && Levy.Orders.Any(x=>x.Pending==l.Number && x.Key==l.Place)) || l.Due || (!Field.Locked && l.Kind==Letter53.Receipt && l.Trail!="" &&
                 Field.Orders.TryGetValue(l.Trail,out order) && order.Number==l.Number && order.Action==March54.Fighting);
         }
         internal bool CanWithdraw54 {get{return !Field.Locked && WithdrawalReady54!=null && WithdrawalReady54();}}
-        internal bool Assigned54(string party)
+        internal bool Assigned54(string party,bool autoDodge=false)
         {
-            return Field.Orders.ContainsKey(party) || Orders.Values.Any(x=>x.Relief==party && party!="");
+            return (!autoDodge && Levy.Orders.Any(x=>x.Party==party)) || Field.Orders.ContainsKey(party) || Orders.Values.Any(x=>x.Relief==party && party!="");
         }
         internal Source54 SourceOf54(Letter53 l)
         {
@@ -87,7 +87,7 @@ namespace YiGuMuster
         internal bool StartMarch54(March54 o,int enemy,out string note)
         {
             note="此时无法传令。";
-            if(Locked || Field.Locked || Send54==null || Field.Orders.Count>=512 || Assigned54(o.Party) ||
+            if(Locked || Field.Locked || Send54==null || Field.Orders.Count>=512 || Assigned54(o.Party,o.Number==0 && o.Action==March54.Evade) ||
                 o.Hour!=Now53 || o.Until<=o.Hour || o.Action<1 || o.InFight || o.Party=="")return false;
             if(!Send54(o,out note))return false;
             Field.Orders[o.Party]=o;
@@ -115,7 +115,7 @@ namespace YiGuMuster
             foreach(var f in threats.Where(x=>x.Kind==6 && x.Party!="").OrderByDescending(x=>x.Size))
             {
                 int until;
-                if(Assigned54(f.Party) || Field.Cooldown.TryGetValue(f.Party,out until) && Now53<until)continue;
+                if(Assigned54(f.Party,true) || Field.Cooldown.TryGetValue(f.Party,out until) && Now53<until)continue;
                 var o=new March54{Action=March54.Evade,Hour=Now53,Until=Now53+12,Party=f.Party,From=f.From,
                     Target=f.Id,Area=f.Area,Subject=f.Subject,Own=f.Own};
                 string note;

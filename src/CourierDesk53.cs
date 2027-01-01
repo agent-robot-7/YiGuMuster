@@ -29,10 +29,11 @@ namespace YiGuMuster
         [DataSourceProperty] public string Garrison53 {get;private set;}
         [DataSourceProperty] public string Enemy53 {get;private set;}
         [DataSourceProperty] public string Supplies53 {get;private set;}
+        private bool HirePage55 {get{return Leaf53 && Courier53.LevyLetter55(pageLetter53);}}
         private bool FieldPage53 {get{return Leaf53 && (pageLetter53.Kind==0 || IsReturn54(pageLetter53));}}
-        [DataSourceProperty] public string FirstMetric53 {get{return FieldPage53?"报信所部":"城中可战";}}
-        [DataSourceProperty] public string SecondMetric53 {get{return FieldPage53?"所见敌军":"敌军可战";}}
-        [DataSourceProperty] public string ThirdMetric53 {get{return FieldPage53?(pageLetter53.Kind==0?"目击距今":"来信距今"):"预计存粮";}}
+        [DataSourceProperty] public string FirstMetric53 {get{return HirePage55?"本批已募":FieldPage53?"报信所部":"城中可战";}}
+        [DataSourceProperty] public string SecondMetric53 {get{return HirePage55?"军令定额":FieldPage53?"所见敌军":"敌军可战";}}
+        [DataSourceProperty] public string ThirdMetric53 {get{return HirePage55?"募兵批次":FieldPage53?(pageLetter53.Kind==0?"目击距今":"来信距今"):"预计存粮";}}
         [DataSourceProperty] public bool RecordLink53 {get{return Leaf53 && pageLetter53.Report>0 &&
             pageLetter53.Report<=book.Reports.Count && book.Mail53.Letters.Contains(pageLetter53);}}
         public void ExecuteReadRecord53()
@@ -57,12 +58,13 @@ namespace YiGuMuster
         {
             var posts=CheckMail53(m);
             int due=m.Letters.Count(m.Pending54);
-            int tab=Tabs50("军书","待回","守城密令","沿途军情","分队军令");
+            int tab=Tabs50("军书","待回","守城密令","沿途军情","分队军令","募兵令");
             bool drill=m!=book.Mail53;
             Flank50(drill?"沙盘演令":"军中信匣",tab==2?"各城守备":"往来军书",
                 "未读 "+m.Unread+" 封    待回 "+due+" 封","受围 "+posts.Count(x=>x.Siege)+" 城","","驿");
             Explanation50=drill?"沙盘推演":"军书送抵";
             Aside50=drill?"离开演练即清空\n不调动实兵":"只报新信，不打断行军\n来信均存于此";
+            if(tab==5){LevyBook55(m);return;}
             if(tab==4){Marches54(m);return;}
             if(tab==2)
             {
@@ -88,12 +90,12 @@ namespace YiGuMuster
                     var letter=l;
                     var track=m.Trace53(l);
                     bool danger=IsReturn54(l) && ActiveBattle54(m,l)!=null;
-                    string action=l.Due?"回令":l.Report>0?"查战报":l.Kind==0?"看军情":danger?"看战况":"拆阅";
-                    string mark=l.Due || danger?"急":IsReturn54(l)?"军":l.Kind==0?"探":l.Kind==Letter53.Grant?"令":l.Kind==Letter53.Battle?"战":"报";
+                    string action=Courier53.LevyLetter55(l) && m.Pending54(l)?"看军令":l.Due?"回令":l.Report>0?"查战报":l.Kind==0?"看军情":danger?"看战况":"拆阅";
+                    string mark=Courier53.LevyLetter55(l)?"募":l.Due || danger?"急":IsReturn54(l)?"军":l.Kind==0?"探":l.Kind==Letter53.Grant?"令":l.Kind==Letter53.Battle?"战":"报";
                     string note=track!=null && track.Focus>m.Now53?"盯防中":l.Kind==0 && l.Policy==3?"急报":l.Reply;
                     Entry50(l.Name,(l.Read?"":"未读  ·  ")+l.Subject+"    "+l.From,l.Date+(note==""?"":"   "+note),
                         action,()=>LetterPage53(m,letter),mark:mark);
-                    if(l.Due || danger){entries50.Last().Pennant50=true;entries50.Last().Hanging50=true;}
+                    if(m.Pending54(l) || danger){entries50.Last().Pennant50=true;entries50.Last().Hanging50=true;}
                 }
                 if(tab==3)
                 {
@@ -182,6 +184,13 @@ namespace YiGuMuster
         private void LetterPage53(Courier53 m,Letter53 letter)
         {
             letter.Read=true;
+            if(Courier53.LevyLetter55(letter))
+            {
+                var order=m.Levy.Orders.FirstOrDefault(x=>x.Key==letter.Place);
+                if(order!=null)Push50(()=>Progress55(m,order));
+                else Push50(()=>Receipt55(m,letter));
+                return;
+            }
             if(IsReturn54(letter)){Push50(()=>ReturnPage54(m,letter));return;}
             if(letter.Kind==0){Push50(()=>ScoutLetter53(m,letter));return;}
             Push50(()=>{

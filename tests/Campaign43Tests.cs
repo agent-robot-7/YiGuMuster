@@ -24,7 +24,7 @@ internal static partial class Scenarios
             string date="建安七年"+("春春春夏夏夏秋秋"[i])+" "+"正二三四五六七八"[i]+"月 上旬";
             var r=new WarReport{Own=i!=5,Day=8+i*10,Year=7,Date=date,East43=east[i],North43=north[i],
                 Title=(i==5?"赵云所部 · ":"")+labels[i]+(i==4?" · 守城战":"附近 · 野战进击")+" · 对阵"+foes[i]+" · 胜利",
-                Field=new FieldRecord{Ours=i==7?651:650,Enemy=i==4?980:650,Foe=foes[i],Leader="刘备"}};
+                Field=new FieldRecord{Ours=i==7?1250:650,Enemy=i==7?751:i==4?980:650,Foe=foes[i],Leader="刘备"}};
             if(i==4){r.Decision43=2;r.Name43="虎牢拒曹之战";}
             if(i==0){r.Name43="蓟北之战";r.Decision43=1;}
             var row=new WarRow{No=p.No,Fought=i!=2,Kills=i==4?11:i==2?0:4,Unit=p.Unit,Away=i==5};
@@ -48,9 +48,16 @@ internal static partial class Scenarios
         var b=RouteDemo43();var p=b.All.Last();var latest=b.Reports.Last();var orig=latest.Title;
         var vm=RouteView43(b);
         Check(latest.Rank43==1 && latest.Pending43 && latest.Proposed43=="襄阳之战" && b.Reports[1].Rank43==0 &&
-            b.Reports[4].Rank43==2 && b.Reports[0].Rank43==1,"1300 ordinary, 1301 major, key overrides, manual promotion");
-        Check(new WarReport{Field=new FieldRecord{Ours=9999}}.Rank43==0 &&
-            new WarReport{Field=new FieldRecord{Ours=int.MaxValue,Enemy=9}}.Rank43==1,"no invention for partial tallies, long arithmetic");
+            b.Reports[4].Rank43==2 && b.Reports[0].Rank43==1,"2001 total with 751 foes, key overrides, manual promotion");
+        Func<int,int,WarReport> battle=(ours,enemy)=>new WarReport{Field=new FieldRecord{Ours=ours,Enemy=enemy}};
+        Check(battle(1249,751).Rank43==0 && battle(1000,1000).Rank43==0 &&
+            battle(1251,750).Rank43==0 && battle(2500,749).Rank43==0 && battle(1250,751).Rank43==1,
+            "major requires strictly over 2000 total AND strictly over 750 enemies");
+        Check(new WarReport().Rank43==0 && battle(9999,-1).Rank43==0 && battle(-1,3000).Rank43==0 &&
+            battle(int.MaxValue,9).Rank43==0 && battle(int.MaxValue,751).Rank43==1,
+            "no invention for partial tallies, long arithmetic and one-sided armies");
+        var demoted=battle(1700,1200);demoted.Decision43=0;
+        Check(demoted.Rank43==0 && !demoted.Pending43,"manual demotion wins even above both thresholds");
         Check(vm.Card.Person==p && vm.Card.Summary43.Contains("虎牢拒曹之战") && vm.Card.Summary43.Contains("张辽") &&
             vm.Card.Summary43.Contains("同甘营什长") && vm.Card.Summary43.Contains("升为白马义从") &&
             !vm.Card.Summary43.Contains(p.Bio),"profile reads the actual postings, promotions, opponents and major fights");

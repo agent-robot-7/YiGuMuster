@@ -122,7 +122,7 @@ namespace YiGuMuster
             get
             {
                 bool searching=search.Trim().Length>0;
-                if(currentReport==null)return searching?"未找到匹配的军报，请清空搜索或切换分类。":grade55==2?"暂无关键战役。打开军报，点右上定级处可改为关键战役。":grade55==1?"暂无重大战役。双方总兵力超过 1300 人时自动列为重大，也可手动改定。":"尚无军报。";
+                if(currentReport==null)return searching?"未找到匹配的军报，请清空搜索或切换分类。":grade55==2?"暂无关键战役。打开军报，点右上定级处可改为关键战役。":grade55==1?"暂无重大战役。双方合计超过 "+WarReport.MajorTotal43+" 人且敌军超过 "+WarReport.MajorEnemy43+" 人时自动列为重大。":"尚无军报。";
                 if(scope==3 && !rows.Values.Any(r=>r.Dead))
                     return currentReport.Dead==0?"本场无人阵亡。":"本场阵亡 "+currentReport.Dead+" 人，暂无可核对的个人军籍。";
                 if(scope==4 && !rows.Values.Any(r=>r.Wounded))

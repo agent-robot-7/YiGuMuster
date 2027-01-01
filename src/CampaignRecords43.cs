@@ -20,7 +20,16 @@ namespace YiGuMuster
         internal bool Located43 {get{return ValidLocation43(East43,North43);}}
         internal static bool ValidLocation43(float x,float y){return x>0 && y>0 && x<100000 && y<100000;}
         internal long Strength43 {get{return Field==null || Field.Ours<0 || Field.Enemy<0?-1:(long)Field.Ours+Field.Enemy;}}
-        internal int Rank43 {get{return Decision43>=0?Decision43:Strength43>1300?1:0;}}
+        internal const int MajorTotal43=2000,MajorEnemy43=750;
+        internal int Rank43
+        {
+            get
+            {
+                if(Decision43>=0)return Decision43;
+                // Unknown counts produce Strength43 == -1, even when only one side is missing.
+                return Strength43>MajorTotal43 && Field.Enemy>MajorEnemy43?1:0;
+            }
+        }
         internal string Grade43 {get{return Rank43==2?"关键战役":Rank43==1?"重大战役":"普通战役";}}
         internal bool Pending43 {get{return Rank43>0 && Decision43<0 && Name43.Length==0;}}
         internal string BattleName43 {get{return Name43.Length!=0?Name43:Rank43>0?Proposed43:"";}}

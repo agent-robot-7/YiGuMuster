@@ -17,7 +17,7 @@ internal static partial class Scenarios
         stale.ExecuteChoose();
         Check(vm.MajorWar55 && !vm.AnyWar55 && !vm.KeyWar55 && vm.WarCount55=="2 场" &&
             vm.Groups.All(x=>x.Major43 && !x.Key43) && vm.Groups.Select(x=>x.Key).SequenceEqual(new[]{"7","0"}) &&
-            vm.Copper43 && vm.Brief,"1301 and manual major, no 1300, no key, stale row cannot reopen");
+            vm.Copper43 && vm.Brief,"2001 with 751 foes and manual major, no key, stale row cannot reopen");
         vm.SearchText="公孙瓒";
         Check(vm.WarCount55=="1 场" && vm.BriefName43=="蓟北之战","combine rank and commander");
         vm.ExecuteKeyWar55();

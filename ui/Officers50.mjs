@@ -38,7 +38,19 @@ export default function officers50({w,h,tag,geo,layer,t,title,ink,center,right,b
         layer(26,490,439,75,'@NoTraits50',wash('knot',163,20,113,28))+
         title(10,588,471,55,'@Explanation50',23,gold,'Center')+
         center(14,650,463,96,'@Aside50',22,ivory))
-    const menu=layer(0,0,1248,858,'@DeskList50',
+    const letter=layer(0,0,1248,690,'@Leaf53',
+        bar(70,43,1108,rule)+bar(70,49,1108,rule)+
+        stamp(76,78,77,'@SealText53',38)+title(183,72,627,87,'@LetterHead53',40,black)+
+        right(809,81,354,70,'@LetterDate53',21,fade)+
+        bar(77,183,1090,rule)+
+        map(['@FirstMetric53','@SecondMetric53','@ThirdMetric53'],(s,i)=>center(79+i*365,203,351,47,s,22,fade)+
+            title(79+i*365,251,351,68,['@Garrison53','@Enemy53','@Supplies53'][i],36,i===1?warm:pine,'Center'))+
+        vert(444,224,73,rule)+vert(809,224,73,rule)+bar(77,335,1090,rule)+
+        ink(96,354,1060,114,'@MessageBody53',29,black)+
+        right(85,470,1068,48,'@Signed53',23,fade)+bar(77,535,1090,rule)+
+        box(80,570,5,85,warm)+ink(112,556,1040,53,'@Instruction53',23,fade)+
+        ink(112,607,1040,65,'@Return53',24,pine))
+    const menu=layer(0,0,1248,858,'@DeskList50',letter+layer(0,0,1248,689,'@StandardPage53',
         list('Sections50',38,12,1170,66,act('Choose',0,0,195,66,
             box(14,7,167,46,'2C635919','@Active')+
             title(0,5,195,54,'@Title',23,pine,'Center')+bar(32,60,131,warm,'@Active')+
@@ -70,7 +82,8 @@ export default function officers50({w,h,tag,geo,layer,t,title,ink,center,right,b
             center(992,13,144,54,'@Count',21,pine,'@Active')+center(992,13,144,54,'@Count',21,ivory,'@Hanging50')+
             bar(6,80,1137,'9F805743'),'Day'),false,'YgmLedger50')+
         layer(55,207,1138,452,'@Empty50',wash('mountains',117,115,893,323)+
-            center(63,42,1012,120,'@EmptyHint50',24,fade))+
+            center(63,42,1012,120,'@EmptyHint50',24,fade)))+
+        b('ReadRecord53',968,777,216,61,'查随信军报','Tan',22,'','@RecordLink53')+
         ink(52,692,1147,61,'@Foot50',20,fade)+bar(40,757,1167,rule)+
         b('First50',42,775,216,65,'@MainAction50','Jade',22,'','@First50')+
         b('Second50',267,777,206,61,'@SideAction50','Tan',22,'','@Second50')+
@@ -124,7 +137,7 @@ export default function officers50({w,h,tag,geo,layer,t,title,ink,center,right,b
     const ask=layer(0,0,1248,858,'@Ask50',wash('mountains',25,475,1187,355)+
         stamp(573,83,102,'令',52)+title(125,191,998,85,'@SubmitLabel50',38,black,'Center')+
         bar(194,295,860,rule)+center(129,312,990,102,'@Prompt50',24,fade)+
-        layer(310,444,628,79,'@Write50',field(0,0,628,79,'@Input50','在此题写营号',13,8,'',27))+
+        layer(310,444,628,79,'@Write50',field(0,0,628,79,'@Input50','在此填写',13,8,'',27))+
         b('Prior50',389,595,203,67,'取消','Tan',23)+b('Stamp50',616,591,249,75,'@SubmitLabel50','Edict',24))
     return layer(0,0,w,h,'@Desk50',
         stamp(39,23,57,'军',31)+title(113,13,293,74,'@BannerText50',40,ivory)+

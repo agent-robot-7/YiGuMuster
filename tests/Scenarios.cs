@@ -28,7 +28,15 @@ internal static class TestEntry
             string file=Path.Combine(bin,name+".dll");
             return File.Exists(file)?Assembly.LoadFrom(file):null;
         };
-        try { Scenarios.TestWithDetachedAgents(args[1],args[2]); return 0; }
+        try {
+            if(args.Length>4 && args[4]=="field-scan")
+            {
+                Scenarios.FieldScanTests53();
+                Console.WriteLine("PASS field patrols, sight range, approach, friendly battles, sieges, raids and army attachment.");
+            }
+            else Scenarios.TestWithDetachedAgents(args[1],args[2]);
+            return 0;
+        }
         catch(Exception e) { Console.Error.WriteLine(e); return 1; }
     }
 }
@@ -103,6 +111,7 @@ internal static partial class Scenarios
     {
         new MusterBehavior().SyncData(new MemoryStore());
         CheckCommand40();CheckMentor40();CheckHerald40();CheckPrizes52();CheckRewards40();CheckGear40();
+        CheckCourierStorage53();CheckSortie53();CheckRelief53();CheckCourier53();CheckLookouts53();CheckIntel53();
         CheckCommandPlan41();CheckParadeGear41();CheckPick41();CheckDossierLinks41();CheckRetreat41();CheckEquip41();CheckArmoryVisual41();CheckKitDrag41();
         CheckCommand42();CheckRosterFilters42();CheckHints42();CheckGenerals42();CheckDuty42();CheckPersonalDuty42();
         CheckLocalities43(folder);CheckMorale43();CheckAttributes43();CheckDrill50();

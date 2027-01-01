@@ -26,7 +26,7 @@ internal static partial class Scenarios
         var views=new Dictionary<string,object>();
         CheckHallViews40(views);Views42(views);MoraleView43(views);CheckCampaign43(views);Views50(views);
         DeputyExamples51(views);DutyExamples51(views);ReunionExamples51(views);CareerExamples51(views);
-        MeritViews51(views);
+        MeritViews51(views);CourierViews53(views);
         CheckPageJump(views);
         CheckRosterLinks(views);
         CheckFallenList(views);

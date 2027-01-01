@@ -83,7 +83,7 @@ const tools=mast('@BookTitle')+
     nav('Reports',698,23,91,56,'军报','@ReadingReports')+nav('Stats',791,23,89,56,'统计','@Stats')+vert(888,36,27,'E7CCA65C')+
     nav('Generals42',899,23,92,56,'武将')+nav('Comrades',994,23,116,56,'同袍录')+nav('Shrine',1112,23,115,56,'英烈祠')+
     nav('Corps',1230,23,90,56,'部曲')+nav('Annals',1322,23,115,56,'编年史')+
-    vert(1451,36,27,'E7CCA65C')+b('Export',1481,25,158,52,'导出名册','Night',21)+
+    vert(1451,36,27,'E7CCA65C')+b('Courier53',1461,24,126,54,'@Inbox53','Night',21)+b('Export',1594,25,97,52,'导出','Night',20)+
     act('Close',1703,20,64,62,wash('cross',9,9,45,45)+center(0,0,64,62,'×',34,gold,'@PlainArt'))
 const sections=list('SectionTabs',28,108,1016,54,
     act('Choose',0,0,112,54,wash('tab',0,1,112,52,'@Active')+

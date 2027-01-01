@@ -15,7 +15,7 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 
 [assembly: AssemblyTitle("YiGuMuster")]
-[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyVersion("5.3.0.0")]
 
 namespace YiGuMuster
 {
@@ -43,6 +43,7 @@ namespace YiGuMuster
                 current.TavernReady=Tavern.Install(hooks);
                 current.ColumnEventsReady=ColumnEvents.Install(hooks);
                 current.DisbandReady=MusterBehavior.InstallDisbandWatch(hooks);
+                Sortie53.Install(hooks);
             }
             catch(Exception e) { Debug.Print("[YiGuMuster] Initialization: "+e); }
         }
@@ -114,6 +115,7 @@ namespace YiGuMuster
             RegisterBattles();
             RegisterGarrisonWatch();
             RegisterAnnals();
+            RegisterCourier53();
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,ObserveAnnals);
             CampaignEvents.KingdomCreatedEvent.AddNonSerializedListener(this,RecognizeFounders);
         }
@@ -133,6 +135,10 @@ namespace YiGuMuster
             live=true;
             if(failed) return;
             Live=this;
+            book.Mail53.Posts=WatchPosts53;
+            book.Mail53.Clock53=()=>(int)RecallHour();
+            book.Mail53.CanDirect53=()=>Able53 && !Hero.MainHero.IsPrisoner;
+            book.Mail53.Alert=book.Mail53.Letters.Any(x=>x.Due && !x.Read);
             reports.Reset(book);
             InformationManager.DisplayMessageInternal-=NoteArrivals;
             InformationManager.DisplayMessageInternal+=NoteArrivals;
@@ -362,6 +368,7 @@ namespace YiGuMuster
                 }
                 book.Load40(data,failed);
                 if(!failed && !book.Lock40)SilverStorage43.Load(data,book);
+                if(!failed && !book.Lock40)CourierStorage53.Load(data,book);
                 return;
             }
             if(data.IsSaving)
@@ -417,6 +424,7 @@ namespace YiGuMuster
                     }
                     SaveGenerals42(data);
                     if(!book.Lock40)SilverStorage43.Save(data,book);
+                    if(!book.Lock40)CourierStorage53.Save(data,book);
                     try {CampaignStorage43.Save(data,book);}
                     catch(Exception e){Debug.Print("[YiGuMuster] Campaign records: "+e.Message);
                         Message("战役题名与舆图资料未保存，请另存新档。",Colors.Yellow);}
@@ -500,8 +508,15 @@ namespace YiGuMuster
                     !Game.Current.GameStateManager.ActiveStateDisabledByUser &&
                     (focusLayer==null || !focusLayer.IsFocusedOnInput());
                 WarReport dispatch=reports.Poll(book,autoReady);
+                if(autoReady && dispatch==null && book.Mail53.Alert && welcome)
+                {
+                    book.Mail53.Alert=false;
+                    if(book.Mail53.Unread!=0)
+                        Message("有新军书，未读 "+book.Mail53.Unread+" 封。按 O 查阅信匣。",Colors.Cyan);
+                }
                 if(!welcome)
                 {
+                    if(book.Mail53.Locked)Message("军书未能读入，守军自行决断。请保留旧档。",Colors.Yellow);
                     if(book.Lock40)Message("军籍存疑，已暂停任免和交接。请保留本档并读取上次完整存档。",Colors.Red);
                     if(!ColumnEventsReady)Message("分队晋升记录未完全启用，请检查游戏版本。",Colors.Yellow);
                     if(!DisbandReady)Message("分队解散后并入驻军的记录未启用，请检查游戏版本。",Colors.Yellow);

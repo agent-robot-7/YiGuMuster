@@ -110,6 +110,9 @@ namespace YiGuMuster
 
         private void Paint50()
         {
+            Notify("Inbox53","Leaf53","StandardPage53","SealText53","MessageBody53","Instruction53","Return53","Signed53",
+                "LetterHead53","LetterDate53","Garrison53","Enemy53","Supplies53","RecordLink53",
+                "FirstMetric53","SecondMetric53","ThirdMetric53");
             RefreshOrder51();
             Notify("Under50","Desk50","DeskList50","Order50","Ask50","Write50","Seek50","OfficerPortrait50","OfficerSeal50",
                 "CampFlank50","BattleFlank50","PersonalSeal50","HasTraits50","NoTraits50","First50","Second50","Third50","MainAction50","SideAction50","OtherAction50",
@@ -134,6 +137,7 @@ namespace YiGuMuster
         {
             var page=leaf50;
             rank51=-1;issue51=null;Chosen51=Issue51="";
+            pageLetter53=null;
             fieldChoices51.Clear();commandChoices51.Clear();
             first50=second50=third50=null;confirm50=null;answer50="";
             CampFlank50=BattleFlank50=Order50=Write50=false;rows50.Clear();entries50.Clear();tabs50.Clear();

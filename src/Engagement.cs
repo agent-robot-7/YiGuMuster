@@ -85,6 +85,13 @@ namespace YiGuMuster
             {
                 var events=new HashSet<MapEvent>();
                 if(MapEvent.PlayerMapEvent!=null)events.Add(MapEvent.PlayerMapEvent);
+                if(Campaign.Current!=null && book.Posts.Count>0)
+                    foreach(string id in book.Posts.Keys)
+                    {
+                        var fort=TaleWorlds.CampaignSystem.Settlements.Settlement.Find(id);
+                        var guards=fort==null || fort.Town==null?null:fort.Town.GarrisonParty;
+                        if(guards!=null && guards.MapEvent!=null)events.Add(guards.MapEvent);
+                    }
                 if(book.Columns.Count!=0 && Campaign.Current!=null)
                     foreach(var mobile in MobileParty.All)
                         if(mobile!=null && mobile.MapEvent!=null && ColumnMembers(mobile.Party)!=null)
@@ -445,6 +452,7 @@ namespace YiGuMuster
                     string text;
                     return f.Origins.TryGetValue(p,out origin)&&titles.TryGetValue(origin,out text)?text:null;
                 },details);
+                LinkCourier53(battle,details.Report);
                 if(f.Prison!=null)f.Prison.Finish(battle,book,details.Report.Day,date);
                 if(own)RecordAnnalBattle(battle,details.Report,f.Live);
             }

@@ -376,6 +376,16 @@ internal class MovieProbe
         Expect(Math.Abs(soldiers.GetChild(7).GlobalPosition.Y-soldiers.GetChild(0).GlobalPosition.Y-525*ui.Scale)<2,"eight rows correctly arranged");
         vm.OfficerSource=()=>new Dictionary<string,string>{{"demo1","赵云"},{"demo2","关羽"}};
         Action<string> duty=label=>PressDuty(ui,root,tick,label);
+        duty("信匣");duty("沙盘演令");duty("沿途军情");duty("看军情");
+        Expect(vm.Leaf53 && shows("所见敌军") && shows("目击距今"),"intel metrics");
+        duty("盯防一日");Expect(vm.Return53.Contains("尚余") && book.Mail53.Scouts.Count==0,"drill watches a column without touching the world");
+        duty("停止盯防");duty("返回信匣");duty("待回");duty("回令");
+        Expect(vm.Leaf53 && shows("坚守城池") && shows("准其出战") && shows("调部驰援"),"letter reply toolbar");
+        duty("坚守城池");duty("调部驰援");duty("黄忠所部");duty("发令");
+        Expect(vm.Leaf53 && vm.Aside50.Contains("驰援中") && book.Mail53.Orders.Count==0,"dispatch drill isolates troops");
+        duty("返回信匣");duty("返回上页");duty("返回军籍");
+        Expect(vm.Under50,"courier closes at original soldier");
+        Console.WriteLine("PASS sealed orders, reading, reply, relief and return");
         Action<Person> pickOne=p=>{
             Expect(vm.PickOpen && !vm.PickMulti && !vm.PickCanAccept,"pick one soldier without silently choosing the open card");
             vm.PickSearch="#"+p.Number;tick();

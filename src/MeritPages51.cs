@@ -59,22 +59,29 @@ namespace YiGuMuster
         {
             seal="绩";
             if(row==null){seal="旧";return "早年军籍 · 阶级未详";}
+            if(reason.StartsWith("奉令破将 · ",StringComparison.Ordinal))
+            {
+                seal="令";
+                return "悬赏已计入，不再重复记功";
+            }
             if(reason.StartsWith("击破敌将",StringComparison.Ordinal))
             {
                 seal="将";
                 var names=row.Officers.AsEnumerable();
                 if(row.OtherVictims!=null)names=names.Concat(row.OtherVictims.Where(x=>x.Tier==-1).Select(x=>x.Name));
-                return String.Join("、",names.Where(n=>!String.IsNullOrWhiteSpace(n)).Distinct());
+                names=names.Where(n=>!String.IsNullOrWhiteSpace(n)).Select(n=>n.Trim()).Distinct();
+                if(row.Prizes52!=null)names=names.Except(row.Prizes52.Select(x=>(x.Name??"").Trim()))
+                    .Union(row.Prizes52.Where(x=>x.Ordinary).Select(x=>x.Name));
+                return String.Join("、",names);
             }
             if(reason.Contains("×"))
             {
                 seal="兵";int tier;
-                if(reason.StartsWith("十阶",StringComparison.Ordinal))tier=10;
-                else if(!Int32.TryParse(reason.Split(' ')[0],out tier))return "兵种未详 · 每人一功";
+                if(!Int32.TryParse(reason.Split(' ')[0],out tier))return "兵种未详 · 每人一功";
                 if(tier>=6)seal="锐";
                 IEnumerable<EliteKill> enemies=row.Elites;
                 if(row.OtherVictims!=null)enemies=enemies.Concat(row.OtherVictims);
-                return String.Join("、",enemies.Where(x=>Math.Min(10,x.Tier)==tier && x.TotalKills>0)
+                return String.Join("、",enemies.Where(x=>WarMerit51.CreditTier(x.Tier)==tier && x.TotalKills>0)
                     .Select(x=>x.Name).Where(n=>!String.IsNullOrWhiteSpace(n)).Distinct());
             }
             if(reason.Contains("以少胜多")){seal="略";return "按双方兵力比取最高一档";}
@@ -101,7 +108,7 @@ namespace YiGuMuster
                     string note=MeritReason51(row,line.Key,out seal);
                     Entry50("军功 +"+line.Value,line.Key,note,mark:seal);
                 }
-                Foot50="同一名敌将只记一次。战况加赏每场至多二十功。";
+                Foot50="奉令破将照悬赏总额记功。另计战况加赏，每场至多二十功。";
                 Actions50("查军报",r==null?null:(Action)(()=>ReadFights50(r)),"查看军籍",()=>OpenCard50(p));
             });
         }
@@ -143,13 +150,13 @@ namespace YiGuMuster
         private void Rules51()
         {
             Head50="记功章程";Subhead50="斩敌按敌兵当时的阶级记功。另按实际战况加赏，每战至多加二十功。";
-            Entry50("一至四阶","依次记 1、2、3、5 功","兵种未详按一功计",mark:"兵");
-            Entry50("五至七阶","依次记 8、11、15 功","此后每阶多五功，最多三十",mark:"锐");
-            Entry50("破将","每名敌将 25 功，不再按兵卒计","一战击败多名敌将另加五功",mark:"将");
+            Entry50("一至四阶","依次记 1、2、3、5 功","零阶或兵种未详，每人一功",mark:"兵");
+            Entry50("五至七阶","依次记 8、11、15 功","每名军士至多十五功",mark:"锐");
+            Entry50("破将","每名敌将 50 功，奉令者按悬赏总额记","一战击败多名敌将另加五功",mark:"将");
             Entry50("以少胜多","敌多于我、达一倍半、两倍、三倍","获胜另加 1、3、5、8 功，取最高",mark:"略");
             Entry50("身历战阵","胜仗、攻守城池、负伤并斩敌","每项各加二功",mark:"勇");
             Entry50("连战骁勇","连续三场实战，每场斩敌超过十人","自第三场起每场加三功",mark:"勋");
-            Foot50="名册军功单独核算，不改变衣谷的官阶、俸禄或任职条件。";
+            Foot50="战斗中按 M 悬赏敌将。悬赏含基础五十功，不扣钱，不改变衣谷官阶。";
         }
     }
 }

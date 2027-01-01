@@ -242,6 +242,12 @@ namespace YiGuMuster
                     {
                         row.Officers=score.Officers.ToArray();
                         text+=" · "+row.OfficerLine;
+                        if(report.Witness!=null)
+                        {
+                            report.Witness.Orders52.CopyTo(row);
+                            if(row.Prizes52!=null)foreach(var award in row.Prizes52.Where(x=>!x.Ordinary))
+                                text+=" · 奉令破"+award.Name+"，记 "+award.Total+" 功";
+                        }
                     }
 
                     if(score.Elites.Count!=0)

@@ -71,7 +71,9 @@ internal static partial class CrossStorage
         object failed=Call(b,"CreateCorps","飞熊营","第三日",List(b,"All"),false);
         Assert(failed==null,"CreateCorps "+failed);
         var u=List(b,"Corps")[0];
-        Assert(Call(b,"OfficerCorps",u,false,"8123@sample","于禁")==null,"officer");
+        var assigned=b.GetType().GetMethod("OfficerCorps",any).GetParameters().Length==5?
+            Call(b,"OfficerCorps",u,false,"8123@sample","于禁","第三日"):Call(b,"OfficerCorps",u,false,"8123@sample","于禁");
+        Assert(assigned==null,"officer");
         AddBattle(b,"洛阳防守",3);
         Call(b,"NoteAnnal",231,"建安八年","初授军职 · 校尉");
         Call(b,"AnnalBattle",1,true,"opponent","对手");
@@ -124,7 +126,7 @@ internal static partial class CrossStorage
         "2.8.0.0","2.8.1.0","2.9.0.0","2.9.1.0","2.9.2.0","2.9.3.0","2.9.4.0",
         "3.0.0.0","3.1.0.0","3.1.1.0","3.2.0.0","3.2.1.0","3.3.0.0","3.4.0.0",
         "3.4.1.0","3.4.2.0","3.5.0.0","4.0.0.0","4.0.1.0","4.1.0.0","4.2.0.0",
-        "4.3.0.0","4.3.1.0","5.0.0.0"
+        "4.3.0.0","4.3.1.0","5.0.0.0","5.1.0.0"
     };
     static int Main(string[] args)
     {
@@ -145,7 +147,7 @@ internal static partial class CrossStorage
             module=Assembly.LoadFrom(dll);
             bool old=stage=="old-create" || stage=="old-rewrite";
             string version=module.GetName().Version.ToString();
-            Assert(module.GetName().Name=="YiGuMuster" && (old?sourceVersions.Contains(version):version=="5.1.0.0"),
+            Assert(module.GetName().Name=="YiGuMuster" && (old?sourceVersions.Contains(version):version=="5.2.0.0"),
                 "wrong DLL for "+stage+": "+version);
             CampaignFixture(stage,dir,version);
             foreach(bool pending in new[]{false,true})

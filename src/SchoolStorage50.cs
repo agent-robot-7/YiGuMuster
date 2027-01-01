@@ -11,7 +11,8 @@ namespace YiGuMuster
     {
         private void WriteSchool50(BinaryWriter w)
         {
-            w.Write(5);w.Write(Settled50);w.Write(Corps.Count);
+            bool rewarded=Reports.Any(x=>x.Rows.Any(y=>y.Prizes52!=null && y.Prizes52.Count!=0));
+            w.Write(rewarded?6:5);w.Write(Settled50);w.Write(Corps.Count);
             w.Write(Skills50);w.Write(Presence50);w.Write(Morale50);w.Write(Uniform50);w.Write(Signal50);
             foreach(var p in All)
             {
@@ -83,7 +84,9 @@ namespace YiGuMuster
                 w.Write(report.Standards50.Count);
                 foreach(var name in report.Standards50)w.Write(name);
             }
-            w.Write(-1);w.Write(5050);
+            w.Write(-1);
+            if(rewarded)WritePrizes52(w);
+            w.Write(5050);
         }
         private static int Num50(BinaryReader r,int max=Int32.MaxValue,int min=0)
         {
@@ -105,7 +108,7 @@ namespace YiGuMuster
         }
         private void ReadSchool50(BinaryReader r)
         {
-            int format=Num50(r,5,1);
+            int format=Num50(r,6,1);
             Settled50=Num50(r,Reports.Count);
             if(Settled50!=settledHall40 || r.ReadInt32()!=Corps.Count)
                 throw new InvalidDataException("Desynchronised command archive");
@@ -244,6 +247,7 @@ namespace YiGuMuster
                 int flags=Num50(r,Corps.Count*BannersList50.Length);
                 for(int j=0;j<flags;j++)report.Standards50.Add(Text50(r));
             }
+            if(format>=6)ReadPrizes52(r);
             if(r.ReadInt32()!=5050)throw new InvalidDataException("Truncated command records");
         }
     }

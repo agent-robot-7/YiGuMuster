@@ -39,6 +39,7 @@ namespace YiGuMuster
         internal readonly Dictionary<string,Presence> Generals=new Dictionary<string,Presence>();
         internal readonly Dictionary<int,string> Slayers=new Dictionary<int,string>();
         internal readonly Dictionary<int,HashSet<string>> Downed=new Dictionary<int,HashSet<string>>();
+        internal readonly PrizeBook52 Orders52=new PrizeBook52();
         internal void General(CharacterObject unit,PartyBase party)
         {
             if(unit==null || !unit.IsHero || party==null)return;

@@ -163,7 +163,7 @@ namespace YiGuMuster
         {
             Page40("战场与加成","",()=>{
                 var modes=new[]{"关闭播报","重要军情","详细战况"};
-                var notes=new[]{"静默记录，不显示战场消息。","击败敌将、军官倒下与重要战功。","另报高阶斩杀、将士联手与初次斩敌。"};
+                var notes=new[]{"静默记功，战场按 M 仍可悬赏。","战场按 M 悬赏。播报破将、军官倒下与要功。","另报高阶斩杀、将士联手与初次斩敌。"};
                 for(int i=0;i<modes.Length;i++)
                 {
                     int choice=i;

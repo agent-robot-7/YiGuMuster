@@ -22,12 +22,16 @@ namespace YiGuMuster
         private readonly Dictionary<Person,BasicCharacterObject> portraits42=new Dictionary<Person,BasicCharacterObject>();
         private readonly Dictionary<Person,int> detachedKills=new Dictionary<Person,int>();
         private readonly List<Notice> pending=new List<Notice>(6);
-        private bool stopped;
+        private bool stopped,listening52,sending52;
+        private string recent52="";
+        private float recentUntil52;
         private float clock,ready,lastAt;
         private Person previous;
         private const int Ordinary=1,Merit=2,Officer=3;
         internal sealed class Notice
         {
+            internal string OrderKey;
+            internal string Enemy,Receipt;
             internal Person Soldier;
             internal string Text;
             internal int Priority;
@@ -36,9 +40,46 @@ namespace YiGuMuster
         }
 
         internal Herald40(Book source){book=source;}
+        internal void Listen52()
+        {
+            if(stopped || listening52 || !Enabled)return;
+            MBInformationManager.FiringQuickInformation+=External52;
+            listening52=true;
+        }
+        private void External52(string text,int duration,BasicCharacterObject source,Equipment gear,string sound)
+        {
+            // Yield the shared native channel to YiGu. Do not consume, hide or clear a foreign notice.
+            if(sending52 || stopped)return;
+            ready=Math.Max(ready,clock+2.5f);
+            recent52=text??"";recentUntil52=clock+4.5f;
+            foreach(var n in pending)Receipt52(n);
+        }
+        private static readonly string[] defeatWords52={"阵斩敌方","杀退敌方","击败","击退","击倒","斩杀"};
+        private void Receipt52(Notice notice)
+        {
+            if(String.IsNullOrEmpty(notice.Enemy) || String.IsNullOrEmpty(notice.Receipt) || clock>recentUntil52)return;
+            // “张辽阵斩敌方徐晃” reports Xu Huang's defeat, not Zhang Liao's.
+            foreach(string verb in defeatWords52)
+            {
+                int at=recent52.IndexOf(verb,StringComparison.Ordinal);
+                if(at<0 || recent52.IndexOf(notice.Enemy,at+verb.Length,StringComparison.Ordinal)<0)continue;
+                notice.Text=notice.Receipt;break;
+            }
+        }
+        internal void Command52(string key,string text)
+        {
+            if(!Enabled)return;
+            Withdraw52(key);
+            Push(null,text,4,false,key);
+        }
+        internal void Withdraw52(string key)
+        {
+            if(key!=null)pending.RemoveAll(x=>x.OrderKey==key);
+        }
         internal bool Enabled {get{return !stopped && book!=null && book.HeraldMode40>0;}}
         internal void Stop()
         {
+            if(listening52){MBInformationManager.FiringQuickInformation-=External52;listening52=false;}
             stopped=true;
             pending.Clear();field.Clear();portraits42.Clear();detachedKills.Clear();previous=null;
         }
@@ -77,7 +118,7 @@ namespace YiGuMuster
             Push(p,duty+p.Name+" 倒下了！",Officer,true);
         }
 
-        internal void Victory(Person p,bool killed,EliteKill victim,string general,int scene,int encounter)
+        internal void Victory(Person p,bool killed,EliteKill victim,string general,int scene,int encounter,Prize52 prize=null)
         {
             if(!Enabled || p==null || (!killed && String.IsNullOrWhiteSpace(general)))return;
             // ColumnBattle settles separately. Only use its directly witnessed
@@ -87,7 +128,7 @@ namespace YiGuMuster
                 detachedKills.TryGetValue(p,out scene);
                 detachedKills[p]=++scene;
             }
-            if(killed && scene<=0)return;
+            if(killed && scene<=0 && prize==null)return;
             long career=killed && !p.Detached?(long)p.TotalKills+encounter:0;
             bool first=career==1, milestone=career==10 || career==50 || career==100 || career==500 || career==1000;
             bool streak=killed && (scene==5 || scene==10 || scene==15 || scene==20 || scene==30 || scene==50);
@@ -111,8 +152,16 @@ namespace YiGuMuster
             if(streak)note="本场斩敌 "+scene+" 人"+(note.Length==0?"":"，"+note);
             if(special)
             {
+                if(prize!=null)
+                {
+                    Withdraw52(prize.Key);
+                    Push(p,who+" 奉令拿下"+Short(prize.Name,12)+"，记 "+prize.Total+" 军功。",4,false,
+                        null,general,who+" 奉令立功，记 "+prize.Total+" 军功。");
+                    return;
+                }
                 string deed=(killed?"斩杀敌将 ":"击败敌将 ")+Short(general,12);
-                Push(p,who+" "+deed+(note.Length==0?"":"，"+note)+"。",Officer,false);
+                Push(p,who+" "+deed+"，记 "+Prize52.Base+" 军功"+(note.Length==0?"":"，"+note)+"。",Officer,false,
+                    null,general,who+" 破将，记 "+Prize52.Base+" 军功。");
                 return;
             }
             if(milestone || streak){Push(p,who+" "+note+"。",Merit,false);return;}
@@ -133,7 +182,7 @@ namespace YiGuMuster
 
         // Bound the feed during a mass charge. New milestones can supersede an
         // unread lesser feat; never let an everyday kill evict an officer alert.
-        private void Push(Person p,string text,int rank,bool warning)
+        private void Push(Person p,string text,int rank,bool warning,string orderKey=null,string enemy=null,string receipt=null)
         {
             int lowest=0;
             for(int i=0;i<pending.Count;i++)
@@ -152,7 +201,9 @@ namespace YiGuMuster
                 if(pending[lowest].Priority>rank)return;
                 pending.RemoveAt(lowest);
             }
-            pending.Add(new Notice{Soldier=p,Text=text,Priority=rank,Warning=warning,Expires=clock+(rank==Officer?9f:5f)});
+            var notice=new Notice{Soldier=p,Text=text,Priority=rank,Warning=warning,OrderKey=orderKey,Enemy=enemy,Receipt=receipt,
+                Expires=clock+(rank>Officer?18f:rank==Officer?9f:5f)};
+            Receipt52(notice);pending.Add(notice);
         }
         internal Notice Next(float dt)
         {
@@ -177,10 +228,12 @@ namespace YiGuMuster
             var text=Short(FontText.Visible(item.Text).Replace("{","").Replace("}","")
                 .Replace("<","").Replace(">","").Replace("\t"," "),58);
             if(text.Length==0)return;
-            BasicCharacterObject source;
-            portraits42.TryGetValue(item.Soldier,out source);
+            BasicCharacterObject source=null;
+            if(item.Soldier!=null)portraits42.TryGetValue(item.Soldier,out source);
             ready=clock+2.4f;
-            MBInformationManager.AddQuickInformation(new TextObject("{=!}"+text),0,source,null,"");
+            sending52=true;
+            try{MBInformationManager.AddQuickInformation(new TextObject("{=!}"+text),0,source,null,"");}
+            finally{sending52=false;}
         }
 
         internal static string Obituary(Book book,Person p)

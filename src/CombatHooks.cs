@@ -216,6 +216,9 @@ namespace YiGuMuster
             private readonly HashSet<Agent> removed = new HashSet<Agent>();
             private readonly MusterSquad squad = new MusterSquad();
             private readonly Herald40 herald;
+            private readonly FieldOrders52 field52;
+            private readonly PrizeBook52 prizes52;
+            private readonly Dictionary<Agent,Person> identified52=new Dictionary<Agent,Person>();
             private readonly CombatGear41 gear;
             private readonly Battlefield50 drills;
             private readonly ColoursField50 orders;
@@ -228,6 +231,8 @@ namespace YiGuMuster
                 this.battle = battle;
                 this.main = main;
                 herald=new Herald40(owner.HeraldBook40);
+                prizes52=owner.Prizes52(battle);
+                field52=new FieldOrders52(prizes52,herald,battle,main);
                 gear=new CombatGear41(owner.HeraldBook40);
                 drills=new Battlefield50(owner.HeraldBook40);
                 orders=new ColoursField50(owner.HeraldBook40);
@@ -270,13 +275,18 @@ namespace YiGuMuster
                 }
                 if(entered && Current && (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
                     try{drills.Tick(Mission,dt);}catch(Exception e){drills.Clear();Log(e);}
+                if(entered && Current && !owner.HeraldBook40.Lock40)
+                    try{field52.Tick(Mission);}catch(Exception e){field52.Stop();Log(e);}
                 if(entered && herald.Enabled)
                 {
                     try
                     {
                         if(Current && !Mission.MissionEnded && !Mission.IsMissionEnding &&
                             (Mission.Mode==MissionMode.Battle || Mission.Mode==MissionMode.Stealth))
-                            herald.Tick(dt);
+                        {
+                            herald.Listen52();
+                            if(!InformationManager.IsAnyInquiryActive())herald.Tick(dt);
+                        }
                     }
                     catch(Exception e){herald.Stop();Log(e);}
                 }
@@ -323,6 +333,7 @@ namespace YiGuMuster
                         if(companion==null)return;
                         owner.HeroHit(battle,party,troop,false,false);
                         soldiers.Add(agent,troop);
+                        identified52[agent]=companion;
                         herald.Bind(agent,companion,troop);
                         return;
                     }
@@ -335,6 +346,7 @@ namespace YiGuMuster
                         {
                             detached.Add(agent,column);
                             soldiers.Add(agent,troop);
+                            identified52[agent]=member;
                             Silver43(agent,member);
                             try{drills.Add(agent,member);}catch(Exception e){Log(e);}
                             herald.Bind(agent,member,troop);
@@ -345,6 +357,7 @@ namespace YiGuMuster
                     soldiers.Add(agent, troop);
                     if(p!=null)
                     {
+                        identified52[agent]=p;
                         // Clothing does not depend on labels, squad membership or
                         // the battle herald. Only the initial build applies bonuses.
                         try{gear.Build(agent,p);}
@@ -364,6 +377,7 @@ namespace YiGuMuster
             public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent,
                 AgentState agentState, KillingBlow blow)
             {
+                string ordered=null,enemyId=null;
                 try
                 {
                     var casualty=drills.Who(affectedAgent);
@@ -376,6 +390,13 @@ namespace YiGuMuster
                         (Mission.Mode != MissionMode.Battle && Mission.Mode != MissionMode.Stealth) ||
                         affectedAgent == null || !affectedAgent.IsHuman || affectedAgent.IsMount ||
                         !removed.Add(affectedAgent)) return;
+                    if(prizes52!=null && affectedAgent.IsHero && affectedAgent.Origin!=null)
+                    {
+                        enemyId=FieldOrders52.Key(affectedAgent.Origin.Troop as CharacterObject,affectedAgent.Character as CharacterObject);
+                        if(prizes52.Current(enemyId)!=null)ordered=enemyId;
+                    }
+                    // YiGu attributes a charge to the current rider. Riderless mounts earn nothing.
+                    if(affectorAgent!=null && affectorAgent.IsMount)affectorAgent=affectorAgent.RiderAgent;
                     CharacterObject troop;
                     ColumnBattle column;
                     owner.Fighting(battle);
@@ -432,8 +453,8 @@ namespace YiGuMuster
                         owner.GeneralVictory50(battle,affectorAgent.Origin.Troop as CharacterObject,died,officer!=null);
                         return;
                     }
-                    if(officer!=null)owner.Duel50(battle,drills.Who(affectorAgent),affectedAgent.Origin.Troop as CharacterObject,false);
-                    Person credited=herald.Witness(affectorAgent);
+                    Person credited;identified52.TryGetValue(affectorAgent,out credited);
+                    if(officer!=null)owner.Duel50(battle,credited,affectedAgent.Origin.Troop as CharacterObject,false);
                     if(troop.IsHero)owner.HeroHit(battle,party,troop,died,false,victim,officer);
                     else if(detached.TryGetValue(affectorAgent,out column))
                     {
@@ -441,22 +462,40 @@ namespace YiGuMuster
                         if(member!=credited)return;
                     }
                     else owner.Tally(battle,affectorAgent,troop,victim,officer,died);
-                    if(credited!=null)
-                        herald.Victory(credited,died,victim,officer,owner.LiveKills(credited),owner.EncounterKills40(credited));
+                    if(credited!=null && owner.HeraldBook40.Known40(credited))
+                    {
+                        var award=enemyId!=null && officer!=null && !owner.HeraldBook40.Lock40?
+                            prizes52.Resolve(enemyId,credited.No,officer):null;
+                        if(award!=null)ordered=null;
+                        if(herald.Enabled)
+                            herald.Victory(credited,died,victim,officer,owner.LiveKills(credited),owner.EncounterKills40(credited),award);
+                    }
                 }
                 catch (Exception e) { Log(e); }
+                finally
+                {
+                    // A defeat by the player, an ally or the environment cannot be paid to a different soldier.
+                    if(ordered!=null){prizes52.Resolve(ordered,0,null);herald.Withdraw52(ordered);}
+                }
             }
 
             public override void OnAgentDeleted(Agent agent)
             {
+                if(agent!=null)identified52.Remove(agent);
                 drills.Forget(agent,false);
                 gear.Forget(agent);
                 squad.Forget(agent);orders.Forget(agent);
                 base.OnAgentDeleted(agent);
             }
 
+            public override void OnRemoveBehavior()
+            {
+                field52.Stop();herald.Stop();identified52.Clear();
+                base.OnRemoveBehavior();
+            }
             public override void OnClearScene()
             {
+                field52.Stop();identified52.Clear();
                 gear.Clear();
                 herald.Stop();
                 squad.Reset();drills.Clear();orders.Clear();

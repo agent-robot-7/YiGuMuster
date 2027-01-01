@@ -8,7 +8,7 @@ internal static partial class Scenarios
     private static void CheckWarMerit51()
     {
         var plain=new WarReport{Own=true,Title="樊城附近 · 野战进击 · 战败"};
-        int[] value={1,1,2,3,5,8,11,15,20,25,30,30};
+        int[] value={1,1,2,3,5,8,11,15,15,15,15,15};
         for(int i=0;i<value.Length;i++)
         {
             var row=new WarRow{No=1,Fought=true,Kills=1,Estimated=1};
@@ -16,32 +16,36 @@ internal static partial class Scenarios
             if(i>=6)row.Elites.Add(v);else row.OtherVictims=new List<EliteKill>{v};
             Check(WarMerit51.Score(plain,row).Points==value[i]*2,"merit per tier "+i);
         }
+        var unranked=new WarRow{No=1,Fought=true,Kills=2,OtherVictims=new List<EliteKill>{new EliteKill{Tier=0,Kills=1}}};
+        var basic=WarMerit51.Score(plain,unranked);
+        Check(basic.Points==2 && basic.Breakdown.Any(x=>x.Key=="0 阶 × 1") &&
+            basic.Breakdown.Any(x=>x.Key=="未详 × 1"),"recorded tier zero and unknown are distinct, each worth one");
         var duel=new WarRow{No=1,Fought=true,Officers=new[]{"张辽"}};
-        Check(WarMerit51.Score(plain,duel).Points==25,"nonlethal hero defeat");
+        Check(WarMerit51.Score(plain,duel).Points==50,"nonlethal hero defeat");
         duel.Kills=1;
-        Check(WarMerit51.Score(plain,duel).Points==25,"old officer record consumes unidentified kill");
+        Check(WarMerit51.Score(plain,duel).Points==50,"old officer record consumes unidentified kill");
         duel.Elites.Add(new EliteKill{Tier=7,Kills=1});
-        Check(WarMerit51.Score(plain,duel).Points==40,"known regular kill plus nonlethal victory");
+        Check(WarMerit51.Score(plain,duel).Points==65,"known regular kill plus nonlethal victory");
         duel.Kills=2;
         duel.OtherVictims=new List<EliteKill>{new EliteKill{Id="zhang",Tier=-1,Kills=1}};
-        Check(WarMerit51.Score(plain,duel).Points==40,"two sources describe one general");
+        Check(WarMerit51.Score(plain,duel).Points==65,"two sources describe one general");
         duel.Officers=new[]{"张辽","徐晃"};
-        Check(WarMerit51.Score(plain,duel).Points==70,"two named heroes credited once with multiple-hero merit");
+        Check(WarMerit51.Score(plain,duel).Points==120,"two named heroes credited once with multiple-hero merit");
         duel.Officers=new[]{"张辽"};
         duel.OtherVictims.Add(new EliteKill{Id="xu",Tier=-1,Kills=1});duel.Kills=3;
-        Check(WarMerit51.Score(plain,duel).Points==70,"larger distinct hero victim ledger counted once");
+        Check(WarMerit51.Score(plain,duel).Points==120,"larger distinct hero victim ledger counted once");
         var repeated=new WarRow{No=2,Fought=true,Officers=new[]{"张辽","张辽"," 张辽 "}};
-        Check(WarMerit51.Score(plain,repeated).Points==25,"duplicate names are one takedown");
+        Check(WarMerit51.Score(plain,repeated).Points==50,"duplicate names are one takedown");
         repeated.Kills=3;
         repeated.OtherVictims=new List<EliteKill>{
             new EliteKill{Id="a",Name="张辽",Tier=-1,Kills=2},
             new EliteKill{Id="a",Name="张文远",Tier=-1,Kills=1}};
-        Check(WarMerit51.Score(plain,repeated).Points==25,"same id and repeated death never earn extra merit");
+        Check(WarMerit51.Score(plain,repeated).Points==50,"same id and repeated death never earn extra merit");
         repeated.Officers=new[]{"徐晃"};
-        Check(WarMerit51.Score(plain,repeated).Points==55,"different named officer and hero do not overlap");
+        Check(WarMerit51.Score(plain,repeated).Points==105,"different named officer and hero do not overlap");
         repeated.Officers=new[]{"张辽"};
         repeated.OtherVictims[1].Id="b";repeated.OtherVictims[1].Name="张辽";
-        Check(WarMerit51.Score(plain,repeated).Points==55,"two different hero ids sharing one name");
+        Check(WarMerit51.Score(plain,repeated).Points==105,"two different hero ids sharing one name");
         var fight=new WarReport{Own=true,Title="樊城 · 攻城战 · 对阵关羽 · 胜利",
             Name43="我方撤退",Decision43=2,Field=new FieldRecord{Ours=100,Enemy=100}};
         var soldier=new WarRow{No=1,Fought=true};
@@ -82,16 +86,16 @@ internal static partial class Scenarios
         }
         var awards=book.Awards51(p).ToList();
         // 11 + reserve + 11 + (2 heroes, 9 ordinary, 20 capped extra) + 10 + 11.
-        Check(book.BattleMerits51(book.Reports[3])[1]==79 && book.BattleMerits51(book.Reports[5])[1]==11,
+        Check(book.BattleMerits51(book.Reports[3])[1]==129 && book.BattleMerits51(book.Reports[5])[1]==11,
             "streak spans reserve and commission, stops at ten, bonuses capped");
         Check(awards.Count==6 && awards[0].Report==book.Reports[5] && awards.Last().Report==null &&
             awards.Last().Points==4 && awards.All(a=>a.Breakdown.Sum(x=>x.Value)==a.Points &&
                 a.Breakdown.All(x=>x.Key.Length<=20 && x.Value>0)),"military ledger order and exact sum");
         var ranking=book.Merits51();
-        Check(ranking[p.No]==126 && ranking[p.No]==awards.Sum(a=>a.Points) && ranking[q.No]==0 &&
-            !book.Awards51(q).Any() && book.Merits51()[1]==126,"all three views agree without repeated credit");
+        Check(ranking[p.No]==176 && ranking[p.No]==awards.Sum(a=>a.Points) && ranking[q.No]==0 &&
+            !book.Awards51(q).Any() && book.Merits51()[1]==176,"all three views agree without repeated credit");
         var huge=new WarRow{No=1,Kills=Int32.MaxValue};
-        huge.Elites.Add(new EliteKill{Tier=10,Kills=Int32.MaxValue});
-        Check(WarMerit51.Score(plain,huge).Points==30L*Int32.MaxValue,"ranking exceeds a signed 32-bit total");
+        huge.Elites.Add(new EliteKill{Tier=Int32.MaxValue,Kills=Int32.MaxValue});
+        Check(WarMerit51.Score(plain,huge).Points==15L*Int32.MaxValue,"foreign tier respects cap and ranking exceeds a signed 32-bit total");
     }
 }

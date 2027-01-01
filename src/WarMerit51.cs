@@ -5,7 +5,7 @@ namespace YiGuMuster
 {
     // Rebuild merit from the same immutable rows as the casualty and kill
     // ledgers. Neither rank, title, current unit nor later promotions enter it.
-    internal sealed class WarMerit51
+    internal sealed partial class WarMerit51
     {
         internal readonly WarReport Report;
         internal readonly List<KeyValuePair<string,long>> Breakdown=new List<KeyValuePair<string,long>>();
@@ -36,7 +36,10 @@ namespace YiGuMuster
             }
         }
 
-        private static readonly int[] Value={1,1,2,3,5,8,11,15,20,25,30};
+        // YiGu's troop templates run from tier 0 to tier 7. An unfamiliar
+        // higher tier can never pay more than the best documented soldier.
+        private static readonly int[] Value={1,1,2,3,5,8,11,15};
+        internal static int CreditTier(int tier){return Math.Min(tier,Value.Length-1);}
         internal static long[] Bins(){return new long[Value.Length];}
         private static long Line(WarMerit51 item,string label,long n)
         {
@@ -101,7 +104,7 @@ namespace YiGuMuster
         {
             long points=0,deaths;int extraNames;
             long victories=Victories(row,out deaths,out extraNames);
-            if(victories>0)points+=Line(item,item==null?null:"击破敌将 "+victories+" 人",25*victories);
+            if(victories>0 || row.Prizes52!=null)points+=OfficerPoints52(row,item,ref victories);
 
             // Only confirmed hero deaths consume known kills. When an old
             // record lacks a victim list, use its officer evidence to cover
@@ -112,14 +115,14 @@ namespace YiGuMuster
                 Array.Clear(tiers,0,tiers.Length);
                 Count(row.Elites,tiers,ref balance);
                 if(balance>0 && row.OtherVictims!=null)Count(row.OtherVictims,tiers,ref balance);
-                tiers[0]+=Math.Max(0L,balance-extraNames);
                 for(int i=tiers.Length-1;i>=0;i--)
                 {
                     if(tiers[i]==0)continue;
-                    string reason=null;
-                    if(item!=null)reason=(i==0?"未详":i==10?"十阶以上":i+" 阶")+" × "+tiers[i];
+                    string reason=item==null?null:i+" 阶 × "+tiers[i];
                     points+=Line(item,reason,tiers[i]*Value[i]);
                 }
+                long unknown=Math.Max(0L,balance-extraNames);
+                if(unknown>0)points+=Line(item,item==null?null:"未详 × "+unknown,unknown);
             }
             if(!Book.Actual50(row))return points;
 
@@ -141,7 +144,7 @@ namespace YiGuMuster
                 if(balance==0)break;
                 if(v.Tier<0 || v.TotalKills<=0)continue;
                 long n=Math.Min(balance,v.TotalKills);
-                tiers[Math.Min(v.Tier,tiers.Length-1)]+=n;
+                tiers[CreditTier(v.Tier)]+=n;
                 balance-=n;
             }
         }

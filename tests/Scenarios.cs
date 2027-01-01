@@ -102,7 +102,7 @@ internal static partial class Scenarios
     internal static void Run(string folder,string sample)
     {
         new MusterBehavior().SyncData(new MemoryStore());
-        CheckCommand40();CheckMentor40();CheckHerald40();CheckRewards40();CheckGear40();
+        CheckCommand40();CheckMentor40();CheckHerald40();CheckPrizes52();CheckRewards40();CheckGear40();
         CheckCommandPlan41();CheckParadeGear41();CheckPick41();CheckDossierLinks41();CheckRetreat41();CheckEquip41();CheckArmoryVisual41();CheckKitDrag41();
         CheckCommand42();CheckRosterFilters42();CheckHints42();CheckGenerals42();CheckDuty42();CheckPersonalDuty42();
         CheckLocalities43(folder);CheckMorale43();CheckAttributes43();CheckDrill50();
